@@ -1,0 +1,1762 @@
+
+/* =====================================================
+   ✏️  এখানে আপনার তথ্য বদলান (Edit your data here)
+   ===================================================== */
+const CONFIG = {
+  whatsapp: "8801575817019",          // দেশের কোডসহ, + ছাড়া
+  phones:   ["01575817019"],          // অফিসিয়াল ফোন নম্বর
+  facebook: "https://www.facebook.com/profile.php?id=61578112490169",
+  youtube:  "https://youtube.com/@somoysopan?si=jO5M4u7L0qTY6IQH",
+  email:    "nuac.ags@gmail.com",      // ভর্তির আবেদন এই ইমেইলে আসবে
+  googleFormLink: "https://docs.google.com/forms/d/e/1FAIpQLScTIvKmMBCAiFZxCzm8YwG1QKso0hsbc2Qim4iTeP7SbRjbsA/viewform?usp=pp_url&entry.2003913796=NAME&entry.1214172656=PHONE&entry.500572022=COURSE&entry.1159213273=BATCH&entry.527456532=NOTE",                  // Google Form-এর "Pre-filled link" (নিচের নির্দেশনা দেখুন) — বসালে আবেদন সরাসরি Google Form-এ জমা হবে
+  applyScript: "",                     // Google Apps Script Web App লিংক (admission-mailer.gs) — বসালে আবেদন আপনার Gmail ও Sheet-এ যাবে
+  noticeSheet: "",                     // ← এখানে নোটিশের Web app লিংক বসবে (notice-sheet.gs চালানোর পর পাওয়া /exec লিংক)
+  examApi: "https://script.google.com/macros/s/AKfycbygvtuaN4ctf8HcwyvyLULehdGXUq89w2_xurWhcv3JzTnjevFZUtrr1XDlJKMWHTTw/exec",   // পরীক্ষার Web app লিংক
+  firebase: {                          // সাইন ইনের জন্য Firebase কনফিগ
+    apiKey: "AIzaSyBLomnbyJxvcOHnnM6vnZ7DRkVAcJKK60c",
+    authDomain: "somoy-sopan-website.firebaseapp.com",
+    projectId: "somoy-sopan-website",
+    storageBucket: "somoy-sopan-website.firebasestorage.app",
+    messagingSenderId: "266843031404",
+    appId: "1:266843031404:web:b6cfa07f2f36baf2101549",
+    measurementId: "G-JMQBJ06D5Q"
+  }
+};
+
+const MENTORS = [
+  { name: "আসাদুল্লাহ আল গালিব", degree: "বিবিএ, এমবিএ",   subject: "ইংরেজি স্পেশালিস্ট",                         exp: "৯ বছরের অভিজ্ঞতা", photo: PHOTO.galib },
+  { name: "সজীব বিশ্বাস",   degree: "বিএসএস",         subject: "গণিত, অর্থনীতি ও ICT স্পেশালিস্ট",                exp: "৮ বছরের অভিজ্ঞতা", photo: PHOTO.sajib },
+  { name: "তাশরিফ হাসনাইন তাইন",  degree: "বিবিএ (চলমান)",  subject: "হিসাববিজ্ঞান ও ব্যবসায় শাখা স্পেশালিস্ট",    exp: "৩ বছরের অভিজ্ঞতা", photo: PHOTO.tashrif }
+];
+
+const SUBJECT_CLASSES = ["ইংরেজি", "গণিত", "অর্থনীতি", "হিসাববিজ্ঞান", "তথ্য ও যোগাযোগ প্রযুক্তি"];   // বিষয়ভিত্তিক ক্লাসের তালিকা
+const EXAM_YEARS = ["২০২৭", "২০২৮"];                                         // এসএসসি/এইচএসসি ফাইনালের সাল
+
+const PROGRAMS = [
+  // status: "open" = চলমান ভর্তি, "soon" = শীঘ্রই চালু হবে। fee/admissionFee না দিলে "যোগাযোগ করুন" দেখাবে।
+  {
+    id: "c910", status: "open", title: "নবম-দশম শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
+    groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: SUBJECT_CLASSES,
+    info: "মানবিক ও ব্যবসায় শাখার পাশাপাশি বিষয়ভিত্তিক ক্লাসের ব্যবস্থা রয়েছে।",
+    schedule: "শনি থেকে বৃহস্পতিবার",
+    fee: "৳ ২,০০০ / মাস", admissionFee: "৳ ৫০০ (এককালীন)"
+  },
+  {
+    id: "c1112", status: "open", title: "একাদশ-দ্বাদশ শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
+    groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: SUBJECT_CLASSES,
+    info: "মানবিক ও ব্যবসায় শাখার পাশাপাশি বিষয়ভিত্তিক ক্লাসের ব্যবস্থা রয়েছে।",
+    schedule: "শনি থেকে বৃহস্পতিবার",
+    fee: "৳ ২,৫০০ / মাস", admissionFee: "৳ ৫০০ (এককালীন)"
+  },
+  {
+    id: "cnu", status: "open", title: "স্নাতক / অনার্স — NU ভর্তি প্রস্তুতি", tag: "জাতীয় বিশ্ববিদ্যালয়",
+    groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: [],
+    info: "স্নাতক/অনার্স শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের ভর্তি পরীক্ষার্থীদের জন্য বিশেষ প্রস্তুতি কোর্স।",
+    schedule: "", fee: "", admissionFee: ""
+  },
+  {
+    id: "cssc", status: "soon", title: "এসএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এসএসসি",
+    groups: ["শুধুমাত্র পরীক্ষা ব্যাচ", "পরীক্ষা ও ক্লাস ব্যাচ"], subjectClasses: [],
+    info: "এসএসসি পরীক্ষার্থীদের জন্য শুধুমাত্র পরীক্ষা ব্যাচ এবং পরীক্ষা ও ক্লাস উভয় ব্যাচ চালু থাকবে।",
+    schedule: "", fee: "", admissionFee: ""
+  },
+  {
+    id: "chsc", status: "soon", title: "এইচএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এইচএসসি",
+    groups: ["শুধুমাত্র পরীক্ষা ব্যাচ", "পরীক্ষা ও ক্লাস ব্যাচ"], subjectClasses: [],
+    info: "এইচএসসি পরীক্ষার্থীদের জন্য শুধুমাত্র পরীক্ষা ব্যাচ এবং পরীক্ষা ও ক্লাস উভয় ব্যাচ চালু থাকবে।",
+    schedule: "", fee: "", admissionFee: ""
+  }
+];
+
+const VIDEOS = [
+  // আপনার YouTube ভিডিওর লিংক বসিয়ে নিচের লাইনের মতো যোগ করুন (শুরুর // তুলে দিন)।
+  // cls ও subject লিখলে শ্রেণি অনুযায়ী ফিল্টার কাজ করবে; না লিখলেও চলবে।
+  // { title: "গণিত — বীজগণিত (পর্ব ১)", cls: "নবম-দশম", subject: "গণিত", url: "https://youtu.be/XXXXXXXXXXX" },
+];
+
+const NOTICES = [
+  // নতুন নোটিশ যোগ করতে নিচের মতো একটি লাইন কপি করে উপরে বসান। color: red / amber / teal
+  { type: "ফ্রি ক্লাস", date: "০৪ নভেম্বর ২০২৬", title: "সোপান ফ্রাইডে — প্রতি শুক্রবার ফ্রি ক্লাস", body: "ভর্তিকৃত ও ভর্তি নয় — সকল শিক্ষার্থীর জন্য প্রতি শুক্রবার ফ্রি ক্লাসের ব্যবস্থা রয়েছে।", color: "amber" },
+  { type: "সাধারণ নোটিশ", date: "০৪ নভেম্বর ২০২৬", title: "নবম-দশম, একাদশ-দ্বাদশ ও NU ভর্তি প্রস্তুতি কোর্সে ভর্তি চলছে", body: "আসন সীমিত। আজই অনলাইনে আবেদন করুন অথবা সরাসরি অফিসে যোগাযোগ করুন।", color: "teal" },
+  { type: "শীঘ্রই আসছে", date: "০৪ নভেম্বর ২০২৬", title: "এসএসসি ফাইনাল ও এইচএসসি ফাইনাল ব্যাচ শীঘ্রই চালু হবে", body: "শুধুমাত্র পরীক্ষা ব্যাচ এবং পরীক্ষা ও ক্লাস ব্যাচ — আগ্রহীরা এখনই ফরমে আগ্রহ জানাতে পারেন।", color: "red" }
+];
+
+/* =====================================================
+   Logic — সাধারণত এর নিচে কিছু বদলাতে হবে না
+   ===================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const waUrl = (text = "") => `https://wa.me/${CONFIG.whatsapp}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Mobile menu
+const menuBtn = $("#menuBtn"), mobileMenu = $("#mobileMenu");
+function toggleMenu(open) {
+  const show = open ?? mobileMenu.classList.contains("hidden");
+  mobileMenu.classList.toggle("hidden", !show);
+  $("#iconOpen").classList.toggle("hidden", show);
+  $("#iconClose").classList.toggle("hidden", !show);
+  menuBtn.setAttribute("aria-expanded", show);
+}
+menuBtn.addEventListener("click", () => toggleMenu());
+document.querySelectorAll(".mnav").forEach(a => a.addEventListener("click", () => toggleMenu(false)));
+
+// Contact / social links
+const defaultMsg = "আসসালামু আলাইকুম, সময় সোপান সম্পর্কে কিছু জানতে চাই।";
+["#waFloat", "#contactWa", "#waLink2"].forEach(id => $(id).href = waUrl(defaultMsg));
+const firstPhone = CONFIG.phones[0];
+$("#contactPhone").textContent = CONFIG.phones.join(", ");
+$("#contactPhone").href = "tel:" + firstPhone.replace(/[^\d+]/g, "");
+$("#footPhones").textContent = CONFIG.phones.join(", ");
+$("#fbLink").href = CONFIG.facebook;
+$("#ytLink").href = CONFIG.youtube;
+$("#fbNotice").href = CONFIG.facebook;
+$("#year").textContent = new Date().getFullYear().toLocaleString("bn-BD", { useGrouping: false });
+
+// Mentors
+$("#mentors").innerHTML = MENTORS.map(m => `
+  <div class="bg-white rounded-2xl p-4 text-center shadow-sm border border-slate-100">
+    ${m.photo ? `<img src="${m.photo}" alt="${esc(m.name)}" width="112" height="112" loading="lazy" class="w-28 h-28 mx-auto rounded-full object-cover ring-4 ring-brand-100 shadow">` : `<div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-white grid place-items-center text-4xl font-bold">${esc(m.name.trim().charAt(0))}</div>`}
+    <div class="font-semibold mt-2 text-base md:text-lg">${esc(m.name)}</div>
+    <div class="text-xs text-slate-500">${esc(m.degree)}</div>
+    <div class="text-sm text-brand-700 font-medium mt-0.5">${esc(m.subject)}</div>
+    <div class="text-xs text-slate-500 mt-0.5">${esc(m.exp)}</div>
+  </div>`).join("");
+
+// Programs
+const programCard = p => {
+  const soon = p.status === "soon";
+  const chips = p.groups.map(g => `<span class="text-xs ${soon ? "bg-slate-100 text-slate-700" : "bg-brand-100 text-brand-800"} rounded-full px-3 py-1">${esc(g)}</span>`).join("");
+  const subj = (p.subjectClasses || []).length
+    ? `<div><dt class="font-semibold">📖 বিষয়ভিত্তিক ক্লাস</dt><dd class="text-slate-600">${esc(p.subjectClasses.join(", "))}</dd></div>` : "";
+  const sched = p.schedule ? `<div><dt class="font-semibold">🗓️ ব্যাচ সময়সূচি</dt><dd class="text-slate-600">${esc(p.schedule)}</dd></div>` : "";
+  const fees = p.fee
+    ? `<div class="grid grid-cols-2 gap-3">
+        <div class="rounded-xl bg-white border border-slate-100 p-3"><dt class="text-xs text-slate-500">মাসিক ফি</dt><dd class="font-bold text-brand-700">${esc(p.fee)}</dd></div>
+        <div class="rounded-xl bg-white border border-slate-100 p-3"><dt class="text-xs text-slate-500">ভর্তি ফি</dt><dd class="font-bold text-brand-700">${esc(p.admissionFee)}</dd></div>
+      </div>`
+    : `<div class="rounded-xl bg-white border border-slate-100 p-3"><dt class="text-xs text-slate-500">ফি</dt><dd class="font-semibold text-brand-700">${soon ? "চালুর সময় জানানো হবে" : "বিস্তারিত জানতে যোগাযোগ করুন"}</dd></div>`;
+  return `
+  <article class="rounded-2xl ${soon ? "border-2 border-dashed border-slate-300 bg-white" : "border border-slate-200 bg-gradient-to-b from-white to-brand-50/40"} p-6 shadow-sm">
+    <div class="flex items-start justify-between gap-3">
+      <h3 class="text-2xl font-bold text-brand-800">${esc(p.title)}</h3>
+      <span class="shrink-0 text-xs ${soon ? "bg-slate-100 text-slate-700 border-slate-300" : "bg-gold-400/20 text-amber-700 border-gold-400/40"} border rounded-full px-3 py-1">${soon ? "শীঘ্রই চালু হবে" : esc(p.tag)}</span>
+    </div>
+    <p class="text-slate-600 text-sm mt-2">${esc(p.info)}</p>
+    <div class="flex flex-wrap gap-2 mt-3">${chips}</div>
+    <dl class="mt-4 grid gap-3 text-sm">${subj}${sched}${fees}</dl>
+    <a href="#admission" data-prog="${p.id}" class="applyBtn block text-center mt-5 py-3 rounded-xl font-semibold ${soon ? "border-2 border-brand-700 text-brand-700 hover:bg-brand-50" : "bg-brand-700 hover:bg-brand-800 text-white"}">${soon ? "আগ্রহ জানান" : "এই কোর্সে ভর্তি হোন"}</a>
+  </article>`;
+};
+$("#programCards").innerHTML = PROGRAMS.filter(p => p.status !== "soon").map(programCard).join("");
+$("#programSoon").innerHTML = PROGRAMS.filter(p => p.status === "soon").map(programCard).join("");
+
+// Admission form
+const fClass = $("#fClass"), fBatch = $("#fBatch"), fYear = $("#fYear");
+PROGRAMS.forEach(p => fClass.insertAdjacentHTML("beforeend", `<option value="${p.id}">${esc(p.title)}${p.status === "soon" ? " (শীঘ্রই চালু হবে)" : ""}</option>`));
+function fillBatches() {
+  const p = PROGRAMS.find(x => x.id === fClass.value);
+  if (!p) {
+    fBatch.disabled = true; fBatch.innerHTML = '<option value="">-- আগে শ্রেণি / কোর্স নির্বাচন করুন --</option>';
+    $("#yearWrap").classList.add("hidden"); fYear.innerHTML = ""; return;
+  }
+  fBatch.disabled = false;
+  let html = '<option value="">-- ব্যাচ / বিষয় নির্বাচন করুন --</option>';
+  if (p.groups.length) html += '<optgroup label="ব্যাচ">' + p.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("") + "</optgroup>";
+  if ((p.subjectClasses || []).length) html += '<optgroup label="বিষয়ভিত্তিক ক্লাস">' + p.subjectClasses.map(s => `<option value="বিষয়ভিত্তিক ক্লাস: ${esc(s)}">${esc(s)}</option>`).join("") + "</optgroup>";
+  fBatch.innerHTML = html;
+  if (p.examLabel) {
+    $("#yearWrap").classList.remove("hidden");
+    $("#yearLabel").textContent = p.examLabel + " পরীক্ষার সাল *";
+    fYear.innerHTML = '<option value="">-- সাল নির্বাচন করুন --</option>' + EXAM_YEARS.map(y => `<option value="${esc(p.examLabel)} ${esc(y)}">${esc(p.examLabel)} ${esc(y)}</option>`).join("");
+  } else { $("#yearWrap").classList.add("hidden"); fYear.innerHTML = ""; }
+}
+fClass.addEventListener("change", fillBatches);
+document.querySelectorAll(".applyBtn").forEach(b => b.addEventListener("click", () => { fClass.value = b.dataset.prog; fillBatches(); }));
+
+// Google Form pre-filled link → ফর্মের জমা দেওয়ার ঠিকানা ও প্রশ্নের entry আইডি বের করে
+function parseFormLink(link) {
+  try {
+    if (!link) return null;
+    const u = new URL(link), map = {};
+    u.searchParams.forEach((val, key) => { if (/^entry\./.test(key)) map[val.trim().toUpperCase()] = key; });
+    if (!map.NAME || !map.PHONE) return null;
+    return { action: u.origin + u.pathname.replace(/\/viewform$/, "/formResponse"), map };
+  } catch (_) { return null; }
+}
+
+// Bangla → English digits so Bangla-typed numbers also validate
+const toEn = s => s.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+$("#admissionForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#formError"), ok = $("#formOk");
+  err.classList.add("hidden"); ok.classList.add("hidden");
+  const name = $("#fName").value.trim();
+  const phone = toEn($("#fPhone").value.trim()).replace(/[\s-]/g, "");
+  const prog = PROGRAMS.find(p => p.id === fClass.value);
+  const batch = fBatch.value;
+  const year = fYear.value;
+  const note = $("#fNote").value.trim();
+  let msg = "";
+  if (name.length < 3) msg = "অনুগ্রহ করে সঠিক নাম লিখুন।";
+  else if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(phone)) msg = "সঠিক মোবাইল নম্বর দিন (যেমন: 01712345678)।";
+  else if (!prog) msg = "শ্রেণি / কোর্স নির্বাচন করুন।";
+  else if (!batch) msg = "ব্যাচ / বিষয় নির্বাচন করুন।";
+  else if (prog.examLabel && !year) msg = prog.examLabel + " পরীক্ষার সাল নির্বাচন করুন।";
+  if (msg) { err.textContent = msg; err.classList.remove("hidden"); return; }
+
+  const course = prog.title + (year ? " — " + year : "");
+  const form = e.target, btn = $("#submitBtn"), label = btn.textContent;
+  const text = `📝 নতুন ভর্তির আবেদন — সময় সোপান\n\nনাম: ${name}\nমোবাইল: ${phone}\nশ্রেণি/কোর্স: ${course}\nব্যাচ/বিষয়: ${batch}` + (note ? `\nমন্তব্য: ${note}` : "");
+  btn.disabled = true; btn.textContent = "জমা হচ্ছে…";
+  try {
+    const gf = parseFormLink(CONFIG.googleFormLink);
+    if (gf) {
+      // আপনার Google Form-এ জমা (Responses ট্যাবে ও লিংক করা Sheet-এ দেখা যাবে)
+      const params = new URLSearchParams();
+      const put = (k, v) => { if (gf.map[k]) params.append(gf.map[k], v); };
+      put("NAME", name); put("PHONE", phone); put("COURSE", course); put("BATCH", batch); put("NOTE", note || "—");
+      await fetch(gf.action, { method: "POST", mode: "no-cors", body: params });
+    } else if (CONFIG.applyScript) {
+      // আপনার নিজের Google Apps Script — আবেদন Sheet-এ জমা হয় ও আপনার Gmail থেকে ইমেইল যায়
+      await fetch(CONFIG.applyScript, {
+        method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ name, phone, course, batch, note })
+      });
+    } else {
+      const res = await fetch("https://formsubmit.co/ajax/" + CONFIG.email, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          _subject: "নতুন ভর্তির আবেদন — " + name, _template: "table", _honey: "",
+          "শিক্ষার্থীর নাম": name, "মোবাইল": phone, "শ্রেণি/কোর্স": course, "ব্যাচ/বিষয়": batch, "মন্তব্য": note || "—"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || String(data.success) === "false") throw new Error("send failed");
+    }
+    ok.classList.remove("hidden");
+    form.reset(); fillBatches();
+  } catch (_) {
+    err.innerHTML = `দুঃখিত, আবেদনটি পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন, অথবা <a class="underline font-semibold" target="_blank" rel="noopener" href="${waUrl(text)}">WhatsApp-এ আবেদন পাঠান</a>।`;
+    err.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+});
+
+// Online classes
+const ytId = v => v.id || ((v.url || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/) || [])[1] || "";
+const vids = VIDEOS.map(v => ({ ...v, vid: ytId(v) })).filter(v => v.vid);
+const classes = ["সব", ...new Set(vids.map(v => v.cls).filter(Boolean))];
+let activeCls = "সব";
+function renderFilter() {
+  const box = $("#classFilter");
+  if (classes.length < 3) { box.innerHTML = ""; return; }
+  box.innerHTML = classes.map(c =>
+    `<button data-c="${esc(c)}" class="shrink-0 px-4 py-2 rounded-full border border-slate-300 bg-white text-sm font-medium ${c === activeCls ? "chip-active" : ""}">${esc(c)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { activeCls = b.dataset.c; renderFilter(); renderVideos(); }));
+}
+function renderVideos() {
+  const grid = $("#videoGrid"), more = $("#ytMore");
+  const ytBtn = `<a href="${esc(CONFIG.youtube)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">▶ YouTube চ্যানেলে সব ক্লাস দেখুন</a>`;
+  if (!vids.length) {
+    grid.className = "";
+    grid.innerHTML = `<div class="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-100 p-8 text-center">
+      <div class="text-5xl mb-3">🎬</div>
+      <h3 class="font-semibold text-lg text-brand-800">আমাদের ক্লাসের ভিডিওগুলো YouTube-এ</h3>
+      <p class="text-slate-600 text-sm mt-2 mb-5">সময় সোপানের সব ভিডিও ক্লাস দেখতে আমাদের চ্যানেলে যান এবং সাবস্ক্রাইব করে বেল (🔔) আইকন বাজিয়ে রাখুন।</p>${ytBtn}</div>`;
+    more.innerHTML = ""; return;
+  }
+  more.innerHTML = ytBtn;
+  const list = vids.filter(v => activeCls === "সব" || v.cls === activeCls);
+  grid.innerHTML = list.map(v => `
+    <article class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
+      <div class="relative aspect-video bg-slate-800 grid place-items-center" data-vid="${esc(v.vid)}">
+        <img loading="lazy" src="https://img.youtube.com/vi/${esc(v.vid)}/hqdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover">
+        <button class="playBtn relative w-16 h-16 rounded-full bg-white/90 grid place-items-center shadow-lg" aria-label="ভিডিও চালান"><svg viewBox="0 0 24 24" class="w-8 h-8 fill-brand-700 ml-1"><path d="M8 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="p-4">
+        <div class="flex gap-2 mb-2">${v.cls ? `<span class="text-xs bg-brand-100 text-brand-800 rounded-full px-2.5 py-0.5">${esc(v.cls)}</span>` : ""}${v.subject ? `<span class="text-xs bg-amber-100 text-amber-700 rounded-full px-2.5 py-0.5">${esc(v.subject)}</span>` : ""}</div>
+        <h3 class="font-semibold leading-snug">${esc(v.title || "ক্লাস ভিডিও")}</h3>
+      </div>
+    </article>`).join("");
+  document.querySelectorAll(".playBtn").forEach(btn => btn.addEventListener("click", () => {
+    const box = btn.closest("[data-vid]");
+    box.innerHTML = `<iframe class="absolute inset-0 w-full h-full" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(box.dataset.vid)}?autoplay=1&rel=0" title="Class video" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  }));
+}
+renderFilter(); renderVideos();
+
+// Notices
+const colorMap  = { red: "bg-red-100 text-red-700", amber: "bg-amber-100 text-amber-700", teal: "bg-brand-100 text-brand-800" };
+const borderMap = { red: "border-l-red-500", amber: "border-l-amber-500", teal: "border-l-brand-600" };
+const COLOR_ALIAS = { red: "red", "লাল": "red", amber: "amber", "হলুদ": "amber", teal: "teal", "নীল": "teal", "সবুজ": "teal" };
+function renderNotices(list) {
+  const box = $("#noticeGrid");
+  if (!list.length) { box.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই মুহূর্তে কোনো নতুন নোটিশ নেই।</p>'; return; }
+  box.innerHTML = list.map(n => {
+    const c = COLOR_ALIAS[String(n.color || "").trim().toLowerCase()] || "teal";
+    return `
+  <article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 border-l-4 ${borderMap[c]}">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <span class="text-xs rounded-full px-3 py-1 font-medium ${colorMap[c]}">${esc(n.type)}</span>
+      <time class="text-xs text-slate-500">${esc(n.date)}</time>
+    </div>
+    <h3 class="font-semibold leading-snug">${esc(n.title)}</h3>
+    <p class="text-sm text-slate-600 mt-1">${esc(n.body)}</p>
+  </article>`; }).join("");
+}
+// CSV parser (quotes, commas, new lines)
+function parseCSV(t) {
+  const rows = []; let row = [], cur = "", q = false;
+  t = t.replace(/^﻿/, "");
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && t[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+if (CONFIG.noticeSheet) {
+  $("#noticeGrid").innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">নোটিশ লোড হচ্ছে…</p>';
+  fetch(CONFIG.noticeSheet, { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("bad"); return r.text(); })
+    .then(t => {
+      // কলাম: ধরন | তারিখ | শিরোনাম | বিবরণ | রং | দেখান?  (প্রথম সারি = শিরোনাম সারি)
+      const list = parseCSV(t).slice(1)
+        .filter(r => (r[2] || "").trim() && !/^(না|no|n|0|false|hide)$/i.test((r[5] || "").trim()))
+        .map(r => ({ type: (r[0] || "").trim() || "নোটিশ", date: (r[1] || "").trim(), title: r[2].trim(), body: (r[3] || "").trim(), color: r[4] }))
+        .reverse().slice(0, 6);   // সবার নিচের (নতুন) সারি সবার আগে দেখাবে
+      renderNotices(list);
+    })
+    .catch(() => renderNotices(NOTICES));
+} else if (CONFIG.examApi) {
+  // নোটিশ এখন অ্যাডমিন পাতা থেকেই লেখা হয় (একই Google Sheet-এর "নোটিশ" ট্যাব)
+  $("#noticeGrid").innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">নোটিশ লোড হচ্ছে…</p>';
+  fetch(CONFIG.examApi + (CONFIG.examApi.includes("?") ? "&" : "?") + "action=notices&_=" + Date.now(), { cache: "no-store" })
+    .then(r => r.json())
+    .then(d => { if (d && d.ok && Array.isArray(d.items)) renderNotices(d.items); else renderNotices(NOTICES); })
+    .catch(() => renderNotices(NOTICES));
+} else {
+  renderNotices(NOTICES);
+}
+
+/* ---------- অনলাইন পরীক্ষা / MCQ প্রতিযোগিতা ---------- */
+// পরীক্ষা ও প্রশ্ন Google Sheet থেকে আসে (exam-backend.gs)। CONFIG.examApi ফাঁকা থাকলে এই অংশ লুকানো থাকবে।
+const CLS_FILTER = ["প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "একাদশ শ্রেণি", "দ্বাদশ শ্রেণি", "NU ভর্তি প্রস্তুতি"];   // তৃতীয় (৩) থেকে দ্বাদশ (১২)
+const EXAM_CLASSES = CLS_FILTER.concat(["অন্যান্য"]);
+const EXAM_LETTERS = ["ক", "খ", "গ", "ঘ"];
+const ex = { exams: [], offset: 0, run: null, tick: null, loaded: false };
+// শ্রেণি অনুযায়ী ছাঁকনি (পরীক্ষা ও রিসোর্স দুই জায়গায় একই)। সাইন ইন করা শিক্ষার্থীর শ্রেণি জানা থাকলে নিজে থেকেই সেটি বাছা থাকে।
+const cf = { n: 0, picked: false };
+const clsNum = label => { const i = CLS_FILTER.indexOf(label); return i < 0 ? 0 : i + 1; };
+const clsMatch = it => !cf.n || !it.classes || !it.classes.length || it.classes.includes(cf.n);
+function clsOptions() { return '<option value="0">সব শ্রেণি</option>' + CLS_FILTER.map((c, i) => `<option value="${i + 1}" ${cf.n === i + 1 ? "selected" : ""}>${c}</option>`).join(""); }
+function clsSync() { ["#exFilterCls", "#resCls"].forEach(id => { const s = $(id); if (s) s.innerHTML = clsOptions(); }); }
+function clsPick(n) { cf.n = n; cf.picked = true; clsSync(); if (ex.loaded) exRender(); resRender(); }
+function clsFromProfile() {
+  if (cf.picked) return;
+  const n = au.profile ? clsNum(au.profile.cls) : 0;
+  if (n && n !== cf.n) { cf.n = n; clsSync(); if (ex.loaded) exRender(); resRender(); }
+}
+clsSync();
+$("#exFilterCls").addEventListener("change", e => clsPick(+e.target.value));
+
+const bnD = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const fmtMS = s => { s = Math.max(0, Math.round(s)); return bnD(String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")); };
+const fmtDT = ms => { try { const o = { timeZone: "Asia/Dhaka" }; return new Intl.DateTimeFormat("bn-BD", Object.assign({ day: "numeric", month: "long" }, o)).format(ms) + ", " + new Intl.DateTimeFormat("bn-BD", Object.assign({ hour: "numeric", minute: "2-digit", hour12: true }, o)).format(ms); } catch (e) { return new Date(ms).toLocaleString(); } };
+const exNow = () => Date.now() + ex.offset;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+const au = { fb: null, user: null, profile: null, then: null, ready: false };
+async function exPost(params) {
+  if (au.user) { try { params.idt = await au.user.getIdToken(); } catch (e) {} }
+  const r = await fetch(CONFIG.examApi, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(params) });
+  if (!r.ok) throw new Error("net");
+  return r.json();
+}
+// ছবি: ফোনের যেকোনো ছবি বেছে নিলে মাঝখান থেকে বর্গাকারে কেটে ১৬০×১৬০ ছোট করা হয় (প্রায় ৮–১৫ KB)
+function photoShrink(file) {
+  return new Promise((ok, no) => {
+    if (!file || !/^image\//.test(file.type)) return no(new Error("type"));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const S = 160, c = document.createElement("canvas"); c.width = c.height = S;
+      const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, S, S); g.drawImage(img, sx, sy, m, m, 0, 0, S, S);
+      URL.revokeObjectURL(url);
+      let q = 0.78, d = c.toDataURL("image/jpeg", q);
+      while (d.length > 30000 && q > 0.3) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+      ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("load")); };
+    img.src = url;
+  });
+}
+const avatarHtml = (photo, name, size) => photo
+  ? `<img src="${esc(photo)}" alt="" class="rounded-full object-cover shrink-0" style="width:${size}px;height:${size}px">`
+  : `<span class="rounded-full bg-brand-100 text-brand-700 font-bold grid place-items-center shrink-0" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px">${esc(((name || "?").trim()[0] || "?").toUpperCase())}</span>`;
+async function exApi(params) {
+  if (au.user) { try { params.idt = await au.user.getIdToken(); } catch (e) {} }
+  const u = new URL(CONFIG.examApi);
+  Object.keys(params).forEach(k => u.searchParams.set(k, params[k]));
+  u.searchParams.set("_", Date.now());
+  const r = await fetch(u.toString(), { cache: "no-store" });
+  if (!r.ok) throw new Error("net");
+  const d = await r.json();
+  if (d && d.code === "auth" && au.fb) { au.fb.signOut().catch(() => {}); }   // মেয়াদোত্তীর্ণ সাইন ইন
+  return d;
+}
+const NET_MSG = "ইন্টারনেট সংযোগে সমস্যা হচ্ছে। সংযোগ দেখে আবার চেষ্টা করুন।";
+
+// টোকেন থেকে নির্দিষ্ট (প্রতি শিক্ষার্থীর জন্য আলাদা) এলোমেলো ক্রম
+function seeded(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  return function () {
+    h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+function shuffled(arr, rnd) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ----- তালিকা ----- */
+function exStatus(e) { const n = exNow(); return n < e.start ? "upcoming" : (n <= e.end ? "live" : "ended"); }
+function exFetchList() {
+  return exApi({ action: "list" }).then(d => {
+    if (!d.ok) throw new Error("bad");
+    ex.offset = d.now - Date.now();
+    ex.exams = d.exams; ex.loaded = true; ex.settings = d.pay || {}; ex.enrolled = !!d.enrolled; tkSet(d.tokens);
+    return d;
+  });
+}
+// ---- ⋯ আরও মেনু ----
+(function () {
+  const b = $("#moreBtn"), m = $("#moreMenu"); if (!b || !m) return;
+  const set = o => { m.classList.toggle("hidden", !o); b.setAttribute("aria-expanded", String(o)); };
+  b.addEventListener("click", e => { e.stopPropagation(); set(m.classList.contains("hidden")); });
+  m.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
+  document.addEventListener("click", e => { if (!e.target.closest("#moreWrap")) set(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
+})();
+
+// ---- সোপান সম্মাননা ----
+const honor = { d: null, tab: "m", cls: "", photos: {} };
+const MEDAL = ["🥇", "🥈", "🥉"];
+function honorRow(r, showCls) {
+  const m = r.rank <= 3 ? MEDAL[r.rank - 1] : bnD(r.rank);
+  return `<div class="flex items-center gap-3 py-2 border-t border-slate-100 first:border-0"><span class="w-8 text-center text-lg shrink-0">${m}</span>
+    <span class="min-w-0 flex-1"><span class="font-semibold text-slate-800">${esc(r.name || "—")}</span>${showCls && r.cls ? ` <span class="text-xs text-slate-500">(${esc(r.cls)})</span>` : ""}</span>
+    <span class="text-right shrink-0"><span class="font-bold text-brand-700">${bnD(r.pct)}%</span>${r.got !== undefined ? `<span class="block text-[11px] text-slate-500">${bnD(r.got)}/${bnD(r.total)}</span>` : (r.exams ? `<span class="block text-[11px] text-slate-500">${bnD(r.exams)}টি পরীক্ষা</span>` : "")}</span></div>`;
+}
+function honorRender() {
+  const d = honor.d; if (!d) return;
+  const mb = $("#hTabM"), eb = $("#hTabE"), body = $("#honorBody");
+  mb.textContent = bnD(d.monthLabel) + "-এর সেরা";
+  [[mb, "m"], [eb, "e"]].forEach(([b, k]) => { const on = honor.tab === k; b.setAttribute("aria-selected", on); b.className = "px-4 py-2 rounded-full text-sm font-semibold border " + (on ? "bg-brand-700 text-white border-brand-700" : "bg-white text-brand-700 border-brand-200 hover:bg-brand-50"); });
+  if (honor.tab === "m") {
+    if (!d.classes.length) { body.innerHTML = '<p class="text-center text-slate-500">এই মাসের ফল এখনো যোগ হয়নি। <button type="button" id="hGoE" class="underline text-brand-700">পরীক্ষা অনুযায়ী সেরাদের দেখুন</button></p>'; const g = $("#hGoE"); if (g) g.onclick = () => { honor.tab = "e"; honorRender(); }; return; }
+    if (!d.classes.some(c => c.cls === honor.cls)) honor.cls = d.classes[0].cls;
+    const cur = d.classes.find(c => c.cls === honor.cls);
+    body.innerHTML = `<div class="flex flex-wrap justify-center gap-2 mb-5">${d.classes.map(c => `<button type="button" data-hc="${esc(c.cls)}" class="px-3 py-1.5 rounded-full text-sm border ${c.cls === honor.cls ? "bg-gold-500 text-white border-gold-500" : "bg-white text-slate-700 border-slate-300"}">${esc(c.cls)}</button>`).join("")}</div>
+      <div class="max-w-md mx-auto bg-white rounded-2xl border border-amber-200 shadow-sm p-4"><p class="font-bold text-brand-800 mb-1">${esc(cur.cls)} — ${bnD(esc(d.monthLabel))}</p><p class="text-xs text-slate-500 mb-2">এই মাসের সব পরীক্ষার গড় নম্বরের ভিত্তিতে</p>${cur.list.map(r => honorRow(r, false)).join("")}</div>`;
+    body.querySelectorAll("[data-hc]").forEach(b => b.onclick = () => { honor.cls = b.dataset.hc; honorRender(); });
+  } else {
+    if (!d.exams.length) { body.innerHTML = '<p class="text-center text-slate-500">এখনো কোনো পরীক্ষার সম্মাননা যোগ হয়নি।</p>'; return; }
+    body.innerHTML = `<div class="grid md:grid-cols-2 gap-4">${d.exams.map((g, i) => `<details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4" ${i < 2 ? "open" : ""}>
+      <summary class="cursor-pointer list-none flex items-start justify-between gap-2"><span class="min-w-0"><span class="block font-bold text-brand-800">${esc(g.title)}</span><span class="block text-xs text-slate-500">${g.date ? bnD(esc(g.date)) + " • " : ""}${bnD(g.count)} জন অংশ নিয়েছে</span></span>
+      <span class="shrink-0 text-[11px] rounded-full px-2 py-0.5 ${g.kind === "online" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800"}">${g.kind === "online" ? "অনলাইন" : "অফলাইন"}</span></summary>
+      <div class="mt-2">${g.top.map(r => honorRow(r, true)).join("")}</div></details>`).join("")}</div>`;
+  }
+}
+function honorStars() {
+  const box = $("#honorStars"), st = honor.d.stars || [];
+  if (!st.length) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  box.innerHTML = `<div class="flex gap-4 overflow-x-auto pb-2 snap-x">${st.map(x => `<div class="snap-start shrink-0 w-40 bg-white rounded-2xl border border-amber-200 shadow-sm p-3 text-center">
+    <div class="mx-auto mb-2 flex justify-center" data-pk="${esc(x.pk)}">${avatarHtml("", x.name, 72)}</div>
+    <p class="font-bold text-slate-800 truncate">${esc(x.name)}</p><p class="text-xs text-slate-500 truncate">${esc(x.cls)}</p>
+    <p class="text-sm font-bold text-brand-700 mt-1">${bnD(x.pct)}%</p><p class="text-[11px] text-slate-500 line-clamp-2">${esc(x.why)}</p></div>`).join("")}</div>`;
+  box.querySelectorAll("[data-pk]").forEach(el => {
+    const k = el.dataset.pk, nm = (st.find(x => x.pk === k) || {}).name;
+    const put = ph => { if (ph && /^data:image\/jpeg;base64,/.test(ph)) el.innerHTML = avatarHtml(ph, nm, 72); };
+    if (honor.photos[k]) return put(honor.photos[k]);
+    exApi({ action: "honor_photo", k }).then(r => { if (r && r.ok) { honor.photos[k] = r.photo; put(r.photo); } }).catch(() => {});
+  });
+}
+function honorLoad() {
+  exApi({ action: "honor" }).then(d => {
+    if (!d || !d.ok || (!d.exams.length && !d.classes.length)) return;
+    honor.d = d;
+    $("#honor").classList.remove("hidden");
+    document.querySelectorAll(".honorNav").forEach(a => a.classList.remove("hidden"));
+    $("#hTabM").onclick = () => { honor.tab = "m"; honorRender(); };
+    $("#hTabE").onclick = () => { honor.tab = "e"; honorRender(); };
+    honor.tab = d.classes.length ? "m" : "e";
+    honorStars(); honorRender();
+  }).catch(() => {});
+}
+function exLoad() {
+  const grid = $("#examGrid");
+  $("#exams").classList.remove("hidden");
+  document.querySelectorAll(".examNav").forEach(a => a.classList.remove("hidden"));
+  if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">পরীক্ষার তালিকা লোড হচ্ছে…</p>';
+  return exFetchList().then(() => { exRender(); resLoad(); rtLoad(); crLoad(); honorLoad(); if (!lr.hashDone) { lr.hashDone = true; lrHash(); } }).catch(() => {
+    if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই মুহূর্তে পরীক্ষার তালিকা আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>';
+  });
+}
+function exAction(e, st) {
+  const id = esc(e.id);
+  if (st === "upcoming") return `<div class="w-full py-3 rounded-xl bg-slate-100 text-slate-500 text-center font-medium">${esc(fmtDT(e.start))} থেকে শুরু</div>`;
+  if (st !== "live") return "";
+  if (e.access === "login") return `<button type="button" data-act="login-start" data-id="${id}" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">🔒 সাইন ইন করে পরীক্ষা দিন</button>`;
+  if (e.access === "locked") return `<button type="button" data-act="start" data-id="${id}" class="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">🪙 ${bnD(e.fee)} টোকেন দিয়ে পরীক্ষা দিন</button>`;
+  if (e.access === "pending") return `<div class="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-center font-medium">⏳ পেমেন্ট যাচাই চলছে</div>`;
+  return `<button type="button" data-act="start" data-id="${id}" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">পরীক্ষা দিন</button>`;
+}
+function exRender() {
+  const grid = $("#examGrid");
+  const all = ex.exams.filter(clsMatch);
+  if (ex.exams.length && !all.length) { grid.innerHTML = `<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">${esc(CLS_FILTER[cf.n - 1] || "")}-এর জন্য এখন কোনো পরীক্ষা নেই। "সব শ্রেণি" বেছে অন্য শ্রেণির পরীক্ষা দেখতে পারেন।</p>`; return; }
+  if (!ex.exams.length) { grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এখন কোনো পরীক্ষা নেই — শীঘ্রই নতুন পরীক্ষা আসছে। নোটিশ বোর্ডে নজর রাখুন।</p>'; return; }
+  const order = { live: 0, upcoming: 1, ended: 2 };
+  const list = all.slice().sort((a, b) => {
+    const sa = exStatus(a), sb = exStatus(b);
+    return order[sa] - order[sb] || (sa === "ended" ? b.end - a.end : a.start - b.start);
+  });
+  const badge = { live: ["চলমান", "bg-emerald-100 text-emerald-800"], upcoming: ["শীঘ্রই", "bg-amber-100 text-amber-800"], ended: ["শেষ হয়েছে", "bg-slate-100 text-slate-600"] };
+  grid.innerHTML = list.map(e => {
+    const st = exStatus(e), b = badge[st];
+    const canReview = exNow() >= e.reviewAt;
+    const unlocked = e.paid && e.fee > 0 && e.access === "granted";
+    return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="text-xs rounded-full px-3 py-1 font-medium ${b[1]}">${b[0]}</span>
+        ${e.paid && e.fee > 0 ? `<span class="text-xs rounded-full px-3 py-1 font-semibold ${unlocked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gold-500/15 text-amber-800 border border-amber-300"}">${unlocked ? "✔ আনলক" : "🪙 " + bnD(e.fee) + " টোকেন"}</span>` : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">ফ্রি</span>`}
+      </div>
+      <h3 class="font-semibold text-lg text-brand-800 leading-snug">${esc(e.title)}</h3>
+      ${e.cls ? `<p class="text-xs text-slate-500 mt-0.5">${esc(e.cls)}</p>` : ""}
+      <ul class="text-sm text-slate-600 mt-3 space-y-1">
+        <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
+        <li>🗓 ${esc(fmtDT(e.start))} — ${esc(fmtDT(e.end))}</li>
+      </ul>
+      <div class="mt-auto pt-4 grid gap-2">
+        ${exAction(e, st)}
+        <div class="grid grid-cols-${st === "ended" && canReview ? 2 : 1} gap-2">
+          ${st !== "upcoming" ? `<button type="button" data-act="board" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 hover:bg-brand-50 font-semibold text-sm">🏆 র‍্যাংকিং</button>` : ""}
+          ${st === "ended" && canReview ? `<button type="button" data-act="review" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-gold-500 text-amber-700 hover:bg-amber-50 font-semibold text-sm">✅ সঠিক উত্তর</button>` : ""}
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+}
+// সাইন ইন করা থাকলে সরাসরি, না হলে সাইন ইন করিয়ে তারপর কাজটি চালায়
+function exRequireLogin(then) { if (au.user) then(); else exAuth("in", "", then); }
+// সাইন ইনের পর সর্বশেষ অবস্থা এনে পরীক্ষার ধাপে যায়
+async function exGo(id) {
+  try { await exFetchList(); exRender(); } catch (x) {}
+  const e = ex.exams.find(x => x.id === id); if (!e) return exClose(true);
+  if (e.access === "login") return exAuth("in", "", () => exGo(id));
+  if (e.access === "pending") return exOpen(`${exTop(e.title)}<div class="text-center py-16"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">আপনার পেমেন্ট যাচাই চলছে</p><p class="text-sm text-slate-600 mt-2">অনুমোদন হলেই পরীক্ষা খুলে যাবে।</p></div>`);
+  exEntry(e);
+}
+$("#examGrid").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-act]"); if (!b) return;
+  const e = ex.exams.find(x => x.id === b.dataset.id); if (!e) return;
+  const a = b.dataset.act;
+  if (a === "start") exEntry(e);
+  else if (a === "login-start") { if (au.user) exGo(e.id); else exAuth("in", "", () => exGo(e.id)); }
+  else if (a === "board") exBoard(e);
+  else exReview(e);
+});
+
+/* ----- মডাল ----- */
+function exOpen(html) {
+  const m = $("#examModal");
+  $("#examBody").innerHTML = html;
+  if (m.classList.contains("hidden")) { m.classList.remove("hidden"); document.body.style.overflow = "hidden"; }
+  m.scrollTop = 0;
+}
+function exClose(force) {
+  if (ex.run && !ex.run.done && !force && !confirm("পরীক্ষা চলছে! এখন বের হলেও টাইমার চলতে থাকবে। একই মোবাইল নম্বর দিয়ে সময় থাকতে আবার ঢুকে চালিয়ে যেতে পারবেন। বের হবেন?")) return;
+  clearInterval(ex.tick); ex.run = null; au.then = null;
+  $("#examModal").classList.add("hidden");
+  $("#examBody").innerHTML = "";      // ব্যক্তিগত তথ্য (ফি, উপস্থিতি, ফল) পাতায় রেখে যাওয়া হয় না
+  document.body.style.overflow = "";
+  exLoad();
+}
+const exTop = (title, back) => `<div class="flex items-center justify-between gap-3 mb-4">
+  <h2 class="font-bold text-brand-800 text-lg leading-snug">${esc(title)}</h2>
+  <button type="button" id="exX" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm">${back || "✕ বন্ধ"}</button></div>`;
+const exInput = "w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white";
+document.addEventListener("click", ev => { if (ev.target.closest("#exX")) exClose(); });
+window.addEventListener("beforeunload", e => { if (ex.run && !ex.run.done) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ----- প্রবেশ ফরম ----- */
+function exEntry(e, msg) {
+  if (!au.user) return exAuth("in", "", () => exGo(e.id));            // পরীক্ষা দিতে সাইন ইন ও মোবাইল যাচাই লাগে
+  if (exNeedVerify(() => exGo(e.id))) return;
+  const saved = lsGet("ss_ex_" + e.id) || {};
+  const pf = au.profile || {};
+  const need = (e.paid && e.access === "locked") ? (e.fee || 0) : 0;
+  if (need && (au.tokens || 0) < need) return exPay(e);      // টোকেন কম — আগে কিনতে হবে
+  exOpen(`${exTop(e.title)}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      <ul class="text-sm text-slate-600 space-y-1 mb-4">
+        <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
+        <li>⚠ "পরীক্ষা শুরু করুন" চাপলেই টাইমার চালু হবে; সময় শেষ হলে উত্তর নিজে থেকেই জমা হবে।</li>
+        <li>একই মোবাইল নম্বর${au.user ? "/অ্যাকাউন্ট" : ""} দিয়ে একবারই অংশ নেওয়া যাবে।</li>
+        <li>ভুল উত্তরে নম্বর কাটা যাবে না।</li>
+        ${need ? `<li class="text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 list-none">🪙 <b>শুরু করলেই ${bnD(need)} টোকেন কাটা যাবে</b> (ফেরত নেই)। আপনার টোকেন: ${bnD(au.tokens || 0)}</li>` : ""}
+        ${e.info ? `<li class="text-slate-700">${esc(e.info)}</li>` : ""}
+      </ul>
+      <form id="exForm" class="grid gap-4" novalidate>
+        <div><label class="block text-sm font-medium mb-1" for="exName">নাম *</label>
+          <input id="exName" type="text" maxlength="60" placeholder="আপনার নাম" value="${esc(pf.name || saved.name || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="exPhone">মোবাইল নম্বর *</label>
+          <input id="exPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || saved.phone || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="exCls">শ্রেণি *</label>
+          <select id="exCls" class="${exInput}"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${EXAM_CLASSES.map(c => `<option ${(pf.cls || saved.cls || CLS_FILTER[cf.n - 3]) === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+        <p id="exErr" class="${msg ? "" : "hidden "}text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(msg || "")}</p>
+        <div id="exErrExtra"></div>
+        <button id="exGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">পরীক্ষা শুরু করুন</button>
+        <p class="text-xs text-slate-500">র‍্যাংকিং তালিকায় শুধু নামের প্রথম অংশ, শ্রেণি ও নম্বর দেখানো হয়; মোবাইল নম্বর কাউকে দেখানো হয় না।</p>
+      </form></div>`);
+  $("#exForm").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const name = $("#exName").value.trim(), phone = $("#exPhone").value.trim(), cls = $("#exCls").value;
+    const err = t => { const p = $("#exErr"); p.textContent = t; p.classList.remove("hidden"); };
+    if (name.length < 2) return err("আপনার নাম লিখুন।");
+    if (!/^(\+?88)?01[3-9][\d০-৯]{8}$/.test(phone.replace(/[\s-]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)))) return err("সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)।");
+    if (!cls) return err("শ্রেণি বেছে নিন।");
+    const btn = $("#exGo"); btn.disabled = true; btn.textContent = "অপেক্ষা করুন…";
+    try {
+      const d = await exApi(Object.assign({ action: "start", exam: e.id, name, phone, cls }, need ? { confirm: "1" } : {}));
+      if (d && typeof d.tokens === "number") tkSet(d.tokens);
+      if (!d.ok) {
+        btn.disabled = false; btn.textContent = "পরীক্ষা শুরু করুন"; err(d.error || "শুরু করা যায়নি।");
+        const extra = $("#exErrExtra");
+        const add = (id, label, fn) => { extra.innerHTML = `<button type="button" id="${id}" class="w-full py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">${label}</button>`; $("#" + id).addEventListener("click", fn); };
+        if (d.code === "done") add("exSeeBoard", "🏆 র‍্যাংকিং দেখুন", () => exBoard(e));
+        else if (d.code === "login" || d.code === "auth") add("exSeeLogin", "সাইন ইন করুন", () => exAuth("in", "", () => exGo(e.id)));
+        else if (d.code === "tokens") add("exSeePay", "🪙 টোকেন কিনুন", () => exPay(e));
+        else if (d.code === "verify") add("exSeeVer", "📱 মোবাইল যাচাই করুন", () => exVerify(() => exGo(e.id)));
+        return;
+      }
+      lsSet("ss_ex_" + e.id, Object.assign(saved, { name, phone, cls }));
+      exBegin(e, d);
+    } catch (x) { btn.disabled = false; btn.textContent = "পরীক্ষা শুরু করুন"; err(NET_MSG); }
+  });
+}
+
+/* ----- পরীক্ষা চলছে ----- */
+$("#examBody").addEventListener("click", ev => {
+  const b = ev.target.closest(".exopt");
+  if (b && ex.run && !ex.run.submitting && !ex.run.done) {
+    const qi = b.dataset.q, k = +b.dataset.k;
+    if (ex.run.ans[qi] === k) delete ex.run.ans[qi]; else ex.run.ans[qi] = k;
+    const saved = lsGet("ss_ex_" + ex.run.e.id) || {}; saved.token = ex.run.token; saved.ans = ex.run.ans; lsSet("ss_ex_" + ex.run.e.id, saved);
+    exMark();
+  }
+  if (ev.target.closest("#exSubmit")) exSubmit(false);
+});
+function exBegin(e, d) {
+  const rnd = seeded(d.token);
+  let items = d.questions.map((q, i) => Object.assign({ i }, q));
+  if (d.exam.shuffleQ) items = shuffled(items, rnd);
+  if (d.exam.shuffleO) items.forEach(q => { q.opts = shuffled(q.opts, rnd); });
+  const saved = lsGet("ss_ex_" + e.id) || {};
+  const ans = (saved.token === d.token && saved.ans) ? saved.ans : {};
+  ex.run = { e, token: d.token, items, n: items.length, ans, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false };
+  lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans }));
+  exPaper();
+}
+function exPaper() {
+  const r = ex.run;
+  const qHtml = r.items.map((q, pos) => `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-4" data-qi="${q.i}">
+      <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(pos + 1)}. ${esc(q.q)}</p>
+      ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
+      <div class="grid gap-2 mt-3">${q.opts.map((o, j) => `<button type="button" role="radio" aria-checked="false" data-q="${q.i}" data-k="${o.k}" class="exopt text-left flex gap-3 items-start rounded-xl border px-3 py-3 border-slate-300 bg-white active:bg-brand-50">
+        <span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[j]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`).join("")}</div>
+    </section>`).join("");
+  exOpen(`<div class="sticky top-0 z-10 -mx-4 px-4 py-3 bg-slate-50/95 backdrop-blur border-b border-slate-200 mb-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div></div>
+        <div id="exTimer" class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-800 text-white font-bold tabular-nums text-lg">--:--</div>
+      </div></div>
+    ${qHtml}
+    <button type="button" id="exSubmit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-gold-400 text-white font-semibold text-lg mb-3">উত্তর জমা দিন</button>
+    <p class="text-xs text-slate-500 text-center mb-8">সময় শেষ হলে উত্তর নিজে থেকেই জমা হয়ে যাবে।</p>`);
+  exMark();
+  clearInterval(ex.tick);
+  const t = () => {
+    const rem = Math.ceil((r.deadline - Date.now()) / 1000);
+    const el = $("#exTimer"); if (!el) return;
+    el.textContent = fmtMS(rem);
+    el.classList.toggle("bg-red-600", rem <= 60);
+    el.classList.toggle("bg-brand-800", rem > 60);
+    if (rem <= 0) { clearInterval(ex.tick); exSubmit(true); }
+  };
+  t(); ex.tick = setInterval(t, 250);
+}
+function exMark() {
+  const r = ex.run; if (!r) return;
+  document.querySelectorAll(".exopt").forEach(b => {
+    const on = r.ans[b.dataset.q] === +b.dataset.k;
+    b.setAttribute("aria-checked", on);
+    b.classList.toggle("border-brand-600", on); b.classList.toggle("bg-brand-50", on); b.classList.toggle("ring-2", on); b.classList.toggle("ring-brand-500", on);
+    b.classList.toggle("border-slate-300", !on); b.classList.toggle("bg-white", !on);
+  });
+  const c = $("#exCnt"); if (c) c.textContent = bnD(Object.keys(r.ans).length);
+}
+async function exSubmit(auto) {
+  const r = ex.run; if (!r || r.submitting || r.done) return;
+  const blanks = r.n - Object.keys(r.ans).length;
+  if (!auto && !confirm((blanks ? `${bnD(blanks)}টি প্রশ্নের উত্তর দেননি। ` : "") + "উত্তর জমা দিলে আর বদলানো যাবে না। জমা দেবেন?")) return;
+  r.submitting = true; clearInterval(ex.tick);
+  exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
+  const arr = []; for (let i = 0; i < r.n; i++) arr.push(r.ans[i] === undefined ? "" : r.ans[i]);
+  let d = null, lastErr = NET_MSG;
+  for (let t = 0; t < 8 && !d; t++) {
+    try {
+      const x = await exApi({ action: "submit", token: r.token, ans: arr.join(",") });
+      if (x.ok) d = x; else { lastErr = x.error || "জমা নেওয়া যায়নি।"; break; }
+    } catch (e) { lastErr = NET_MSG; await new Promise(s => setTimeout(s, 3000)); }
+  }
+  if (!d) {
+    r.submitting = false;
+    exOpen(`<div class="text-center py-20"><div class="text-4xl mb-3">⚠</div><p class="font-semibold text-red-700">${esc(lastErr)}</p>
+      <button type="button" id="exRetry" class="mt-5 px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">আবার চেষ্টা করুন</button></div>`);
+    $("#exRetry").addEventListener("click", () => exSubmit(true));
+    return;
+  }
+  r.done = true;
+  const saved = lsGet("ss_ex_" + r.e.id) || {}; delete saved.token; delete saved.ans; lsSet("ss_ex_" + r.e.id, saved);
+  exResult(r.e, d);
+}
+
+/* ----- ফলাফল ----- */
+function exResult(e, d) {
+  exOpen(`${exTop("ফলাফল")}
+    <div class="bg-gradient-to-br from-brand-800 to-brand-700 text-white rounded-2xl p-6 text-center shadow-md">
+      <p class="text-sm text-brand-100">${esc(e.title)}</p>
+      <p class="text-5xl font-bold mt-2">${bnD(d.score)} <span class="text-2xl text-brand-100">/ ${bnD(d.total)}</span></p>
+      <div class="grid grid-cols-3 gap-2 mt-5 text-sm">
+        <div class="bg-white/10 rounded-xl py-2">✅ সঠিক<br><b class="text-lg">${bnD(d.correct)}</b></div>
+        <div class="bg-white/10 rounded-xl py-2">❌ ভুল<br><b class="text-lg">${d.wrong === null ? "-" : bnD(d.wrong)}</b></div>
+        <div class="bg-white/10 rounded-xl py-2">➖ ফাঁকা<br><b class="text-lg">${d.blank === null ? "-" : bnD(d.blank)}</b></div>
+      </div>
+      <p class="mt-4 text-sm">⏱ সময় লেগেছে ${fmtMS(d.secs)} &nbsp;•&nbsp; 🏆 এখন পর্যন্ত অবস্থান: <b>${bnD(d.rank)}</b> / ${bnD(d.of)}</p>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">অন্যরা অংশ নিলে র‍্যাংকিং বদলাতে পারে। নম্বর সমান হলে যে কম সময়ে শেষ করেছে সে এগিয়ে থাকে।</p>
+    <div class="grid gap-3 mt-5">
+      <button type="button" id="exBoardBtn" class="py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">🏆 র‍্যাংকিং তালিকা দেখুন</button>
+      ${d.review ? "" : `<p class="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl p-3">✅ সঠিক উত্তর ও ব্যাখ্যা পরীক্ষার সময়সীমা শেষ হওয়ার পর (${esc(fmtDT(d.reviewAt))}-এর পর) এই পরীক্ষার কার্ডেই দেখা যাবে।</p>`}
+      ${!d.review && !au.user && CONFIG.firebase ? `<p class="text-sm text-brand-800 bg-brand-50 border border-brand-100 rounded-xl p-3">💡 সাইন ইন করে পরীক্ষা দিলে ফল জমা থাকে এবং জমা দেওয়ার পরপরই সঠিক উত্তর ও ব্যাখ্যা দেখা যায়।</p>` : ""}
+      ${au.user ? `<button type="button" id="exMyBtn" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">📋 আমার পাতা (সব ফল)</button>` : ""}
+    </div>
+    ${d.review ? `<h3 class="font-semibold text-brand-800 mt-6 mb-3">সঠিক উত্তর ও ব্যাখ্যা</h3>${exReviewHtml(d.review)}` : ""}
+    <div class="h-10"></div>`);
+  $("#exBoardBtn").addEventListener("click", () => exBoard(e, true));
+  const my = $("#exMyBtn"); if (my) my.addEventListener("click", () => exMyPage());
+}
+function exReviewHtml(list) {
+  return list.map((q, n) => `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
+    <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(n + 1)}. ${esc(q.q)}</p>
+    ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
+    <div class="grid gap-2 mt-3">${q.opts.map(o => {
+      const right = o.k === q.correct, mine = q.yours === o.k;
+      const cls = right ? "border-emerald-500 bg-emerald-50" : (mine ? "border-red-400 bg-red-50" : "border-slate-200 bg-white");
+      return `<div class="flex gap-3 items-start rounded-xl border px-3 py-2.5 ${cls}"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white grid place-items-center text-sm font-semibold">${EXAM_LETTERS[o.k]}</span>
+        <span class="pt-0.5">${esc(o.t)}${right ? ' <b class="text-emerald-700">✔ সঠিক</b>' : ""}${mine && !right ? ' <b class="text-red-600">✘ আপনার উত্তর</b>' : ""}${mine && right ? ' <b class="text-emerald-700">(আপনার উত্তর)</b>' : ""}</span></div>`;
+    }).join("")}</div>
+    ${q.yours === -1 ? '<p class="text-xs text-slate-500 mt-2">এই প্রশ্নের উত্তর দেননি।</p>' : ""}
+    ${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}
+  </section>`).join("");
+}
+
+
+/* ===== অনুশীলন · ভুল থেকে শেখা · আমার বিশ্লেষণ (শুধু নিজের তথ্য) ===== */
+const lr = { tab: "exams", run: null };
+const lrBtn = "px-4 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold";
+const lrCard = "bg-white rounded-2xl border border-slate-100 shadow-sm p-5";
+const lrP = () => $("#exPanel");
+function lrMsg(t, extra) { lrP().innerHTML = `<div class="${lrCard} text-center text-slate-600 text-sm">${t}${extra || ""}</div>`; }
+function exTab(t) {
+  lr.tab = t; lr.run = null;
+  document.querySelectorAll("#exTabs [data-tab]").forEach(b => {
+    const on = b.dataset.tab === t;
+    b.classList.toggle("bg-brand-700", on); b.classList.toggle("text-white", on);
+    b.classList.toggle("bg-white", !on); b.classList.toggle("text-brand-700", !on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  $("#exTabExams").classList.toggle("hidden", t !== "exams");
+  lrP().classList.toggle("hidden", t === "exams");
+  if (t === "practice") lrPractice(); else if (t === "bank") lrBank(); else if (t === "stats") lrStats();
+}
+function exGoTab(t) {
+  const sec = $("#exams");
+  if (sec && !sec.closest(".pg-off")) { exClose(true); exTab(t); sec.scrollIntoView(); }
+  else location.href = "exams.html#t-" + t;
+}
+// সাইন ইন/যাচাই ঠিক থাকলে ডেটা ফেরত দেয়, নইলে প্যানেলে সঠিক বার্তা দেখায়
+async function lrCall(params) {
+  if (!au.user) {
+    lrMsg("🔒 এই অংশটি নিজের অ্যাকাউন্টের তথ্য দিয়ে চলে। আগে সাইন ইন করুন।", `<div class="mt-4"><button type="button" id="lrIn" class="${lrBtn}">সাইন ইন করুন</button></div>`);
+    $("#lrIn").addEventListener("click", () => exAuth("in", "", () => { exClose(true); exTab(lr.tab); }));
+    return null;
+  }
+  lrMsg("লোড হচ্ছে…");
+  let d; try { d = await exApi(params); } catch (x) { lrMsg(NET_MSG); return null; }
+  if (!d.ok) {
+    if (d.code === "verify") {
+      lrMsg("📱 শুরুর আগে আপনার মোবাইল নম্বর যাচাই করতে হবে (বিনামূল্যে)।", `<div class="mt-4"><button type="button" id="lrVer" class="${lrBtn}">নম্বর যাচাই করুন</button></div>`);
+      $("#lrVer").addEventListener("click", () => exVerify(() => { exClose(true); exTab(lr.tab); }));
+    } else if (d.code === "login") lrMsg("সাইন ইন করুন।");
+    else lrMsg(esc(d.error || NET_MSG));
+    return null;
+  }
+  return d;
+}
+const lrPct = n => bnD(Math.round(n * 10) / 10) + "%";
+function lrOptsHtml(q, mark) {   // mark: {chosen, done}
+  return q.opts.map(o => {
+    let cls = "border-slate-200 bg-white hover:border-brand-500", tag = "";
+    if (mark && mark.done) {
+      if (o.k === q.correct) { cls = "border-emerald-500 bg-emerald-50"; tag = ' <b class="text-emerald-700">✔ সঠিক</b>'; }
+      else if (o.k === mark.chosen) { cls = "border-red-400 bg-red-50"; tag = ' <b class="text-red-600">✘ আপনার উত্তর</b>'; }
+      else cls = "border-slate-200 bg-white opacity-70";
+    }
+    return `<button type="button" data-k="${o.k}" ${mark && mark.done ? "disabled" : ""} class="lrOpt w-full text-left flex gap-3 items-start rounded-xl border px-3 py-2.5 ${cls}"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white grid place-items-center text-sm font-semibold">${EXAM_LETTERS[o.k]}</span><span class="pt-0.5">${esc(o.t)}${tag}</span></button>`;
+  }).join("");
+}
+const lrImg = q => q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : "";
+
+/* ---- অনুশীলন ---- */
+async function lrPractice() {
+  const d = await lrCall({ action: "practice_info" }); if (!d) return;
+  const opts = ['<option value="">সব বিষয়/অধ্যায়</option>'].concat(d.topics.map(t => `<option value="${esc(t.topic)}">${esc(t.topic)} (${bnD(t.count)}টি)</option>`)).join("");
+  lrP().innerHTML = `<div class="${lrCard}">
+      <h3 class="font-bold text-brand-800 text-lg">🎯 অনুশীলন মোড</h3>
+      <p class="text-sm text-slate-600 mt-1">টাইমার নেই। প্রতিটি উত্তর দেওয়ামাত্র সঠিক/ভুল ও ব্যাখ্যা দেখুন। প্রশ্ন আসে আপনার শ্রেণির শেষ হওয়া পরীক্ষাগুলো থেকে। এটি সবার জন্য বিনামূল্যে।</p>
+      ${d.total ? `<div class="grid gap-3 mt-4">
+        <label class="text-sm">বিষয়/অধ্যায়<select id="prTopic" class="${exInput} mt-1">${opts}</select></label>
+        <label class="text-sm">প্রশ্নসংখ্যা<select id="prN" class="${exInput} mt-1">${[5, 10, 20, 30, 50].map(n => `<option value="${n}" ${n === 10 ? "selected" : ""}>${bnD(n)}টি</option>`).join("")}</select></label>
+        <button type="button" id="prGo" class="${lrBtn}">অনুশীলন শুরু করি</button>
+        <p class="text-xs text-slate-500 text-center">মোট ${bnD(d.total)}টি প্রশ্ন আছে।</p></div>`
+      : `<p class="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 mt-4">এখনো অনুশীলনের প্রশ্ন নেই। কোনো পরীক্ষা শেষ হয়ে সঠিক উত্তর প্রকাশের সময় পেরোলে তার প্রশ্ন এখানে আসবে।</p>`}
+    </div>
+    <div class="${lrCard} mt-4">
+      <h3 class="font-semibold text-brand-800">🔁 শুধু ভুলগুলো অনুশীলন</h3>
+      <p class="text-sm text-slate-600 mt-1">আপনার ভুল ও ফাঁকা রাখা প্রশ্ন: <b>${bnD(d.bankOpen)}টি</b> বাকি, ✅ শিখে ফেলেছেন ${bnD(d.bankLearned)}টি।</p>
+      <button type="button" id="prWrong" ${d.bankOpen ? "" : "disabled"} class="${lrBtn} mt-3 w-full ${d.bankOpen ? "" : "opacity-50"}">ভুলগুলো আবার অনুশীলন করি</button>
+    </div>`;
+  const go = $("#prGo"); if (go) go.addEventListener("click", () => lrStart({ mode: "topic", topic: $("#prTopic").value, n: $("#prN").value }));
+  const w = $("#prWrong"); if (w) w.addEventListener("click", () => lrStart({ mode: "wrong", n: 20 }));
+}
+async function lrStart(par) {
+  lr.tab = "practice";
+  const d = await lrCall(Object.assign({ action: "practice_pool" }, par)); if (!d) return;
+  if (!d.items.length) { lrMsg("এই বাছাইয়ে এখন কোনো প্রশ্ন নেই।", `<div class="mt-4"><button type="button" id="lrBk" class="${lrBtn}">ফিরে যাই</button></div>`); $("#lrBk").addEventListener("click", () => exTab("practice")); return; }
+  lr.run = { items: d.items, i: 0, res: [], chosen: null, done: false, par };
+  lrQuestion();
+}
+function lrQuestion() {
+  const r = lr.run, q = r.items[r.i], n = r.items.length;
+  if (!r.shuf || r.shufI !== r.i) { r.shuf = q.opts.slice().sort(() => Math.random() - 0.5); r.shufI = r.i; }
+  const qq = Object.assign({}, q, { opts: r.shuf });
+  lrP().innerHTML = `<div class="${lrCard}">
+      <div class="flex items-center justify-between text-xs text-slate-500 mb-2"><span>প্রশ্ন ${bnD(r.i + 1)} / ${bnD(n)}</span><span class="rounded-full bg-brand-50 text-brand-700 px-2 py-0.5">${esc(q.topic)}</span></div>
+      <div class="h-1.5 bg-slate-100 rounded mb-4"><div class="h-1.5 bg-brand-700 rounded" style="width:${Math.round(r.i / n * 100)}%"></div></div>
+      <p class="font-medium leading-relaxed" style="white-space:pre-line">${esc(q.q)}</p>${lrImg(q)}
+      <div id="lrOpts" class="grid gap-2 mt-4">${lrOptsHtml(qq, null)}</div>
+      <div id="lrFb"></div>
+      <div class="flex justify-between items-center mt-5"><button type="button" id="lrStop" class="text-sm underline text-slate-500">এখানেই থামি</button><span id="lrNextW"></span></div>
+    </div>`;
+  $("#lrOpts").addEventListener("click", ev => {
+    const b = ev.target.closest(".lrOpt"); if (!b || r.done) return;
+    const k = +b.dataset.k; r.done = true; r.res.push({ key: q.key, chosen: k, ok: k === q.correct, q });
+    $("#lrOpts").innerHTML = lrOptsHtml(qq, { chosen: k, done: true });
+    $("#lrFb").innerHTML = `<p class="mt-3 font-semibold ${k === q.correct ? "text-emerald-700" : "text-red-600"}">${k === q.correct ? "🎉 সঠিক!" : "❌ ভুল হয়েছে"}</p>${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}`;
+    $("#lrNextW").innerHTML = `<button type="button" id="lrNext" class="${lrBtn}">${r.i + 1 < n ? "পরের প্রশ্ন →" : "ফল দেখি"}</button>`;
+    $("#lrNext").addEventListener("click", () => { r.done = false; r.i++; r.i < n ? lrQuestion() : lrFinish(); });
+  });
+  $("#lrStop").addEventListener("click", () => { if (!r.res.length || confirm("এখানেই থামবেন? এ পর্যন্তকার উত্তর সংরক্ষণ হবে।")) { r.done = false; r.res.length ? lrFinish() : exTab("practice"); } });
+}
+async function lrFinish() {
+  const r = lr.run, ok = r.res.filter(x => x.ok).length, bad = r.res.length - ok;
+  lrMsg("ফল সংরক্ষণ হচ্ছে…");
+  let sv = null, fail = false;
+  try { sv = await exApi({ action: "practice_save", res: r.res.map(x => x.key + "|" + x.chosen).join(";") }); fail = !sv.ok; } catch (e) { fail = true; }
+  const wrongs = r.res.filter(x => !x.ok);
+  lrP().innerHTML = `<div class="bg-gradient-to-br from-brand-800 to-brand-700 text-white rounded-2xl p-6 text-center shadow-md">
+      <p class="text-sm text-brand-100">অনুশীলনের ফল</p>
+      <p class="text-5xl font-bold mt-2">${bnD(ok)} <span class="text-2xl text-brand-100">/ ${bnD(r.res.length)}</span></p>
+      <p class="mt-2 text-sm">✅ সঠিক ${bnD(ok)} &nbsp;•&nbsp; ❌ ভুল ${bnD(bad)} &nbsp;•&nbsp; ${lrPct(ok * 100 / r.res.length)}</p>
+      ${sv && sv.learnedNow && sv.learnedNow.length ? `<p class="mt-3 bg-white/15 rounded-xl py-2 text-sm">🌟 ${bnD(sv.learnedNow.length)}টি ভুল প্রশ্ন আপনি শিখে ফেলেছেন!</p>` : ""}
+    </div>
+    ${fail ? '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">⚠ এই ফল সংরক্ষণ করা যায়নি (ইন্টারনেট সমস্যা)। অগ্রগতিতে যোগ হবে না।</p>' : ""}
+    ${wrongs.length ? `<h3 class="font-semibold text-brand-800 mt-5 mb-2">যেগুলো ভুল হলো</h3>${wrongs.map(x => lrBankCard(Object.assign({}, x.q, { yours: x.chosen }), false)).join("")}` : '<p class="text-center text-emerald-700 font-semibold mt-5">সবগুলো সঠিক! দারুণ! 👏</p>'}
+    <div class="grid gap-2 mt-5"><button type="button" id="lrAgain" class="${lrBtn}">আবার অনুশীলন করি</button><button type="button" id="lrToBank" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🔁 ভুল থেকে শেখা দেখুন</button></div>`;
+  lr.run = null;
+  $("#lrAgain").addEventListener("click", () => exTab("practice"));
+  $("#lrToBank").addEventListener("click", () => exTab("bank"));
+}
+
+/* ---- ভুল থেকে শেখা ---- */
+function lrBankCard(q, meta) {
+  return `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
+    ${meta ? `<div class="flex flex-wrap items-center gap-2 text-xs mb-2"><span class="rounded-full bg-brand-50 text-brand-700 px-2 py-0.5">${esc(q.topic)}</span><span class="text-slate-500">${esc(q.title)}</span>${q.learned ? '<span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 font-semibold">✅ শিখে ফেলেছেন</span>' : `<span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">পরপর সঠিক ${bnD(Math.min(q.streak, 2))}/২</span>`}</div>` : ""}
+    <p class="font-medium leading-relaxed" style="white-space:pre-line">${esc(q.q)}</p>${lrImg(q)}
+    <div class="grid gap-2 mt-3">${q.opts.map(o => {
+      const right = o.k === q.correct, mine = q.yours === o.k;
+      const cls = right ? "border-emerald-500 bg-emerald-50" : (mine ? "border-red-400 bg-red-50" : "border-slate-200 bg-white");
+      return `<div class="flex gap-3 items-start rounded-xl border px-3 py-2.5 ${cls}"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white grid place-items-center text-sm font-semibold">${EXAM_LETTERS[o.k]}</span><span class="pt-0.5">${esc(o.t)}${right ? ' <b class="text-emerald-700">✔ সঠিক</b>' : ""}${mine && !right ? ' <b class="text-red-600">✘ আপনার উত্তর</b>' : ""}</span></div>`;
+    }).join("")}</div>
+    ${q.yours === -1 ? '<p class="text-xs text-slate-500 mt-2">পরীক্ষায় এই প্রশ্নের উত্তর দেননি।</p>' : ""}
+    ${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}
+  </section>`;
+}
+async function lrBank() {
+  const d = await lrCall({ action: "my_bank" }); if (!d) return;
+  if (!d.total) { lrMsg("🎉 আপনার কোনো ভুল প্রশ্ন জমা নেই।", '<p class="mt-2">পরীক্ষা দিলে বা অনুশীলনে ভুল হলে প্রশ্নগুলো এখানে জমা হবে, যাতে আপনি আবার শিখতে পারেন।</p>'); return; }
+  const topics = Array.from(new Set(d.items.map(x => x.topic)));
+  const st = { topic: "", learned: false };
+  const draw = () => {
+    const list = d.items.filter(x => (!st.topic || x.topic === st.topic) && (st.learned || !x.learned));
+    $("#bkList").innerHTML = list.length ? list.map(x => lrBankCard(x, true)).join("") : '<p class="text-center text-slate-500 text-sm py-8">এই বাছাইয়ে কোনো প্রশ্ন নেই।</p>';
+  };
+  lrP().innerHTML = `<div class="${lrCard}">
+      <h3 class="font-bold text-brand-800 text-lg">🔁 ভুল থেকে শেখা</h3>
+      <p class="text-sm text-slate-600 mt-1">আপনার ভুল বা ফাঁকা রাখা প্রশ্ন: <b>${bnD(d.open)}টি</b> বাকি • ✅ শিখে ফেলেছেন ${bnD(d.learned)}টি। কোনো প্রশ্ন অনুশীলনে পরপর দুইবার ঠিক করলে সেটি "শিখে ফেলেছেন" হয়।</p>
+      <button type="button" id="bkPr" ${d.open ? "" : "disabled"} class="${lrBtn} mt-3 w-full ${d.open ? "" : "opacity-50"}">ভুলগুলো আবার অনুশীলন করি</button>
+      <div class="grid grid-cols-2 gap-2 mt-3"><select id="bkTopic" class="${exInput}"><option value="">সব বিষয়</option>${topics.map(t => `<option>${esc(t)}</option>`).join("")}</select>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="bkLearned"> শেখা প্রশ্নও দেখান</label></div>
+    </div><div id="bkList" class="mt-4"></div>`;
+  draw();
+  $("#bkPr").addEventListener("click", () => lrStart({ mode: "wrong", n: 20 }));
+  $("#bkTopic").addEventListener("change", e => { st.topic = e.target.value; draw(); });
+  $("#bkLearned").addEventListener("change", e => { st.learned = e.target.checked; draw(); });
+}
+
+/* ---- আমার বিশ্লেষণ ---- */
+function lrChart(h) {
+  const W = 320, H = 150, L = 28, R = 10, T = 10, B = 22, w = W - L - R, hh = H - T - B;
+  const x = i => L + (h.length === 1 ? w / 2 : i * w / (h.length - 1)), y = v => T + hh - v / 100 * hh;
+  const grid = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L - 4}" y="${y(v) + 3}" font-size="9" fill="#64748b" text-anchor="end">${v}</text>`).join("");
+  const pts = h.map((e, i) => `${x(i)},${y(e.pct)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="পরীক্ষাভিত্তিক নম্বরের শতাংশের রেখাচিত্র">${grid}${h.length > 1 ? `<polyline points="${pts}" fill="none" stroke="#1b2aa6" stroke-width="2"/>` : ""}${h.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.pct)}" r="3.5" fill="#f0b000" stroke="#1b2aa6"/><text x="${x(i)}" y="${H - 8}" font-size="9" fill="#64748b" text-anchor="middle">${bnD(i + 1)}</text>`).join("")}</svg>`;
+}
+async function lrStats() {
+  const d = await lrCall({ action: "my_stats" }); if (!d) return;
+  if (!d.count) { lrMsg("এখনো কোনো পরীক্ষা দেননি।", '<p class="mt-2">পরীক্ষা দিলে এখানে আপনার নম্বরের ধারা, শক্তি ও দুর্বল অধ্যায় দেখতে পাবেন।</p>'); return; }
+  const tile = (a, b) => `<div class="rounded-xl bg-brand-50 py-3 text-center"><p class="text-xs text-slate-500">${a}</p><p class="font-bold text-xl text-brand-800">${b}</p></div>`;
+  const rt = d.ratio, tot = rt.c + rt.w + rt.b;
+  const seg = (n, c) => tot ? `<div style="width:${n * 100 / tot}%;background:${c}"></div>` : "";
+  const col = pc => pc >= 70 ? "#059669" : pc >= 40 ? "#d97706" : "#dc2626";
+  const noAns = d.history.filter(h => !h.has).length;
+  const onlyOther = d.topics.length === 1 && d.topics[0].topic === "অন্যান্য";
+  lrP().innerHTML = `<div class="${lrCard}">
+      <h3 class="font-bold text-brand-800 text-lg">📊 আমার বিশ্লেষণ</h3>
+      <div class="grid grid-cols-3 gap-2 mt-3">${tile("পরীক্ষা", bnD(d.count) + "টি")}${tile("গড়", lrPct(d.avg))}${tile("সেরা", lrPct(d.best))}</div>
+    </div>
+    <div class="${lrCard} mt-4"><h3 class="font-semibold text-brand-800 mb-2">নম্বরের ধারা (শতাংশ)</h3>${lrChart(d.history)}
+      <ul class="mt-3 divide-y divide-slate-100 text-sm">${d.history.map((h, i) => {
+        const diff = h.avg !== null && h.of >= 3 ? Math.round((h.pct - h.avg) * 10) / 10 : null;
+        return `<li class="py-2"><div class="flex justify-between gap-2"><span class="min-w-0 truncate">${bnD(i + 1)}. ${esc(h.title)}</span><b class="shrink-0">${lrPct(h.pct)}</b></div>
+        <p class="text-xs text-slate-500">${bnD(h.score)}/${bnD(h.total)} • 🏆 ${bnD(h.rank)}/${bnD(h.of)}${diff !== null ? ` • পরীক্ষার গড়ের চেয়ে <b style="color:${diff >= 0 ? "#059669" : "#dc2626"}">${diff >= 0 ? "↑ " : "↓ "}${bnD(Math.abs(diff))}% ${diff >= 0 ? "বেশি" : "কম"}</b>` : ""}</p></li>`;
+      }).join("")}</ul></div>
+    ${tot ? `<div class="${lrCard} mt-4"><h3 class="font-semibold text-brand-800 mb-2">সঠিক · ভুল · ফাঁকা</h3>
+      <div class="flex h-4 rounded-full overflow-hidden bg-slate-100">${seg(rt.c, "#059669")}${seg(rt.w, "#dc2626")}${seg(rt.b, "#94a3b8")}</div>
+      <p class="text-sm mt-2">✅ ${bnD(rt.c)} (${lrPct(rt.c * 100 / tot)}) &nbsp; ❌ ${bnD(rt.w)} (${lrPct(rt.w * 100 / tot)}) &nbsp; ➖ ${bnD(rt.b)} (${lrPct(rt.b * 100 / tot)})</p></div>` : ""}
+    <div class="${lrCard} mt-4"><h3 class="font-semibold text-brand-800 mb-2">অধ্যায়/বিষয় অনুযায়ী</h3>
+      ${d.topics.length ? d.topics.map((t, i) => `<div class="mb-3"><div class="flex justify-between text-sm gap-2"><span class="truncate">${esc(t.topic)} <span class="text-xs text-slate-400">(${bnD(t.n)}টি)</span></span><b style="color:${col(t.pc)}">${lrPct(t.pc)}</b></div>
+        <div class="h-2 bg-slate-100 rounded mt-1"><div class="h-2 rounded" style="width:${t.pc}%;background:${col(t.pc)}"></div></div>
+        ${t.pc < 60 && t.topic !== "অন্যান্য" ? `<button type="button" data-prt="${i}" class="mt-1.5 text-xs px-3 py-1 rounded-lg border border-brand-700 text-brand-700 font-semibold">এটি অনুশীলন করুন</button>` : ""}</div>`).join("")
+      : '<p class="text-sm text-slate-500">প্রশ্নভিত্তিক তথ্য এখনো নেই।</p>'}
+      ${onlyOther ? '<p class="text-xs text-slate-500 mt-1">প্রশ্নগুলোতে এখনো অধ্যায় লেখা হয়নি, তাই অধ্যায়ভিত্তিক ভাগ দেখা যাচ্ছে না।</p>' : ""}
+    </div>
+    <div class="${lrCard} mt-4"><h3 class="font-semibold text-brand-800 mb-1">অনুশীলন ও ভুল শোধরানো</h3>
+      <p class="text-sm text-slate-700">অনুশীলনে ${bnD(d.practice.tries)}বার উত্তর দিয়েছেন, সঠিক ${bnD(d.practice.right)}টি। ভুল-তালিকায় বাকি ${bnD(d.bank.open)}টি, শিখে ফেলেছেন ${bnD(d.bank.learned)}টি।</p>
+      <div class="grid grid-cols-2 gap-2 mt-3"><button type="button" id="stPr" class="${lrBtn} text-sm">🎯 অনুশীলন</button><button type="button" id="stBk" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold text-sm">🔁 ভুল থেকে শেখা</button></div></div>
+    ${noAns ? `<p class="text-xs text-slate-500 mt-3">${bnD(noAns)}টি পুরোনো পরীক্ষার প্রশ্নভিত্তিক উত্তর সংরক্ষিত নেই, তাই শুধু মোট নম্বর গোনা হয়েছে।</p>` : ""}
+    <p class="text-xs text-slate-400 mt-1">এই পাতার সব তথ্য শুধু আপনি দেখতে পান।</p>`;
+  document.querySelectorAll("[data-prt]").forEach(b => b.addEventListener("click", () => lrStart({ mode: "topic", topic: d.topics[+b.dataset.prt].topic, n: 10 })));
+  $("#stPr").addEventListener("click", () => exTab("practice"));
+  $("#stBk").addEventListener("click", () => exTab("bank"));
+}
+document.querySelectorAll("#exTabs [data-tab]").forEach(b => b.addEventListener("click", () => exTab(b.dataset.tab)));
+function lrHash() {
+  const m = /^#t-(practice|bank|stats)$/.exec(location.hash || ""); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  exTab(m[1]);
+}
+
+/* ----- র‍্যাংকিং ----- */
+async function exBoard(e, fromResult) {
+  exOpen(`${exTop("র‍্যাংকিং — " + e.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  let d;
+  try { d = await exApi({ action: "board", exam: e.id }); if (!d.ok) throw new Error(d.error); }
+  catch (x) { exOpen(`${exTop("র‍্যাংকিং")}<p class="text-center text-slate-600 py-16">${esc(x && x.message && x.message !== "net" && !/fetch|Failed|json|JSON/i.test(x.message) ? x.message : NET_MSG)}</p>`); return; }
+  const classes = Array.from(new Set(d.list.map(r => r.cls))).filter(Boolean).sort((a, b) => EXAM_CLASSES.indexOf(a) - EXAM_CLASSES.indexOf(b));
+  const medal = n => n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : bnD(n);
+  const row = r => `<tr class="border-t border-slate-100 ${r.me ? "bg-brand-50 font-semibold ring-1 ring-inset ring-brand-500" : (r.rank <= 3 ? "bg-amber-50" : "")}">
+      <td class="py-2.5 pl-3 pr-2 font-semibold">${medal(r.rank)}</td><td class="py-2.5 pr-2">${esc(r.name)}${r.me ? ' <span class="text-[11px] text-brand-700">(আপনি)</span>' : ""}</td>
+      <td class="py-2.5 pr-2 text-xs text-slate-600">${esc(r.cls)}</td><td class="py-2.5 pr-2 font-semibold text-brand-800">${bnD(r.score)}<span class="text-slate-400 text-xs">/${bnD(r.total)}</span></td>
+      <td class="py-2.5 pr-3 text-xs text-slate-600 tabular-nums">${fmtMS(r.secs)}</td></tr>`;
+  const draw = f => {
+    const rows = d.list.filter(r => !f || r.cls === f);
+    $("#exRows").innerHTML = (rows.length ? rows.map(row).join("") : '<tr><td colspan="5" class="py-8 text-center text-slate-500">কোনো ফলাফল নেই।</td></tr>')
+      + (d.mine && !f ? '<tr><td colspan="5" class="text-center text-slate-400 text-xs py-1">⋮</td></tr>' + row(d.mine) : "");
+  };
+  exOpen(`${exTop("র‍্যাংকিং — " + d.title)}
+    <p class="text-sm text-slate-500 mb-3">মোট অংশগ্রহণকারী: ${bnD(d.count)} জন${d.count > 100 ? " (শীর্ষ ১০০ জন দেখানো হচ্ছে)" : ""}</p>
+    ${classes.length > 1 ? `<select id="exFilter" class="${exInput} mb-3"><option value="">সব শ্রেণি</option>${classes.map(c => `<option>${esc(c)}</option>`).join("")}</select>` : ""}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden"><table class="w-full text-sm">
+      <thead class="bg-brand-50 text-brand-800 text-left text-xs"><tr><th class="py-2 pl-3 pr-2">অবস্থান</th><th class="py-2 pr-2">নাম</th><th class="py-2 pr-2">শ্রেণি</th><th class="py-2 pr-2">নম্বর</th><th class="py-2 pr-3">সময়</th></tr></thead>
+      <tbody id="exRows"></tbody></table></div>
+    <p class="text-xs text-slate-500 mt-3">নম্বর সমান হলে যে কম সময়ে শেষ করেছে সে এগিয়ে। গোপনীয়তার জন্য শুধু নামের প্রথম অংশ দেখানো হয়।${au.user ? "" : " সাইন ইন করে পরীক্ষা দিলে এখানে আপনার অবস্থান আলাদা করে চিহ্নিত থাকে।"}</p><div class="h-10"></div>`);
+  draw("");
+  const f = $("#exFilter"); if (f) f.addEventListener("change", () => draw(f.value));
+}
+
+/* ----- সঠিক উত্তর (পরীক্ষার সময়সীমা শেষে সবার জন্য; সাইন ইন করা অংশগ্রহণকারী নিজের পরীক্ষার উত্তর আগেই দেখে) ----- */
+async function exReview(e) {
+  exOpen(`${exTop("সঠিক উত্তর — " + e.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  try {
+    const d = await exApi({ action: "review", exam: e.id });
+    if (!d.ok) {
+      exOpen(`${exTop("সঠিক উত্তর")}<div class="text-center py-14"><p class="text-slate-700">${esc(d.error || "এখন দেখা যাচ্ছে না।")}</p>
+        <div id="exRvAct" class="mt-5"></div></div>`);
+      const full = ex.exams.find(x => x.id === e.id) || e;
+      const act = $("#exRvAct");
+      if (d.code === "login") { act.innerHTML = '<button type="button" id="exRvB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন করুন</button>'; $("#exRvB").addEventListener("click", () => exAuth("in", "", () => exReview(e))); }
+      return;
+    }
+    exOpen(`${exTop("সঠিক উত্তর — " + d.title)}${exReviewHtml(d.review)}<div class="h-10"></div>`);
+  } catch (x) { exOpen(`${exTop("সঠিক উত্তর")}<p class="text-center text-slate-600 py-16">${NET_MSG}</p>`); }
+}
+
+/* ----- সাইন ইন / সাইন আপ (Firebase Authentication) ----- */
+// CONFIG.firebase ফাঁকা থাকলে সাইন ইনের বোতাম লুকানো থাকবে।
+const AUTH_ERR = {
+  "auth/invalid-credential": "ইমেইল বা পাসওয়ার্ড ঠিক নয়।", "auth/wrong-password": "ইমেইল বা পাসওয়ার্ড ঠিক নয়।", "auth/user-not-found": "এই ইমেইলে কোনো অ্যাকাউন্ট নেই। আগে সাইন আপ করুন।",
+  "auth/email-already-in-use": "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।", "auth/weak-password": "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।", "auth/invalid-email": "সঠিক ইমেইল লিখুন।",
+  "auth/popup-closed-by-user": "সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।", "auth/cancelled-popup-request": "সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।",
+  "auth/popup-blocked": "পপআপ আটকে গেছে। ব্রাউজারে পপআপের অনুমতি দিয়ে আবার চেষ্টা করুন, অথবা ইমেইল দিয়ে সাইন ইন করুন।",
+  "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।", "auth/network-request-failed": NET_MSG, "auth/missing-password": "পাসওয়ার্ড দিন।",
+  "auth/unauthorized-domain": "এই ওয়েবসাইটের ঠিকানা সাইন ইনের জন্য অনুমোদিত নয় (Firebase → Authorized domains-এ যোগ করতে হবে)।"
+};
+const authMsg = e => AUTH_ERR[e && e.code] || "সাইন ইন করা যায়নি। আবার চেষ্টা করুন।";
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function authBtnUpdate() {
+  const b = $("#authBtn"); if (!b) return;
+  const nm = au.user ? ((au.profile && au.profile.name) || au.user.displayName || au.user.email || "আমি").split(" ")[0] : "";
+  if (!au.user) { b.textContent = "সাইন ইন"; return; }
+  const ph = au.profile && au.profile.photo;
+  b.innerHTML = `<span class="inline-flex items-center gap-1.5">${ph ? avatarHtml(ph, nm, 22) : "👤"} ${esc(nm)}${typeof au.tokens === "number" ? " · 🪙" + bnD(au.tokens) : ""}</span>`;
+}
+function tkSet(n) { if (typeof n === "number" && au.user) { au.tokens = n; authBtnUpdate(); } }
+async function authInit() {
+  const c = CONFIG.firebase;
+  if (!c || !c.apiKey || !CONFIG.examApi) return false;
+  $("#authBtn").classList.remove("hidden");
+  $("#authBtn").addEventListener("click", () => { if (au.user) exMyPage(); else exAuth("in", "", null); });
+  try {
+    const v = "10.12.2";
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`);
+    firebase.initializeApp(c);
+    au.fb = firebase.auth(); au.fb.languageCode = "bn";
+    au.fb.onAuthStateChanged(async u => {
+      au.user = u; au.ready = true;
+      if (!u) { au.profile = null; au.tokens = undefined; cf.n = 0; cf.picked = false; clsSync(); if ($("#examModal").classList.contains("hidden")) $("#examBody").innerHTML = ""; }
+      authBtnUpdate();
+      await exLoad();
+      if (lr.tab !== "exams" && !lr.run) exTab(lr.tab);
+      if (u) { try { const d = await exApi({ action: "me" }); if (d.ok) { au.profile = d.profile; tkSet(d.tokens); authBtnUpdate(); clsFromProfile(); } } catch (x) {} }
+    });
+  } catch (e) { au.fb = null; return "failed"; }
+  return true;
+}
+
+function exAuth(mode, msg, then) {
+  if (then !== undefined) au.then = then;
+  const up = mode === "up";
+  if (!au.fb) { exOpen(`${exTop("সাইন ইন")}<p class="text-center text-slate-600 py-16">সাইন ইন এই মুহূর্তে চালু করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>`); return; }
+  exOpen(`${exTop(up ? "সাইন আপ (নতুন অ্যাকাউন্ট)" : "সাইন ইন")}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 grid gap-4">
+      <p class="text-sm text-slate-600">${au.then ? "পরীক্ষা দিতে সাইন ইন ও মোবাইল যাচাই করতে হয়। " : ""}সাইন ইন করলে আপনার ফল জমা থাকে, নাম-মোবাইল নিজে থেকে বসে যায়, এবং জমা দেওয়ার পরপরই সঠিক উত্তর ও ব্যাখ্যা দেখা যায়।</p>
+      ${/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent) ? '<p class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">⚠ আপনি ফেসবুক/মেসেঞ্জারের ভেতরের ব্রাউজারে আছেন। এখানে "Google দিয়ে চালিয়ে যান" কাজ নাও করতে পারে। ওপরের ⋮ বা ••• মেনু থেকে <b>"Chrome-এ খুলুন"</b> চাপুন, অথবা নিচে ইমেইল দিয়ে সাইন ইন করুন।</p>' : ""}
+      <p class="text-xs text-slate-500">সাইন ইন বা সাইন আপ করে আপনি আমাদের <button type="button" data-legal="privacy" class="underline text-brand-700">গোপনীয়তা নীতি</button> ও <button type="button" data-legal="terms" class="underline text-brand-700">শর্তাবলি</button> মেনে নিচ্ছেন। ১৮ বছরের কম বয়সীরা অভিভাবকের জানা অনুযায়ী সাইন ইন করবে।</p>
+      <button type="button" id="auGoogle" class="w-full py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold flex items-center justify-center gap-2">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        Google দিয়ে চালিয়ে যান</button>
+      <div class="flex items-center gap-3 text-xs text-slate-400"><span class="h-px bg-slate-200 flex-1"></span>অথবা ইমেইল দিয়ে<span class="h-px bg-slate-200 flex-1"></span></div>
+      <form id="auForm" class="grid gap-3" novalidate>
+        ${up ? `<div><label class="block text-sm font-medium mb-1" for="auName">নাম *</label><input id="auName" type="text" maxlength="60" autocomplete="name" class="${exInput}"></div>` : ""}
+        <div><label class="block text-sm font-medium mb-1" for="auEmail">ইমেইল *</label><input id="auEmail" type="email" autocomplete="email" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="auPass">পাসওয়ার্ড *</label><input id="auPass" type="password" autocomplete="${up ? "new-password" : "current-password"}" placeholder="${up ? "কমপক্ষে ৬ অক্ষর" : ""}" class="${exInput}"></div>
+        <p id="auErr" class="${msg ? "" : "hidden "}text-sm rounded-lg px-3 py-2 ${/^✅/.test(msg || "") ? "text-emerald-800 bg-emerald-50 border border-emerald-200" : "text-red-700 bg-red-50 border border-red-200"}">${esc(msg || "")}</p>
+        <button id="auGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">${up ? "সাইন আপ করুন" : "সাইন ইন করুন"}</button>
+      </form>
+      <div class="flex items-center justify-between text-sm">
+        <button type="button" id="auSwitch" class="text-brand-700 font-medium underline">${up ? "অ্যাকাউন্ট আছে? সাইন ইন" : "নতুন? সাইন আপ করুন"}</button>
+        ${up ? "" : '<button type="button" id="auForgot" class="text-slate-500 underline">পাসওয়ার্ড ভুলে গেছেন?</button>'}
+      </div>
+      <p class="text-xs text-slate-500">Facebook/Messenger-এর ভেতরের ব্রাউজারে Google সাইন ইন নাও চলতে পারে — তখন Chrome-এ সাইটটি খুলুন অথবা ইমেইল দিয়ে সাইন ইন করুন। আমরা আপনার পাসওয়ার্ড দেখতে বা জমা রাখতে পারি না।</p>
+    </div>`);
+  const err = (t, good) => { const p = $("#auErr"); if (!p) return; p.textContent = t; p.className = "text-sm rounded-lg px-3 py-2 " + (good ? "text-emerald-800 bg-emerald-50 border border-emerald-200" : "text-red-700 bg-red-50 border border-red-200"); };
+  const busy = on => { const b = $("#auGo"); if (b) { b.disabled = on; b.textContent = on ? "অপেক্ষা করুন…" : (up ? "সাইন আপ করুন" : "সাইন ইন করুন"); } };
+  $("#auSwitch").addEventListener("click", () => exAuth(up ? "in" : "up"));
+  $("#auGoogle").addEventListener("click", async () => {
+    try { await au.fb.signInWithPopup(new firebase.auth.GoogleAuthProvider()); await exAfterAuth(); }
+    catch (e) { err(authMsg(e)); }
+  });
+  const fg = $("#auForgot");
+  if (fg) fg.addEventListener("click", async () => {
+    const em = $("#auEmail").value.trim(); if (!em) return err("আগে ওপরে আপনার ইমেইল লিখুন।");
+    try { await au.fb.sendPasswordResetEmail(em); err("✅ পাসওয়ার্ড বদলানোর লিংক ইমেইলে পাঠানো হয়েছে (Spam ফোল্ডারও দেখুন)।", true); } catch (e) { err(authMsg(e)); }
+  });
+  $("#auForm").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const em = $("#auEmail").value.trim(), pw = $("#auPass").value, nm = up ? $("#auName").value.trim() : "";
+    if (up && nm.length < 2) return err("আপনার নাম লিখুন।");
+    if (!em) return err("ইমেইল লিখুন।");
+    if (!pw) return err("পাসওয়ার্ড দিন।");
+    busy(true);
+    try {
+      if (up) { const c = await au.fb.createUserWithEmailAndPassword(em, pw); try { await c.user.updateProfile({ displayName: nm }); } catch (x) {} }
+      else await au.fb.signInWithEmailAndPassword(em, pw);
+      await exAfterAuth();
+    } catch (e) { busy(false); err(authMsg(e)); }
+  });
+}
+
+// সাইন ইনের পর: প্রোফাইল অসম্পূর্ণ হলে পূরণ করায়, নইলে আটকে থাকা কাজে বা "আমার পাতা"-য় যায়
+async function exAfterAuth() {
+  exOpen('<p class="text-center text-slate-500 py-24">লোড হচ্ছে…</p>');
+  let d = null;
+  try { d = await exApi({ action: "me" }); } catch (x) {}
+  if (d && d.ok) { au.profile = d.profile; tkSet(d.tokens); }
+  authBtnUpdate(); clsFromProfile();
+  const then = au.then; au.then = null;
+  if (!au.profile || !au.profile.phone || !au.profile.cls || !au.profile.name) return exProfileForm(then, true);
+  if (then) then(); else exMyPage(d);
+}
+
+function exProfileForm(then, first, msg) {
+  const pf = au.profile || {};
+  exOpen(`${exTop(first ? "আপনার তথ্য দিন" : "প্রোফাইল বদলান")}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      <p class="text-sm text-slate-600 mb-4">${first ? "একবার তথ্য দিলেই হবে — পরের বার পরীক্ষার ফরমে এগুলো নিজে থেকে বসে যাবে।" : ""}</p>
+      <form id="pfForm" class="grid gap-4" novalidate>
+        <div><label class="block text-sm font-medium mb-1" for="pfName">নাম *</label><input id="pfName" type="text" maxlength="60" value="${esc(pf.name || (au.user && au.user.displayName) || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="pfPhone">মোবাইল নম্বর *</label><input id="pfPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="pfG">অভিভাবকের মোবাইল নম্বর <span class="text-slate-400 font-normal">(ঐচ্ছিক)</span></label><input id="pfG" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.gphone || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="pfCls">শ্রেণি *</label><select id="pfCls" class="${exInput}"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${EXAM_CLASSES.map(c => `<option ${pf.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+        <div><p class="block text-sm font-medium mb-1">আপনার ছবি <span class="text-slate-400 font-normal">(ঐচ্ছিক — না দিলেও কোনো সমস্যা নেই)</span></p>
+          <div class="flex items-center gap-3"><div id="pfPhPrev">${avatarHtml(pf.photo, pf.name || (au.user && au.user.displayName), 64)}</div>
+            <div class="grid gap-1"><label class="px-3 py-2 rounded-lg border border-slate-300 text-sm cursor-pointer text-center">📷 ছবি বাছুন<input id="pfPhFile" type="file" accept="image/*" class="hidden"></label>
+            <button type="button" id="pfPhDel" class="${pf.photo ? "" : "hidden "}text-xs text-red-700 underline">ছবি সরান</button></div></div>
+          <p class="text-xs text-slate-500 mt-1">ছবি শুধু আপনি ও কোচিংয়ের মালিক দেখতে পারবেন, সাইটে কোথাও প্রকাশ হয় না।</p></div>
+        <p id="pfErr" class="${msg ? "" : "hidden "}text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(msg || "")}</p>
+        <button id="pfGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">সংরক্ষণ করুন</button>
+        <p class="text-xs text-slate-500">আপনার ও অভিভাবকের নম্বর র‍্যাংকিংসহ কোথাও কাউকে দেখানো হয় না। অভিভাবকের নম্বর শুধু "অভিভাবককে WhatsApp-এ পাঠান" বোতামের জন্য।</p>
+      </form></div>`);
+  let pfPhoto;   // undefined = বদলায়নি, "" = সরাতে হবে, নইলে নতুন ছবি
+  $("#pfPhFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { pfPhoto = await photoShrink(f); $("#pfPhPrev").innerHTML = avatarHtml(pfPhoto, "", 64); $("#pfPhDel").classList.remove("hidden"); }
+    catch (x) { const p = $("#pfErr"); p.textContent = "ছবিটি পড়া যায়নি। অন্য একটি ছবি বাছুন, অথবা ছবি ছাড়াই সংরক্ষণ করুন।"; p.classList.remove("hidden"); }
+  });
+  $("#pfPhDel").addEventListener("click", () => { pfPhoto = ""; $("#pfPhPrev").innerHTML = avatarHtml("", pf.name || "", 64); $("#pfPhDel").classList.add("hidden"); });
+  $("#pfForm").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const name = $("#pfName").value.trim(), phone = $("#pfPhone").value.trim(), cls = $("#pfCls").value, gphone = $("#pfG").value.trim();
+    const err = t => { const p = $("#pfErr"); p.textContent = t; p.classList.remove("hidden"); };
+    if (name.length < 2) return err("আপনার নাম লিখুন।");
+    if (!/^(\+?88)?01[3-9][\d০-৯]{8}$/.test(phone.replace(/[\s-]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)))) return err("সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)।");
+    if (!cls) return err("শ্রেণি বেছে নিন।");
+    if (gphone && !/^(\+?88)?01[3-9][\d০-৯]{8}$/.test(gphone.replace(/[\s-]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)))) return err("অভিভাবকের মোবাইল নম্বর ঠিক নেই (যেমন 01XXXXXXXXX), না দিলে ঘরটি ফাঁকা রাখুন।");
+    const b = $("#pfGo"); b.disabled = true; b.textContent = "অপেক্ষা করুন…";
+    try {
+      const d = await exApi({ action: "profile", name, phone, cls, gphone });
+      if (!d.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return err(d.error || "সংরক্ষণ করা যায়নি।"); }
+      const nz = v => v.replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g, "").replace(/^88/, "");
+      const oldPf = au.profile || {}, samePhone = String(oldPf.phone || "") === nz(phone);
+      au.profile = Object.assign({}, oldPf, { name, phone: nz(phone), cls, gphone: nz(gphone) }, samePhone ? {} : { verified: !!oldPf.enrolled, vcode: "", vsent: false });
+      if (pfPhoto !== undefined) {
+        try { const r = pfPhoto ? await exPost({ action: "photo_set", photo: pfPhoto }) : await exPost({ action: "photo_del" }); if (r.ok) au.profile.photo = pfPhoto; } catch (x) {}   // ছবি না গেলেও তথ্য সংরক্ষিত থাকে
+      }
+      authBtnUpdate(); clsFromProfile();
+      if (then) then(); else exMyPage();
+    } catch (x) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; err(NET_MSG); }
+  });
+}
+
+/* ----- মোবাইল যাচাই (বিনামূল্যে: নিজের নম্বর থেকে কোড WhatsApp-এ পাঠান, আমরা মিলিয়ে যাচাই করি) ----- */
+function exNeedVerify(then) {
+  if (au.profile && au.profile.verified === false) { exVerify(then); return true; }
+  return false;
+}
+async function exVerify(then, msg) {
+  if (!au.user) return exAuth("in", "", () => exVerify(then));
+  exOpen(`${exTop("মোবাইল নম্বর যাচাই")}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  let d = null;
+  try { d = await exApi({ action: "me" }); } catch (x) {}
+  if (!d || !d.ok) { exOpen(`${exTop("মোবাইল নম্বর যাচাই")}<p class="text-center text-slate-600 py-16">${esc((d && d.error) || NET_MSG)}</p>`); return; }
+  au.profile = d.profile; tkSet(d.tokens); authBtnUpdate();
+  const pf = d.profile;
+  if (pf.verified) { if (then) return then(); return exMyPage(d); }
+  if (!pf.phone) return exProfileForm(() => exVerify(then), false, "যাচাইয়ের আগে আপনার মোবাইল নম্বর দিন।");
+  const text = "যাচাই কোড: " + pf.vcode + "\nমোবাইল: " + pf.phone + "\nনাম: " + (pf.name || "") + "\n(সময় সোপান ওয়েবসাইট)";
+  exOpen(`${exTop("মোবাইল নম্বর যাচাই")}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      ${msg ? `<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">${esc(msg)}</p>` : ""}
+      <p class="text-sm text-slate-600">ভুয়া নম্বর ঠেকাতে পরীক্ষা, টোকেন ও রিসোর্সের আগে নম্বর যাচাই করতে হয়। এটি <b>বিনামূল্যে</b>।</p>
+      <p class="text-sm mt-3">আপনার নম্বর: <b>${esc(pf.phone)}</b> <button type="button" id="vChg" class="ml-1 text-xs underline text-brand-700">বদলান</button></p>
+      <div class="text-center my-4"><p class="text-xs text-slate-500">আপনার যাচাই-কোড</p><p class="text-3xl font-bold tracking-widest text-brand-800 select-all">${esc(pf.vcode)}</p></div>
+      <ol class="text-sm text-slate-700 space-y-1.5 list-decimal pl-5">
+        <li>নিচের সবুজ বোতাম চাপুন — WhatsApp-এ কোডসহ মেসেজ তৈরি থাকবে।</li>
+        <li><b>${esc(pf.phone)}</b> নম্বরের WhatsApp থেকেই মেসেজটি পাঠান (অন্য নম্বর থেকে পাঠালে যাচাই হবে না)।</li>
+        <li>পাঠানোর পর "পাঠিয়েছি" চাপুন।</li>
+        <li>আমরা মিলিয়ে যাচাই করলে সব সুবিধা চালু হবে। ${pf.vsent ? "" : "সাধারণত অল্প সময়েই হয়ে যায়।"}</li>
+      </ol>
+      <a id="vWa" target="_blank" rel="noopener" href="${esc(waUrl(text))}" class="block text-center mt-4 py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5a] text-white font-semibold">💬 WhatsApp-এ কোড পাঠান</a>
+      ${pf.vsent ? '<p class="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mt-3">✅ আপনার অনুরোধ আমরা পেয়েছি। যাচাই হলেই চালু হবে।</p>' : ""}
+      <button type="button" id="vSent" class="w-full mt-3 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">${pf.vsent ? "🔄 অবস্থা দেখুন" : "✔ পাঠিয়েছি"}</button>
+      <p id="vErr" class="hidden text-sm text-red-700 mt-2"></p>
+    </div>`);
+  $("#vChg").addEventListener("click", () => exProfileForm(() => exVerify(then), false));
+  $("#vSent").addEventListener("click", async () => {
+    const b = $("#vSent"); b.disabled = true;
+    try {
+      if (!pf.vsent) { const r = await exApi({ action: "verify_sent" }); if (!r.ok) { b.disabled = false; const e = $("#vErr"); e.textContent = r.error || "হয়নি।"; e.classList.remove("hidden"); return; } }
+      exVerify(then);
+    } catch (x) { b.disabled = false; const e = $("#vErr"); e.textContent = NET_MSG; e.classList.remove("hidden"); }
+  });
+}
+
+/* ----- আমার পাতা ----- */
+async function exMyPage(pre) {
+  if (!au.user) return exAuth("in");
+  exOpen(`${exTop("আমার পাতা")}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  let d = pre;
+  try { if (!d || !d.ok) d = await exApi({ action: "me" }); } catch (x) { d = null; }
+  if (!d || !d.ok) { exOpen(`${exTop("আমার পাতা")}<p class="text-center text-slate-600 py-16">${esc((d && d.error) || NET_MSG)}</p>`); return; }
+  au.profile = d.profile; tkSet(d.tokens); authBtnUpdate(); clsFromProfile();
+  const pf = d.profile;
+  const stCls = s => s === "অনুমোদিত" ? "bg-emerald-100 text-emerald-800" : s === "বাতিল" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800";
+  exOpen(`${exTop("আমার পাতা")}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">${avatarHtml(pf.photo, pf.name, 56)}<div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(pf.name || "—")}</p>
+          <p class="text-sm text-slate-500 truncate">${esc(pf.email)}</p>
+          <p class="text-sm text-slate-600 mt-1">📱 ${esc(pf.phone || "—")} ${pf.verified ? '<span class="text-emerald-700 text-xs font-semibold">✅ যাচাইকৃত</span>' : '<span class="text-amber-700 text-xs font-semibold">⚠ যাচাই হয়নি</span>'} &nbsp;•&nbsp; 🎓 ${esc(pf.cls || "—")}</p></div></div>
+        <button type="button" id="myEdit" class="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 text-sm">✏ বদলান</button>
+      </div>
+      ${pf.enrolled ? `<p class="mt-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✅ আপনি সময় সোপানের ভর্তিকৃত শিক্ষার্থী — সব পেইড পরীক্ষা ও রিসোর্স আপনার জন্য ফ্রি।${pf.roll ? " <b>রোল/আইডি: " + esc(pf.roll) + "</b>" : ""}${pf.batch ? " • ব্যাচ: " + esc(pf.batch) : ""}</p>`
+        : `<p class="mt-3 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">আপনি কোচিংয়ে ভর্তি থাকলে আমাদের জানান (<a class="text-brand-700 underline" href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>) — আপনার অ্যাকাউন্টে সব পেইড পরীক্ষা ফ্রি করে দেওয়া হবে।</p>`}
+    </div>
+    <div class="mt-4 bg-white rounded-2xl border border-amber-200 shadow-sm p-5">
+      <div class="flex items-center justify-between gap-3">
+        <div><p class="text-sm text-slate-500">🪙 আমার টোকেন</p><p class="text-3xl font-bold text-brand-800">${bnD(d.tokens || 0)}</p><p class="text-xs text-slate-500">১ টোকেন = ৳${bnD((d.tk && d.tk.price) || 5)}</p></div>
+        <button type="button" id="myBuy" class="px-4 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">টোকেন কিনুন</button>
+      </div>
+      ${pf.enrolled ? '<p class="text-xs text-emerald-800 mt-3">ভর্তিকৃত হিসেবে আপনার পেইড পরীক্ষা ও রিসোর্স ফ্রি।</p>' : ""}
+      ${(d.tkLog || []).length ? `<details class="mt-3"><summary class="text-sm text-brand-700 cursor-pointer">টোকেনের হিসাব দেখুন</summary><div class="mt-2">${d.tkLog.map(t => `<div class="flex items-start justify-between gap-3 py-2 border-t border-slate-100 text-sm"><div class="min-w-0"><p class="font-medium">${esc(t.type)}</p><p class="text-xs text-slate-500 break-words">${esc(t.desc)}${t.at ? " • " + esc(fmtDT(t.at)) : ""}</p></div><b class="shrink-0 ${t.qty < 0 ? "text-red-700" : "text-emerald-700"}">${t.qty > 0 ? "+" : ""}${bnD(t.qty)}</b></div>`).join("")}</div></details>` : ""}
+    </div>
+    ${pf.verified ? "" : `<div class="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4"><p class="font-semibold text-amber-900">📱 মোবাইল নম্বর যাচাই বাকি</p><p class="text-sm text-amber-900 mt-1">যাচাই না হলে পরীক্ষা দেওয়া, টোকেন কেনা, রিসোর্স খোলা ও উপহার টোকেন পাওয়া যাবে না। নম্বর যাচাই করুন — এটি সম্পূর্ণ বিনামূল্যে।</p><button type="button" id="myVer" class="w-full mt-3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-semibold">📱 এখনই যাচাই করুন</button></div>`}
+    <div id="myRt"></div>
+    ${pf.enrolled ? '<div id="myPriv"><p class="text-center text-slate-500 text-sm py-8">আপনার ফি, উপস্থিতি ও ফল লোড হচ্ছে…</p></div>' : ""}
+    <div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+      <button type="button" data-lt="practice" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🎯<br>অনুশীলন</button>
+      <button type="button" data-lt="bank" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🔁<br>ভুল থেকে শেখা</button>
+      <button type="button" data-lt="stats" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">📊<br>আমার বিশ্লেষণ</button>
+    </div>
+    <h3 class="font-semibold text-brand-800 mt-6 mb-3">📋 আমার অনলাইন পরীক্ষার ফল</h3>
+    ${d.history.length ? d.history.map((h, i) => `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
+        <div class="flex items-start justify-between gap-3"><p class="font-semibold leading-snug">${esc(h.title)}</p><p class="shrink-0 font-bold text-brand-800">${bnD(h.score)}<span class="text-slate-400 text-sm">/${bnD(h.total)}</span></p></div>
+        <p class="text-xs text-slate-500 mt-1">🏆 অবস্থান ${bnD(h.rank)}/${bnD(h.of)} &nbsp;•&nbsp; ⏱ ${fmtMS(h.secs)}${h.at ? " &nbsp;•&nbsp; " + esc(fmtDT(h.at)) : ""}</p>
+        <div class="grid grid-cols-2 gap-2 mt-3"><button type="button" data-hb="${i}" class="py-2 rounded-lg border-2 border-brand-700 text-brand-700 text-sm font-semibold">র‍্যাংকিং</button><button type="button" data-hr="${i}" class="py-2 rounded-lg border-2 border-gold-500 text-amber-700 text-sm font-semibold">সঠিক উত্তর</button></div>${waBtn(pf.gphone, `${pf.name || "আমি"}-এর ফল — ${h.title}: ${bnD(h.score)}/${bnD(h.total)} নম্বর, অবস্থান ${bnD(h.rank)}/${bnD(h.of)}। (সময় সোপান)`)}</div>`).join("")
+      : '<p class="text-sm text-slate-500 bg-white border border-slate-100 rounded-xl p-4">এখনো কোনো পরীক্ষা দেননি। সাইন ইন করা অবস্থায় পরীক্ষা দিলে ফল এখানে জমা থাকবে।</p>'}
+    ${d.payments.length ? `<h3 class="font-semibold text-brand-800 mt-6 mb-3">💳 টোকেন কেনার আবেদন</h3>${d.payments.map(p => `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center justify-between gap-3">
+        <div class="min-w-0"><p class="font-medium truncate">${esc(p.title)}</p><p class="text-xs text-slate-500">৳${bnD(p.amount)} • ${esc(p.method)}</p></div>
+        <span class="shrink-0 text-xs rounded-full px-3 py-1 font-medium ${stCls(p.status)}">${esc(p.status)}</span></div>`).join("")}` : ""}
+    <button type="button" id="myOut" class="w-full mt-6 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold">সাইন আউট</button>
+    <div class="h-10"></div>`);
+  $("#myEdit").addEventListener("click", () => exProfileForm(null, false));
+  document.querySelectorAll("[data-lt]").forEach(b => b.addEventListener("click", () => exGoTab(b.dataset.lt)));
+  $("#myBuy").addEventListener("click", () => exPay(null));
+  const mv = $("#myVer"); if (mv) mv.addEventListener("click", () => exVerify(null));
+  $("#myOut").addEventListener("click", async () => { try { await au.fb.signOut(); } catch (x) {} exClose(true); });
+  document.querySelectorAll("[data-hb]").forEach(b => b.addEventListener("click", () => { const h = d.history[+b.dataset.hb]; exBoard({ id: h.exam, title: h.title }); }));
+  document.querySelectorAll("[data-hr]").forEach(b => b.addEventListener("click", () => { const h = d.history[+b.dataset.hr]; exReview({ id: h.exam, title: h.title }); }));
+  rtMine(pf);
+  if (pf.enrolled) privLoad(pf);
+}
+
+/* ----- ক্লাস রুটিন (সবার জন্য খোলা) ----- */
+const rt = { items: [], pick: "", touched: false };
+const bkeyOf = s => String(s || "").replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\s/g, "").toLowerCase();
+// ---- অনলাইন কোর্স ----
+function crLoad() {
+  return exApi({ action: "courses" }).then(d => {
+    if (!d.ok) throw new Error("bad");
+    const items = d.items || []; window.CR_ITEMS = items;
+    $("#courses").classList.toggle("hidden", !items.length);
+    document.querySelectorAll(".crNav").forEach(a => a.classList.toggle("hidden", !items.length));
+    const col = { "চালু": "bg-emerald-100 text-emerald-800", "শীঘ্রই": "bg-amber-100 text-amber-800", "ভর্তি বন্ধ": "bg-slate-200 text-slate-600" };
+    $("#crGrid").innerHTML = items.map(c => {
+      const msg = `আসসালামু আলাইকুম, আমি "${c.title}" অনলাইন কোর্স সম্পর্কে জানতে চাই।`;
+      const act = c.status === "ভর্তি বন্ধ" ? '<span class="block text-center py-2.5 rounded-xl bg-slate-100 text-slate-500 text-sm font-semibold">এখন ভর্তি বন্ধ</span>'
+        : `<a class="block text-center py-2.5 rounded-xl bg-brand-700 text-white font-semibold hover:bg-brand-800" target="_blank" rel="noopener" href="${esc(waUrl(msg))}">${c.status === "চালু" ? "ভর্তি / বিস্তারিত — WhatsApp" : "আগ্রহ জানান — WhatsApp"}</a>`;
+      return `<article class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-2"><h3 class="font-bold text-lg text-brand-800 leading-snug">${esc(c.title)}</h3><span class="shrink-0 text-xs px-2.5 py-1 rounded-full font-semibold ${col[c.status] || col["শীঘ্রই"]}">${esc(c.status)}</span></div>
+        <p class="text-sm text-slate-500 mt-1">🎓 ${esc(c.cls)}${c.mode ? " • " + esc(c.mode) : ""}</p>
+        ${c.desc ? `<p class="text-sm text-slate-700 mt-3 leading-relaxed">${esc(c.desc)}</p>` : ""}
+        <p class="text-sm mt-3">${c.start ? `📅 শুরু: <b>${esc(bnD(c.start))}</b><br>` : ""}${c.fee ? `💰 মাসিক ফি: <b>৳${bnD(c.fee)}</b>` : "💰 ফি: যোগাযোগ করুন"}</p>
+        <div class="mt-auto pt-4">${act}</div></article>`;
+    }).join("");
+  }).catch(() => {});
+}
+$("#crAsk").addEventListener("click", e => { e.preventDefault(); window.open(waUrl("আসসালামু আলাইকুম, আমি একটি অনলাইন কোর্স সম্পর্কে জানতে চাই।"), "_blank", "noopener"); });
+function rtLoad() {
+  return exApi({ action: "routine" }).then(d => { if (!d.ok) throw new Error("bad"); rt.items = d.items || []; rtRender(); }).catch(() => {});
+}
+const placeHtml = t => /^https:\/\//i.test(t) ? `<a class="text-brand-700 underline break-all" href="${esc(t)}" target="_blank" rel="noopener">ক্লাসের লিংক</a>` : esc(t);
+function rtRender() {
+  const sec = $("#routine"), show = rt.items.length > 0;
+  sec.classList.toggle("hidden", !show);
+  document.querySelectorAll(".rtNav").forEach(a => a.classList.toggle("hidden", !show));
+  if (!show) return;
+  const batches = Array.from(new Set(rt.items.map(i => i.batch).filter(Boolean)));
+  if (!rt.touched && !rt.pick && au.profile && au.profile.batch) {
+    const mine = batches.find(b => bkeyOf(b) === bkeyOf(au.profile.batch)); if (mine) rt.pick = mine;
+  }
+  if (rt.pick && !batches.includes(rt.pick)) rt.pick = "";
+  const sel = $("#rtBatch");
+  sel.innerHTML = '<option value="">সব ব্যাচ / শ্রেণি</option>' + batches.map(b => `<option ${b === rt.pick ? "selected" : ""}>${esc(b)}</option>`).join("");
+  sel.onchange = () => { rt.pick = sel.value; rt.touched = true; rtRender(); };
+  const list = rt.items.filter(i => !rt.pick || i.batch === rt.pick || !i.batch);
+  const groups = {}; list.forEach(i => (groups[i.batch || "সব ব্যাচ"] = groups[i.batch || "সব ব্যাচ"] || []).push(i));
+  $("#rtGrid").innerHTML = Object.keys(groups).map(g => rtTable(groups[g], g)).join("");
+}
+
+// ছবির মতো টেবিল: সারিতে বার, কলামে সময়; ঘরে বিষয় (শিক্ষক/স্থান ছোট করে)
+const RT_DAYS = [["শনি", "শনিবার"], ["রবি", "রবিবার"], ["সোম", "সোমবার"], ["মঙ্গল", "মঙ্গলবার"], ["বুধ", "বুধবার"], ["বৃহ", "বৃহস্পতিবার"], ["শুক্র", "শুক্রবার"]];
+const rtDayIdx = d => { const t = String(d || "").trim(); return RT_DAYS.findIndex(x => t.startsWith(x[0])); };
+const rtEn = t => String(t || "").replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c));
+function rtTimeKey(t) {
+  const m = rtEn(t).match(/(\d{1,2})(?:\s*[:.]\s*(\d{2}))?\s*(am|pm|এএম|পিএম)?/i);
+  if (!m) return 99999;
+  let h = +m[1]; const mi = +(m[2] || 0), ap = (m[3] || "").toLowerCase();
+  if (/pm|পিএম/.test(ap)) { if (h < 12) h += 12; } else if (/am|এএম/.test(ap)) { if (h === 12) h = 0; } else if (h < 7) h += 12;
+  return h * 60 + mi;
+}
+const RT_HEAD = ["bg-sky-600", "bg-emerald-600", "bg-orange-500", "bg-amber-500", "bg-purple-600", "bg-rose-600", "bg-teal-600"];
+const RT_CELL = ["bg-sky-50", "bg-emerald-50", "bg-orange-50", "bg-amber-50", "bg-purple-50", "bg-rose-50", "bg-teal-50"];
+function rtTable(items, title, note) {
+  const slots = Array.from(new Set(items.map(i => (i.time || "").trim()))).sort((a, b) => rtTimeKey(a) - rtTimeKey(b));
+  const dayKeys = Array.from(new Set(items.map(i => rtDayIdx(i.day)))).filter(k => k >= 0).sort((a, b) => a - b);
+  const loose = items.filter(i => rtDayIdx(i.day) < 0);
+  const todayName = new Intl.DateTimeFormat("bn-BD", { weekday: "long", timeZone: "Asia/Dhaka" }).format(new Date());
+  const todayIdx = rtDayIdx(todayName);
+  const cell = (day, slot) => {
+    const c = items.filter(i => rtDayIdx(i.day) === day && (i.time || "").trim() === slot);
+    return c.length ? c.map(i => `<div class="leading-snug"><p class="font-semibold text-slate-800">${esc(i.subject || "—")}</p>${i.teacher ? `<p class="text-[11px] text-slate-500">${esc(i.teacher)}</p>` : ""}${i.place ? `<p class="text-[11px]">${placeHtml(i.place)}</p>` : ""}${i.batch && !title ? `<p class="text-[11px] text-slate-400">${esc(i.batch)}</p>` : ""}</div>`).join('<hr class="my-1 border-white/70">') : '<span class="text-slate-300">—</span>';
+  };
+  const table = dayKeys.length && slots.length ? `<div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm"><table class="w-full text-center text-sm border-separate border-spacing-[3px] bg-amber-50/40" style="min-width:${120 + slots.length * 120}px">
+    <thead><tr><th class="sticky left-0 z-10 bg-brand-700 text-white rounded-lg px-2 py-3 text-base">বার</th>${slots.map((t, k) => `<th class="${RT_HEAD[k % RT_HEAD.length]} text-white rounded-lg px-2 py-3 font-semibold">${esc(t || "সময় নেই")}</th>`).join("")}</tr></thead>
+    <tbody>${dayKeys.map(d => `<tr><th class="sticky left-0 z-10 rounded-lg px-2 py-3 ${d === todayIdx ? "bg-gold-500 text-brand-900" : "bg-slate-200 text-slate-800"} font-semibold">${RT_DAYS[d][1]}${d === todayIdx ? '<span class="block text-[10px] font-medium">আজ</span>' : ""}</th>${slots.map((t, k) => `<td class="${RT_CELL[k % RT_CELL.length]} rounded-lg px-2 py-3 align-middle">${cell(d, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+  const extra = loose.length ? `<div class="mt-3 text-sm">${loose.map(i => `<p class="py-1"><b>${esc(i.subject || "—")}</b> • ${esc(i.day)}${i.time ? " • " + esc(i.time) : ""}${i.teacher ? " • " + esc(i.teacher) : ""}${i.place ? " • " + placeHtml(i.place) : ""}</p>`).join("")}</div>` : "";
+  return `<div class="mb-8">${title ? `<p class="font-bold text-brand-800 mb-2 text-lg">📅 ${esc(title)}</p>` : ""}${table}${extra}<p class="text-xs text-slate-500 mt-2">${note || "ক্লাস শুরুর ১০ মিনিট আগে উপস্থিত হবেন।"} ${table ? "← → সরিয়ে পুরো টেবিল দেখুন।" : ""}</p></div>`;
+}
+// "আমার পাতা"-য় নিজের ক্লাস/ব্যাচের রুটিন
+async function rtMine(pf) {
+  const box = $("#myRt"); if (!box) return;
+  if (!rt.items.length) { try { const d = await exApi({ action: "routine" }); if (d.ok) rt.items = d.items || []; } catch (x) {} }
+  if (!$("#myRt")) return;
+  const n = (typeof clsNum === "function" ? clsNum(pf.cls) : 0);
+  let mine = [], label = "";
+  if (pf.enrolled && pf.batch) { mine = rt.items.filter(i => !i.batch || bkeyOf(i.batch) === bkeyOf(pf.batch)); label = pf.batch; }
+  if (!mine.length && n) { mine = rt.items.filter(i => !i.batch || (i.classes && i.classes.length ? i.classes.includes(n) : true)); label = pf.cls; }
+  if (!mine.length) {
+    box.innerHTML = `<h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার ক্লাস রুটিন</h3><p class="text-sm text-slate-500 bg-white border border-slate-100 rounded-xl p-4">${n || pf.batch ? "আপনার ক্লাসের রুটিন এখনো দেওয়া হয়নি।" : "প্রোফাইলে (✏ বদলান) নিজের শ্রেণি দিলে এখানে আপনার ক্লাসের রুটিন দেখা যাবে।"}</p>`;
+    return;
+  }
+  box.innerHTML = `<h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার ক্লাস রুটিন</h3>${rtTable(mine, label)}`;
+}
+
+/* ----- ভর্তিকৃত শিক্ষার্থীর ব্যক্তিগত তথ্য: ফি, উপস্থিতি, অফলাইন ফল ----- */
+// অভিভাবকের নম্বরে WhatsApp বার্তা (বার্তাটি শিক্ষার্থী নিজেই পাঠায়)
+function waBtn(gphone, text) {
+  if (!gphone) return "";
+  return `<a class="mt-3 flex items-center justify-center gap-2 py-2 rounded-lg bg-[#25D366] text-white text-sm font-semibold" href="https://wa.me/88${esc(gphone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">অভিভাবককে WhatsApp-এ পাঠান</a>`;
+}
+const fmtDay = iso => bnD(iso.slice(8, 10)) + "/" + bnD(iso.slice(5, 7));
+const STEP_COL = ["#6c7a96", "#2b9fd8", "#0f9d76", "#e8590c", "#d99a12"];
+const STEP_NEED = [10, 20, 30, 40];
+function stepsHtml(steps) {
+  const rules = `<details class="mt-3 text-xs text-slate-500"><summary class="cursor-pointer text-brand-700">ধাপ কীভাবে ঠিক হয়?</summary><p class="mt-2 leading-relaxed">প্রতি মাসের শেষে আপনার ওই মাসের নম্বর (%) শুরুর নম্বরের সঙ্গে মিলিয়ে দেখা হয়। উন্নতি ১০% হলে ধাপ ২ (গতি), ২০%-এ ধাপ ৩ (দৃঢ়তা), ৩০%-এ ধাপ ৪ (দক্ষ), ৪০% বা বেশি হলে ধাপ ৫ (শিখর)। ওই মাসে উপস্থিতি ৮০%-এর বেশি হলে উন্নতির সঙ্গে বাড়তি ৫% যোগ হয়। শুরুটা সবার ধাপ ১।</p></details>`;
+  const head = '<h3 class="font-semibold text-brand-800 mt-6 mb-3">🪜 আমার সোপান ধাপ</h3>';
+  if (!steps.length) return head + `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3"><p class="text-sm text-slate-600">এখনো আপনার ধাপ ঠিক করা হয়নি। প্রতি মাসের শেষে এখানে আপনার ধাপ দেখা যাবে — নিজের আগের ফলের সঙ্গে তুলনা করে প্রতি মাসে এক ধাপ ওপরে উঠুন!</p>${rules}</div>`;
+  const c = steps[0], col = STEP_COL[c.step - 1];
+  const nxt = c.step < 5 ? Math.max(0, Math.round((STEP_NEED[c.step - 1] - c.imp) * 10) / 10) : 0;
+  return head + `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
+    <div class="flex items-center gap-4"><div class="shrink-0 w-20 h-20 rounded-full grid place-items-center text-white font-bold text-center leading-none shadow-lg" style="background:${col};box-shadow:0 0 0 4px #fff,0 0 0 7px ${col}"><div><div class="text-[11px] opacity-90">ধাপ</div><div class="text-3xl">${bnD(c.step)}</div></div></div>
+      <div class="min-w-0"><p class="text-xl font-bold" style="color:${col}">${esc(c.name)}</p><p class="text-xs text-slate-500">${esc(bnD(c.label))}-এর হিসাবে</p>
+      <p class="text-sm mt-1">${c.step < 5 ? `পরের ধাপে উঠতে আরও <b>${bnD(nxt)}%</b> উন্নতি দরকার` : "🎉 আপনি সর্বোচ্চ ধাপে — অভিনন্দন!"}</p></div></div>
+    <div class="flex gap-1 mt-4">${[1, 2, 3, 4, 5].map(i => `<div class="flex-1 h-2 rounded-full" style="background:${i <= c.step ? STEP_COL[i - 1] : "#e2e8f0"}"></div>`).join("")}</div>
+    ${steps.map(r => `<div class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 text-sm mt-1"><p class="font-medium">${esc(bnD(r.label))}</p><p class="text-slate-600 text-right">${r.score != null ? "নম্বর " + bnD(r.score) + "%" : ""}${r.att != null ? " • উপস্থিতি " + bnD(r.att) + "%" : ""} <b style="color:${STEP_COL[r.step - 1]}">• ধাপ ${bnD(r.step)} (${esc(r.name)})</b></p></div>`).join("")}
+    ${rules}</div>`;
+}
+async function privLoad(pf) {
+  const box = $("#myPriv"); if (!box) return;
+  let d;
+  try { d = await exApi({ action: "private" }); } catch (x) { d = null; }
+  const again = $("#myPriv"); if (!again) return;            // ইতিমধ্যে পাতা বদলে গেলে কিছু করা হবে না
+  if (!d || !d.ok) { again.innerHTML = `<p class="text-center text-sm text-slate-600 bg-white border border-slate-100 rounded-xl p-4">${esc((d && d.error) || NET_MSG)}</p>`; return; }
+  if (!d.eligible) {
+    const why = { noroll: "আপনার রোল/আইডি এখনো দেওয়া হয়নি। ফি, উপস্থিতি ও অফলাইন ফল দেখতে কোচিংয়ে যোগাযোগ করুন।", dup: "আপনার রোল/আইডি নিয়ে একটি সমস্যা আছে, তাই এখন তথ্য দেখানো যাচ্ছে না। কোচিংয়ে যোগাযোগ করুন।" }[d.reason] || "আপনার ব্যক্তিগত তথ্য এখনো চালু হয়নি। কোচিংয়ে যোগাযোগ করুন।";
+    again.innerHTML = `<p class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-4">${esc(why)} (<a class="underline" href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>)</p>`; return;
+  }
+  const g = d.gphone || pf.gphone || "", nm = d.name || pf.name || "আমি";
+  const f = d.fees, a = d.att;
+  const bal = f.balance > 0 ? `<span class="text-red-700">বকেয়া ৳${bnD(f.balance)}</span>` : f.balance < 0 ? `<span class="text-emerald-700">অগ্রিম ৳${bnD(-f.balance)}</span>` : '<span class="text-emerald-700">বকেয়া নেই ✅</span>';
+  const feeText = `${nm}-এর ফি: মোট ধার্য ৳${bnD(f.due)}, জমা ৳${bnD(f.paid)}, ` + (f.balance > 0 ? `বকেয়া ৳${bnD(f.balance)}` : f.balance < 0 ? `অগ্রিম ৳${bnD(-f.balance)}` : "বকেয়া নেই") + "। (সময় সোপান)";
+  const attText = a.total ? `${nm}-এর উপস্থিতি: ${bnD(a.total)}টি ক্লাসে ${bnD(a.present)}টি উপস্থিত, ${bnD(a.absent)}টি অনুপস্থিত (${bnD(a.pct)}%)। (সময় সোপান)` : "";
+  again.innerHTML = stepsHtml(d.steps || []) + `
+    <h3 class="font-semibold text-brand-800 mt-6 mb-3">🧾 আমার ফি ও বকেয়া</h3>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
+      <div class="flex items-center justify-between gap-3"><p class="font-bold text-lg">${bal}</p><p class="text-xs text-slate-500 text-right">ধার্য ৳${bnD(f.due)} • জমা ৳${bnD(f.paid)}</p></div>
+      ${f.rows.length ? f.rows.map(r => `<div class="flex items-start justify-between gap-3 py-2 border-t border-slate-100 text-sm"><div class="min-w-0"><p class="font-medium">${esc(r.month || "—")}</p>${r.note ? `<p class="text-xs text-slate-500">${esc(r.note)}</p>` : ""}</div><div class="shrink-0 text-right"><p>জমা ৳${bnD(r.paid)}<span class="text-slate-400"> / ৳${bnD(r.due)}</span></p>${r.date ? `<p class="text-xs text-slate-400">${bnD(r.date.slice(8, 10) + "/" + r.date.slice(5, 7) + "/" + r.date.slice(0, 4))}</p>` : ""}</div></div>`).join("") : '<p class="text-sm text-slate-500 mt-2">এখনো কোনো ফি-র হিসাব যোগ হয়নি।</p>'}
+      ${f.rows.length ? waBtn(g, feeText) : ""}
+    </div>
+    <h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার উপস্থিতি</h3>
+    <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
+      ${a.total ? `<div class="flex items-center justify-between gap-3"><p class="font-bold text-lg ${a.pct >= 75 ? "text-emerald-700" : "text-amber-700"}">${bnD(a.pct)}% উপস্থিতি</p><p class="text-xs text-slate-500 text-right">${bnD(a.total)}টি ক্লাস • উপস্থিত ${bnD(a.present)} • অনুপস্থিত ${bnD(a.absent)}</p></div>
+      ${a.months.map(m => `<div class="py-2 border-t border-slate-100 text-sm"><div class="flex items-center justify-between gap-3"><p class="font-medium">${esc(bnD(m.label))}</p><p class="text-slate-600">${bnD(m.present)}/${bnD(m.total)}</p></div>${m.absentDays.length ? `<p class="text-xs text-red-700 mt-0.5">অনুপস্থিত: ${m.absentDays.map(fmtDay).join(", ")}</p>` : ""}</div>`).join("")}
+      ${waBtn(g, attText)}` : '<p class="text-sm text-slate-500">এখনো উপস্থিতির হিসাব যোগ হয়নি।</p>'}
+    </div>
+    <h3 class="font-semibold text-brand-800 mt-6 mb-3">📝 অফলাইন পরীক্ষার ফল</h3>
+    ${d.results.length ? d.results.map(r => `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
+        <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(r.exam)}</p><p class="text-xs text-slate-500">${esc(r.subject)}${r.date ? " • " + bnD(r.date.slice(8, 10) + "/" + r.date.slice(5, 7) + "/" + r.date.slice(0, 4)) : ""}</p></div>
+          <p class="shrink-0 font-bold text-brand-800">${r.got == null ? "—" : bnD(r.got)}<span class="text-slate-400 text-sm">/${bnD(r.total)}</span></p></div>
+        ${r.rank ? `<p class="text-xs text-slate-500 mt-1">🏆 মেধাক্রম ${esc(bnD(r.rank))}</p>` : ""}${r.note ? `<p class="text-sm text-slate-600 mt-1">${esc(r.note)}</p>` : ""}
+        ${waBtn(g, `${nm}-এর ফল — ${r.exam}${r.subject ? " (" + r.subject + ")" : ""}: ${r.got == null ? "—" : bnD(r.got)}/${bnD(r.total)} নম্বর${r.rank ? ", মেধাক্রম " + bnD(r.rank) : ""}। (সময় সোপান)`)}
+      </div>`).join("") : '<p class="text-sm text-slate-500 bg-white border border-slate-100 rounded-xl p-4">এখনো কোনো অফলাইন পরীক্ষার ফল প্রকাশ করা হয়নি।</p>'}
+    ${g ? "" : '<p class="text-xs text-slate-500 mb-3">অভিভাবকের মোবাইল নম্বর প্রোফাইলে (✏ বদলান) দিলে এখানে "অভিভাবককে WhatsApp-এ পাঠান" বোতাম আসবে।</p>'}`;
+}
+
+/* ----- টোকেন কেনা (বিকাশ/নগদে পেমেন্ট → আপনি অনুমোদন দিলে টোকেন যোগ হয়) ----- */
+// e = যে পরীক্ষা/রিসোর্সের জন্য টোকেন লাগছে (না থাকলে সাধারণ "টোকেন কিনুন")
+function exPay(e, msg) {
+  exRequireLogin(async () => {
+    try { const m = await exApi({ action: "me" }); if (m.ok) { au.profile = m.profile; tkSet(m.tokens); } } catch (x) {}
+    if (exNeedVerify(() => exPay(e, msg))) return;
+    const s = ex.settings || {}, price = s.price || 5, minBuy = s.minBuy || 10, bal = au.tokens || 0, need = e ? (e.fee || 0) : 0;
+    if (e && bal >= need) return e.kind === "res" ? resUnlock(e) : exEntry(e);   // যথেষ্ট টোকেন আছে
+    const lack = Math.max(minBuy, need - bal);
+    const methods = []; if (s.bkash) methods.push(["bkash", "বিকাশ", s.bkash]); if (s.nagad) methods.push(["nagad", "নগদ", s.nagad]);
+    const pf = au.profile || {};
+    const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("আসসালামু আলাইকুম, টোকেন কেনা সম্পর্কে জানতে চাই।")}`;
+    exOpen(`${exTop("টোকেন কিনুন")}
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+        ${e ? `<p class="font-semibold text-brand-800">${esc(e.title)}</p><p class="text-sm text-slate-600 mt-1">এটির জন্য <b>${bnD(need)} টোকেন</b> লাগবে। আপনার আছে <b>${bnD(bal)}টি</b> — আরও <b>${bnD(need - bal)}টি</b> দরকার।</p>`
+          : `<p class="text-sm text-slate-600">আপনার টোকেন: <b>${bnD(bal)}টি</b></p>`}
+        <p class="text-sm text-slate-700 mt-2">১ টোকেন = <b>৳${bnD(price)}</b></p>
+        <p class="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mt-3">কোচিংয়ে ভর্তিকৃত শিক্ষার্থীদের জন্য পেইড পরীক্ষা ও রিসোর্স ফ্রি — টোকেন লাগবে না।</p>
+        ${methods.length ? `<form id="pyForm" class="grid gap-4 mt-5" novalidate>
+          <div><label class="block text-sm font-medium mb-1" for="pyQty">কয়টি টোকেন কিনবেন * <span class="text-slate-500 font-normal">(কমপক্ষে ${bnD(minBuy)}টি)</span></label><input id="pyQty" type="number" inputmode="numeric" min="${minBuy}" max="2000" value="${lack}" class="${exInput}"></div>
+          <p class="text-lg font-bold text-brand-800" id="pyAmt"></p>
+          <div class="text-sm text-slate-700 space-y-1"><p class="font-medium">এই নম্বরে ঠিক ওই টাকা Send Money করুন:</p>${methods.map(m => `<p>${m[1]} (Personal): <b class="select-all text-base">${esc(m[2])}</b></p>`).join("")}${s.note ? `<p class="text-xs text-slate-500 mt-2">${esc(s.note)}</p>` : ""}</div>
+          <div><label class="block text-sm font-medium mb-1" for="pyMethod">কোথা থেকে পাঠিয়েছেন *</label><select id="pyMethod" class="${exInput}">${methods.map(m => `<option value="${m[0]}">${m[1]}</option>`).join("")}</select></div>
+          <div><label class="block text-sm font-medium mb-1" for="pySender">যে নম্বর থেকে টাকা পাঠিয়েছেন *</label><input id="pySender" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || "")}" class="${exInput}"></div>
+          <div><label class="block text-sm font-medium mb-1" for="pyTrx">TrxID (লেনদেন আইডি) *</label><input id="pyTrx" type="text" maxlength="20" autocapitalize="characters" placeholder="যেমন 8N7A6D5EE4" class="${exInput}"></div>
+          <p id="pyErr" class="${msg ? "" : "hidden "}text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(msg || "")}</p>
+          <button id="pyGo" type="submit" class="w-full py-3.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold text-lg">পেমেন্টের তথ্য জমা দিন</button>
+          <p class="text-xs text-slate-500">আমরা টাকা পেয়ে মিলিয়ে দেখার পর টোকেন যোগ করে দেব। ভুল TrxID দিলে আবেদন বাতিল হতে পারে। কেনা টোকেন ফেরত হয় না।</p>
+        </form>` : `<p class="mt-4 text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-3">পেমেন্টের নম্বরের জন্য আমাদের <a class="underline font-medium" href="${wa}" target="_blank" rel="noopener">WhatsApp-এ যোগাযোগ করুন</a>।</p>`}
+      </div>`);
+    const f = $("#pyForm"); if (!f) return;
+    const amt = () => { const q = Math.max(0, Math.round(+String($("#pyQty").value).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)) || 0)); $("#pyAmt").textContent = "মোট পাঠাতে হবে: ৳" + bnD(q * price); return q; };
+    $("#pyQty").addEventListener("input", amt); amt();
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const qty = amt(), method = $("#pyMethod").value, sender = $("#pySender").value.trim(), trx = $("#pyTrx").value.trim();
+      const err = t => { const p = $("#pyErr"); p.textContent = t; p.classList.remove("hidden"); };
+      if (qty < minBuy) return err("কমপক্ষে " + bnD(minBuy) + "টি টোকেন কিনতে হবে।");
+      if (!/^(\+?88)?01[3-9][\d০-৯]{8}$/.test(sender.replace(/[\s-]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)))) return err("যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি সঠিকভাবে দিন।");
+      if (!/^[A-Za-z0-9]{6,20}$/.test(trx)) return err("TrxID ঠিকমতো লিখুন (ইংরেজি অক্ষর ও সংখ্যা)।");
+      const b = $("#pyGo"); b.disabled = true; b.textContent = "অপেক্ষা করুন…";
+      try {
+        const d = await exApi({ action: "pay", tokens: String(qty), method, sender, trx });
+        if (!d.ok) { b.disabled = false; b.textContent = "পেমেন্টের তথ্য জমা দিন"; return err(d.error || "জমা নেওয়া যায়নি।"); }
+        exOpen(`${exTop("আবেদন জমা হয়েছে")}<div class="text-center py-12"><div class="text-5xl mb-3">✅</div>
+          <p class="font-semibold text-brand-800">ধন্যবাদ! ${bnD(d.qty)}টি টোকেনের আবেদন জমা হয়েছে।</p>
+          <p class="text-sm text-slate-600 mt-2">টাকা মিলিয়ে দেখার পর টোকেন আপনার পাতায় যোগ হয়ে যাবে। দ্রুত চাইলে WhatsApp-এ জানান।</p>
+          <a href="${wa}" target="_blank" rel="noopener" class="inline-block mt-5 px-6 py-3 rounded-xl bg-[#25D366] text-white font-semibold">WhatsApp-এ জানান</a>
+          <button type="button" id="pyMy" class="block mx-auto mt-4 text-brand-700 underline text-sm">আমার পাতায় যান</button></div>`);
+        $("#pyMy").addEventListener("click", () => exMyPage());
+      } catch (x) { b.disabled = false; b.textContent = "পেমেন্টের তথ্য জমা দিন"; err(NET_MSG); }
+    });
+  });
+}
+
+/* ----- একাডেমিক রিসোর্স লাইব্রেরি (PDF) ----- */
+// রিসোর্স Google Sheet-এর "রিসোর্স" ট্যাব থেকে আসে। ফাইলের লিংক তালিকায় থাকে না — অনুমতি যাচাই করে তবেই সার্ভার লিংক দেয়।
+const res = { items: [], sub: "" };
+function resLoad() {
+  return exApi({ action: "resources" }).then(d => {
+    if (!d.ok) throw new Error("bad");
+    tkSet(d.tokens);
+    res.items = d.items; if (d.pay) ex.settings = d.pay;
+    resRender();
+  }).catch(() => {});
+}
+function resRender() {
+  const sec = $("#resources");
+  const show = res.items.length > 0;
+  sec.classList.toggle("hidden", !show);
+  document.querySelectorAll(".resNav").forEach(a => a.classList.toggle("hidden", !show));
+  if (!show) return;
+  const uniq = k => Array.from(new Set(res.items.map(i => i[k]).filter(Boolean)));
+  const fill = (id, label, k, cur) => { const s = $(id); s.innerHTML = `<option value="">${label}</option>` + uniq(k).map(v => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join(""); };
+  fill("#resSub", "সব বিষয়", "subject", res.sub);
+  const list = res.items.filter(i => clsMatch(i) && (!res.sub || i.subject === res.sub));
+  const wa = CONFIG.whatsapp;
+  $("#resGrid").innerHTML = list.length ? list.map(i => {
+    const id = esc(i.id);
+    const badge = i.mode === "paid" ? `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-amber-50 text-amber-800 border border-amber-300">🪙 ${bnD(i.fee)} টোকেন • ভর্তিকৃতদের ফ্রি</span>`
+      : i.mode === "enrolled" ? `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">🎓 শুধু ভর্তিকৃতদের জন্য</span>`
+      : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">সাইন ইন করলে ফ্রি</span>`;
+    let act = "";
+    if (i.access === "login") act = `<button type="button" data-ra="open" data-id="${id}" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">🔒 সাইন ইন করে খুলুন</button>`;
+    else if (i.access === "granted") act = `<button type="button" data-ra="open" data-id="${id}" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">📖 খুলুন</button>`;
+    else if (i.access === "locked") act = `<button type="button" data-ra="pay" data-id="${id}" class="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">🪙 ${bnD(i.fee)} টোকেন দিয়ে আনলক করুন</button>`;
+    else if (i.access === "pending") act = `<div class="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-center font-medium">⏳ পেমেন্ট যাচাই চলছে</div>`;
+    else act = `<a href="https://wa.me/${esc(wa)}?text=${encodeURIComponent("আসসালামু আলাইকুম, আমি ভর্তিকৃত শিক্ষার্থী। \"" + i.title + "\" রিসোর্সটি খুলতে চাই।")}" target="_blank" rel="noopener" class="block w-full py-3 rounded-xl border-2 border-emerald-600 text-emerald-700 text-center font-semibold">🎓 ভর্তি থাকলে WhatsApp-এ জানান</a>`;
+    const tags = [i.cls, i.subject, i.type].filter(Boolean).map(esc).join(" • ");
+    return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
+      <div class="flex items-start gap-3"><div class="text-3xl leading-none">📄</div><div class="min-w-0">
+        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>
+        <p class="text-xs text-slate-500 mt-1">${tags}${i.date ? " • " + esc(i.date) : ""}</p></div></div>
+      ${i.desc ? `<p class="text-sm text-slate-600 mt-3">${esc(i.desc)}</p>` : ""}
+      <div class="mt-3">${badge}</div>
+      <div class="mt-auto pt-4">${act}</div></article>`;
+  }).join("") : '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই বাছাইয়ে কোনো রিসোর্স নেই। "সব শ্রেণি" বেছে দেখতে পারেন।</p>';
+}
+$("#resCls").addEventListener("change", e => clsPick(+e.target.value));
+$("#resSub").addEventListener("change", e => { res.sub = e.target.value; resRender(); });
+$("#resGrid").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-ra]"); if (!b) return;
+  const i = res.items.find(x => x.id === b.dataset.id); if (!i) return;
+  if (b.dataset.ra === "pay") exRequireLogin(() => { if (!exNeedVerify(() => exPay(Object.assign({ kind: "res" }, i)))) exPay(Object.assign({ kind: "res" }, i)); });    // যথেষ্ট টোকেন থাকলে সরাসরি আনলকের ধাপে যায়
+  else exRequireLogin(() => { if (!exNeedVerify(() => resOpen(i))) resOpen(i); });
+});
+// সার্ভার অনুমতি যাচাই করে লিংক দেয়; সরাসরি ট্যাপে খোলার জন্য লিংক বোতাম দেখানো হয় (পপআপ আটকায় না)
+// টোকেন খরচের আগে নিশ্চিতকরণ
+function resUnlock(i) {
+  exOpen(`${exTop(i.title)}<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-center">
+    <div class="text-4xl mb-3">🔓</div>
+    <p class="font-semibold text-brand-800">এই রিসোর্স আনলক করলে <b>${bnD(i.fee)} টোকেন</b> কাটা যাবে।</p>
+    <p class="text-sm text-slate-600 mt-2">আপনার টোকেন: ${bnD(au.tokens || 0)}। একবার আনলক করলে এটি আপনার জন্য খোলা থাকবে। টোকেন ফেরত হয় না।</p>
+    <button type="button" id="rsGo" class="w-full mt-5 py-3.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">✔ ${bnD(i.fee)} টোকেন দিয়ে আনলক করুন</button></div>`);
+  $("#rsGo").addEventListener("click", () => resOpen(i, true));
+}
+async function resOpen(i, confirmSpend) {
+  exOpen(`${exTop(i.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  let d;
+  try { d = await exApi(confirmSpend ? { action: "unlockres", res: i.id, confirm: "1" } : { action: "getres", res: i.id }); if (d && typeof d.tokens === "number") { tkSet(d.tokens); resLoad(); } } catch (x) { exOpen(`${exTop(i.title)}<p class="text-center text-slate-600 py-16">${NET_MSG}</p>`); return; }
+  if (!d.ok) {
+    exOpen(`${exTop(i.title)}<div class="text-center py-14"><p class="text-slate-700">${esc(d.error || "এখন খোলা যাচ্ছে না।")}</p><div id="rsAct" class="mt-5"></div></div>`);
+    const a = $("#rsAct");
+    if (d.code === "locked" || d.code === "tokens") { a.innerHTML = `<button type="button" id="rsB" class="px-6 py-3 rounded-xl bg-gold-500 text-white font-semibold">🪙 ${bnD(i.fee || 0)} টোকেন দিয়ে আনলক করুন</button>`; $("#rsB").addEventListener("click", () => exPay(Object.assign({ kind: "res" }, i))); }
+    else if (d.code === "verify") { a.innerHTML = '<button type="button" id="rsB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">📱 মোবাইল যাচাই করুন</button>'; $("#rsB").addEventListener("click", () => exVerify(() => resOpen(i, confirmSpend))); }
+    else if (d.code === "login" || d.code === "auth") { a.innerHTML = '<button type="button" id="rsB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন করুন</button>'; $("#rsB").addEventListener("click", () => exAuth("in", "", () => resOpen(i))); }
+    return;
+  }
+  exOpen(`${exTop(d.title)}
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-center">
+      <div class="text-5xl mb-3">📄</div>
+      <p class="font-semibold text-brand-800 leading-snug">${esc(d.title)}</p>
+      <div class="grid gap-3 mt-5">
+        <a href="${esc(d.view)}" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">📖 দেখুন</a>
+        ${d.dl ? `<a href="${esc(d.dl)}" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">⬇ ডাউনলোড</a>` : ""}
+      </div>
+      <p class="text-xs text-slate-500 mt-4">এই রিসোর্স শুধু অনুমতিপ্রাপ্ত শিক্ষার্থীদের জন্য — লিংকটি অন্যকে পাঠাবেন না।</p>
+    </div>`);
+}
+
+// শুরু: Firebase কনফিগ থাকলে সাইন ইনসহ, নইলে আগের মতো শুধু তালিকা
+if (CONFIG.examApi) {
+  if (CONFIG.firebase && CONFIG.firebase.apiKey) {
+    authInit().then(r => { if (r !== true) exLoad(); });
+    setTimeout(() => { if (!au.ready && !ex.exams.length) exLoad(); }, 5000);
+  } else exLoad();
+}
+
+/* ---------- Extra sections ---------- */
+const WHY = [
+  { icon: "👥", title: "ছোট ব্যাচ", text: "প্রতি ব্যাচে সীমিত শিক্ষার্থী, যাতে সবাইকে আলাদা মনোযোগ দেওয়া যায়।" },
+  { icon: "📝", title: "নিয়মিত পরীক্ষা", text: "সাপ্তাহিক ও মাসিক পরীক্ষায় অগ্রগতি যাচাই।" },
+  { icon: "🎥", title: "রেকর্ডেড ক্লাস", text: "কোনো ক্লাস ছুটে গেলেও রেকর্ডেড ভিডিওতে আবার দেখে নেওয়ার সুযোগ।" },
+  { icon: "💬", title: "অভিভাবক আপডেট", text: "পরীক্ষার ফল ও উপস্থিতির খবর WhatsApp-এ জানানো হয়।" },
+  { icon: "🧠", title: "সন্দেহ নিরসন", text: "ক্লাসের পর প্রশ্ন করার ও বুঝে নেওয়ার ব্যবস্থা।" },
+  { icon: "🏆", title: "মডেল টেস্ট", text: "বোর্ড পরীক্ষার আগে পূর্ণ সিলেবাসে মডেল টেস্ট।" }
+];
+$("#whyGrid").innerHTML = WHY.map(w => `
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+    <div class="text-3xl mb-2">${w.icon}</div>
+    <h3 class="font-semibold text-brand-800">${esc(w.title)}</h3>
+    <p class="text-sm text-slate-600 mt-1">${esc(w.text)}</p>
+  </div>`).join("");
+
+// প্রকৃত মতামত পেলে এখানে যোগ করুন, যেমন: { name: "নাম", role: "দশম শ্রেণির শিক্ষার্থী", text: "মতামত..." }
+const TESTIMONIALS = [];
+if (TESTIMONIALS.length) {
+  $("#testimonials").classList.remove("hidden");
+  $("#testiGrid").innerHTML = TESTIMONIALS.map(t => `
+    <figure class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+      <blockquote class="text-slate-700">“${esc(t.text)}”</blockquote>
+      <figcaption class="mt-3 text-sm"><span class="font-semibold">${esc(t.name)}</span> <span class="text-slate-500">— ${esc(t.role)}</span></figcaption>
+    </figure>`).join("");
+}
+
+const FAQS = [
+  { q: "অনলাইন পরীক্ষা ও রিসোর্স কোন শ্রেণির জন্য?", a: "প্রথম থেকে দ্বাদশ শ্রেণি এবং NU ভর্তি প্রস্তুতি — সবার জন্য। কোচিংয়ে ভর্তি না হলেও সাইন ইন করে অংশ নেওয়া যায়। কিছু পরীক্ষা ও রিসোর্স ফ্রি, বাকিগুলো পেইড (ভর্তিকৃতদের জন্য সব ফ্রি)।" },
+  { q: "ভর্তি হতে কী কী লাগবে?", a: "শিক্ষার্থীর নাম, মোবাইল নম্বর, বর্তমান শ্রেণি ও পছন্দের বিষয়/ব্যাচ জানালেই আবেদন করা যায়। পরে অফিসে এসে ভর্তি ফি দিয়ে ভর্তি সম্পন্ন হবে।" },
+  { q: "ভর্তির আগে ডেমো ক্লাস করা যাবে কি?", a: "এ বিষয়ে জানতে WhatsApp-এ মেসেজ করুন বা অফিসে যোগাযোগ করুন।" },
+  { q: "মাসিক ফি কীভাবে পরিশোধ করতে হবে?", a: "প্রতি মাসের নির্ধারিত তারিখের মধ্যে অফিসে বা মোবাইল ব্যাংকিংয়ের মাধ্যমে ফি পরিশোধ করা যাবে।" },
+  { q: "ক্লাস মিস হলে কী করব?", a: "চিন্তার কিছু নেই! ছুটে যাওয়া ক্লাসের রেকর্ডেড ভিডিও অনলাইন ক্লাস সেকশনে পেয়ে যাবেন। যেকোনো সময় দেখে নিতে পারবেন, আর কিছু না বুঝলে শিক্ষকের কাছে প্রশ্নও করতে পারবেন।" },
+  { q: "ব্যাচের সময় বদলানো যাবে কি?", a: "আসন থাকা সাপেক্ষে ব্যাচ পরিবর্তন করা যায়। অফিসে যোগাযোগ করুন।" }
+];
+$("#faqList").innerHTML = FAQS.map(f => `
+  <details class="group bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+    <summary class="flex items-center justify-between gap-3 font-semibold text-brand-800">
+      ${esc(f.q)}
+      <span class="faq-ico shrink-0 w-7 h-7 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-lg transition-transform">+</span>
+    </summary>
+    <p class="text-slate-600 text-sm mt-3 leading-relaxed">${esc(f.a)}</p>
+  </details>`).join("");
+
+/* ---------- গোপনীয়তা নীতি, শর্তাবলি ও ব্যবহারবিধি ---------- */
+$("#aboutCourses").textContent = PROGRAMS.filter(p => p.status !== "soon").map(p => p.title).join(", ");
+const LEGAL = (() => {
+  const ul = a => '<ul class="list-disc pl-5 space-y-1 mt-1">' + a.map(x => "<li>" + x + "</li>").join("") + "</ul>";
+  const h = t => `<h3 class="font-semibold text-brand-800 mt-5 mb-1">${t}</h3>`;
+  const wa = `<a class="underline text-brand-700" href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`;
+  return {
+    privacy: { title: "গোপনীয়তা নীতি", html: `<p class="text-xs text-slate-500">সর্বশেষ হালনাগাদ: ০৮ নভেম্বর ২০২৬</p>
+      <p class="mt-2">সময় সোপান আপনার তথ্যের গোপনীয়তাকে গুরুত্ব দেয়। এই সাইটে কোন তথ্য নেওয়া হয়, কেন নেওয়া হয় এবং কে দেখতে পারে — নিচে সহজ ভাষায় লেখা হলো।</p>
+      ${h("১. আমরা কী তথ্য নিই")}${ul([
+        "<b>সাইন ইন:</b> নাম ও ইমেইল (Google বা ইমেইল-পাসওয়ার্ড দিয়ে)। পাসওয়ার্ড আমরা দেখতে পাই না।",
+        "<b>প্রোফাইল:</b> মোবাইল নম্বর, শ্রেণি এবং (ইচ্ছা হলে) অভিভাবকের মোবাইল নম্বর।",
+        "<b>অনলাইন পরীক্ষা:</b> নাম, মোবাইল, শ্রেণি, আপনার উত্তর, নম্বর ও সময়।",
+        "<b>পেইড পরীক্ষা/রিসোর্স:</b> টাকা পাঠানোর নম্বর, TrxID ও পরিমাণ।",
+        "<b>কোচিংয়ে ভর্তিকৃতদের:</b> রোল/আইডি, ব্যাচ, ফি-হিসাব, উপস্থিতি ও অফলাইন পরীক্ষার ফল।",
+        "<b>ভর্তির আবেদন ফরম:</b> ফরমে আপনি যা লিখে জমা দেন।",
+        "<b>সাইট ব্যবহারের পরিসংখ্যান:</b> Google Analytics (কুকির মাধ্যমে, ব্যক্তিকে চেনা যায় না এমনভাবে)।"])}
+      ${h("২. কেন নিই")}<p>পরীক্ষা পরিচালনা, ফল ও র‍্যাংকিং দেখানো, পেমেন্ট মেলানো, ভর্তিকৃত শিক্ষার্থীর ফি-উপস্থিতি-ফল জানানো এবং আপনার সঙ্গে যোগাযোগের জন্য।</p>
+      ${h("৩. কে দেখতে পায়")}${ul([
+        "আপনার ফি, উপস্থিতি, অফলাইন ফল ও ব্যক্তিগত তথ্য শুধু <b>আপনি</b> (সাইন ইন করে) এবং কোচিং কর্তৃপক্ষ দেখতে পায়। অন্য কোনো শিক্ষার্থী বা বাইরের কেউ নয়।",
+        "অনলাইন পরীক্ষার র‍্যাংকিংয়ে অন্যরা শুধু <b>নামের প্রথম অংশ, শ্রেণি ও নম্বর</b> দেখে। মোবাইল নম্বর বা ইমেইল কখনো দেখানো হয় না।",
+        "আমরা আপনার তথ্য বিক্রি করি না এবং বিজ্ঞাপনদাতাদের দিই না।"])}
+      ${h("৪. তথ্য কোথায় থাকে")}<p>তথ্য কোচিংয়ের নিজস্ব Google অ্যাকাউন্টের Google Sheet ও Apps Script এবং সাইন ইনের জন্য Firebase Authentication (Google-এর সেবা)-এ থাকে। এগুলোর নিরাপত্তা Google-এর নিরাপত্তা ব্যবস্থার অধীন।</p>
+      ${h("৫. অভিভাবকের মোবাইল নম্বর")}<p>এটি শুধু "অভিভাবককে WhatsApp-এ পাঠান" বোতামের জন্য। বার্তা শিক্ষার্থী নিজে পাঠায়; আমরা নিজে থেকে কোনো স্বয়ংক্রিয় বার্তা পাঠাই না।</p>
+      ${h("৬. ১৮ বছরের কম বয়সীরা")}<p>শিক্ষার্থীর বয়স ১৮ বছরের কম হলে অভিভাবকের জানা ও সম্মতিতে সাইন ইন করতে অনুরোধ করা হচ্ছে।</p>
+      ${h("৭. আপনার অধিকার")}<p>আপনি আপনার তথ্য দেখতে, ঠিক করাতে বা মুছে ফেলার অনুরোধ করতে পারেন। ফোন ${esc($("#footPhones").textContent)} বা ${wa}-এ জানান। তথ্য মুছলে পরীক্ষার র‍্যাংকিং বা পেমেন্টের হিসাবে প্রভাব পড়তে পারে।</p>
+      ${h("৮. পরিবর্তন")}<p>এই নীতি বদলালে এখানে হালনাগাদ করা হবে।</p>` },
+    terms: { title: "শর্তাবলি", html: `<p class="text-xs text-slate-500">সর্বশেষ হালনাগাদ: ০৮ নভেম্বর ২০২৬</p>
+      <p class="mt-2">এই সাইটের অনলাইন পরীক্ষা, রিসোর্স ও শিক্ষার্থী পাতা ব্যবহার করলে নিচের শর্তগুলো প্রযোজ্য।</p>
+      ${h("অ্যাকাউন্ট")}${ul(["সঠিক নাম, মোবাইল ও শ্রেণি দিন। নিজের পাসওয়ার্ড অন্য কাউকে দেবেন না।", "অন্যের নামে বা একাধিক অ্যাকাউন্ট খোলা যাবে না।"])}
+      ${h("অনলাইন পরীক্ষা")}${ul(["প্রতিটি পরীক্ষায় একটি মোবাইল নম্বর ও একটি অ্যাকাউন্ট থেকে একবারই অংশ নেওয়া যায়।", "নিজে উত্তর দিন। অন্যের সাহায্য নেওয়া বা ভুল তথ্য দিলে ফল বাতিল ও র‍্যাংকিং থেকে বাদ দেওয়া হতে পারে।", "সময়সীমা শেষ হলে উত্তর জমা হয়ে যায়। নেটওয়ার্ক সমস্যার দায় শিক্ষার্থীর, তাই ভালো সংযোগে পরীক্ষা দিন।"])}
+      ${h("টোকেন, পেইড পরীক্ষা ও রিসোর্স")}${ul(["পেইড পরীক্ষা ও রিসোর্স টোকেনে চলে। প্রতিটি টোকেনের দাম সাইটে দেখানো আছে (এখন ৳৫)। বিকাশ/নগদে Send Money করে TrxID জমা দিলে আমরা টাকা মিলিয়ে দেখে টোকেন যোগ করি। ভুল বা অমিল TrxID হলে আবেদন বাতিল হতে পারে।", "পেইড পরীক্ষা শুরু করার মুহূর্তে একবারই টোকেন কাটা হয়, তা ফেরত দেওয়া হয় না (নেট চলে গেলে বা বের হয়ে গেলেও)। একই পরীক্ষা সেই অ্যাকাউন্টে আর কাটে না। রিসোর্স একবার আনলক করলে সেটি আপনার জন্য খোলা থাকে।", "কেনা টোকেন অন্যকে হস্তান্তর বা টাকায় ফেরত নেওয়া যায় না। ভুলে কেনা বা প্রযুক্তিগত সমস্যায় কাটা গেলে কোচিংয়ের সঙ্গে যোগাযোগ করুন।", "কোচিংয়ে ভর্তিকৃত শিক্ষার্থীদের জন্য পেইড পরীক্ষা ও রিসোর্স ফ্রি, টোকেন লাগে না।"])}
+      ${h("রিসোর্স (PDF)")}<p>রিসোর্স শুধু আপনার নিজের পড়ার জন্য। অন্যদের কাছে বিক্রি, বিতরণ বা অনলাইনে ছড়িয়ে দেওয়া যাবে না।</p>
+      ${h("ভর্তিকৃত শিক্ষার্থীর তথ্য")}<p>ফি, উপস্থিতি ও অফলাইন ফল শুধু ওই শিক্ষার্থী নিজে দেখতে পারে। কোনো ভুল দেখলে কোচিংকে জানান।</p>
+      ${h("সেবা পরিবর্তন")}<p>প্রয়োজনে পরীক্ষা, রিসোর্স বা এই শর্ত বদলানো হতে পারে। বিস্তারিত জানতে ${wa}-এ যোগাযোগ করুন।</p>` },
+    help: { title: "কীভাবে ব্যবহার করবেন", html: `<p>প্রথম থেকে দ্বাদশ শ্রেণি ও NU ভর্তি প্রস্তুতির যে কেউ অংশ নিতে পারবে।</p>
+      ${h("১. সাইন ইন / সাইন আপ")}<p>ওপরে ডানের <b>সাইন ইন</b> বোতামে চাপুন → Google দিয়ে অথবা ইমেইল-পাসওয়ার্ড দিয়ে। প্রথমবার নাম, মোবাইল, শ্রেণি (ও ইচ্ছা হলে অভিভাবকের নম্বর) দিতে হবে — একবারই।</p>
+      ${h("১ক. মোবাইল নম্বর যাচাই (বিনামূল্যে)")}<p>ভুয়া নম্বর ঠেকাতে পরীক্ষা, টোকেন ও রিসোর্সের আগে একবার নম্বর যাচাই করতে হয়। <b>আমার পাতা</b> বা পরীক্ষার "শুরু করুন" চাপলে যাচাই-কোড দেখাবে → <b>WhatsApp-এ কোড পাঠান</b> বোতাম চাপুন → আপনার নিজের নম্বরের WhatsApp থেকে মেসেজটি পাঠান → <b>পাঠিয়েছি</b> চাপুন। আমরা মিলিয়ে যাচাই করলেই সব সুবিধা চালু হবে। নম্বর বদলালে আবার যাচাই করতে হয়।</p>
+      ${h("২. পরীক্ষা দেওয়া")}<p>"পরীক্ষা" অংশে নিজের শ্রেণি বেছে নিন → পরীক্ষার কার্ডে <b>শুরু করুন</b> চাপুন। আপনার নিজের টাইমার চলবে। উত্তর বেছে <b>জমা দিন</b>। একটি পরীক্ষা একবারই দেওয়া যায়।</p>
+      ${h("৩. ফল ও সঠিক উত্তর")}<p>জমা দেওয়ার সঙ্গে সঙ্গে নম্বর ও অবস্থান দেখা যায়। সঠিক উত্তর ও ব্যাখ্যা পরীক্ষার সময়সীমা শেষে (সাইন ইন করা থাকলে আরও আগে) দেখা যায়।</p>
+      ${h("৪. টোকেন ও পেইড পরীক্ষা/রিসোর্স")}<p>সাইন ইন করে <b>আমার পাতা</b>-য় আপনার টোকেন দেখুন। টোকেন লাগলে <b>টোকেন কিনুন</b> চাপুন → কতটি লাগবে লিখুন → দেখানো নম্বরে বিকাশ/নগদে Send Money করুন → আপনার নম্বর ও TrxID জমা দিন। আমরা মিলিয়ে দেখলেই টোকেন যোগ হবে। এরপর পেইড পরীক্ষা শুরু করলে বা রিসোর্স আনলক করলে সেই টোকেন কাটা যাবে। কোচিংয়ে ভর্তিকৃতদের জন্য সব ফ্রি।</p>
+      ${h("৫. রিসোর্স (PDF)")}<p>"রিসোর্স" অংশে শ্রেণি ও বিষয় বেছে নিন। সাইন ইন করা অবস্থায় <b>দেখুন</b> বা <b>ডাউনলোড</b> চাপুন।</p>
+      ${h("৬. ভর্তিকৃত শিক্ষার্থীদের জন্য")}<p>সাইন ইন করে <b>👤 আপনার নাম</b> চাপলে "আমার পাতা"-য় ফি, উপস্থিতি, অফলাইন পরীক্ষার ফল ও ব্যাচের রুটিন দেখা যায়। না দেখালে কোচিংয়ে রোল/আইডির কথা জানান। অভিভাবকের নম্বর দিলে প্রতিটি ফলের নিচে "অভিভাবককে WhatsApp-এ পাঠান" বোতাম আসে।</p>
+      ${h("সমস্যা হলে")}${ul(["ফেসবুক/মেসেঞ্জার থেকে সাইট খুললে Google সাইন ইন নাও চলতে পারে — মেনু থেকে <b>Chrome-এ খুলুন</b>, অথবা ইমেইল দিয়ে সাইন ইন করুন।", "পাসওয়ার্ড ভুলে গেলে সাইন ইন পাতায় <b>পাসওয়ার্ড ভুলে গেছেন?</b> চাপুন।", `অন্য কিছু হলে ${wa}-এ জানান।`])}` },
+    install: { title: "ফোনে অ্যাপ হিসেবে রাখুন", html: `<p>এই সাইটটি আলাদা কোনো অ্যাপ ডাউনলোড ছাড়াই ফোনের হোম স্ক্রিনে অ্যাপের মতো রাখা যায়। এতে খুব সহজে পরীক্ষা, রিসোর্স ও নিজের পাতা খোলা যায়।</p>
+      <p class="mt-4"><button type="button" id="pwaBtn" class="hidden px-5 py-3 rounded-xl bg-brand-700 text-white font-semibold">📲 এখনই ইনস্টল করুন</button></p>
+      ${h("অ্যান্ড্রয়েড (Chrome)")}${ul(["ডানের ওপরে <b>⋮</b> মেনুতে চাপুন", "<b>Install app</b> বা <b>Add to Home screen</b> বেছে নিন", "<b>Install</b> চাপুন — হোম স্ক্রিনে আইকন চলে আসবে"])}
+      ${h("আইফোন (Safari)")}${ul(["Safari-তে সাইটটি খুলুন (ফেসবুক/মেসেঞ্জারের ভেতরে নয়)", "নিচের <b>Share (⬆︎)</b> বোতামে চাপুন", "<b>Add to Home Screen</b> → <b>Add</b>"])}
+      <p class="text-xs text-slate-500 mt-4">ইনস্টল করলে আপনার ব্যক্তিগত তথ্য ফোনে জমা থাকে না; প্রতিবার সাইন ইন করা অ্যাকাউন্ট থেকেই দেখানো হয়।</p>` }
+  };
+})();
+let legalWas = "";
+function legalOpen(key) {
+  const d = LEGAL[key] || LEGAL.help, m = $("#legalModal");
+  $("#legalTitle").textContent = d.title;
+  $("#legalBody").innerHTML = d.html;
+  $("#legalTabs").innerHTML = Object.keys(LEGAL).map(k => `<button type="button" data-legal="${k}" class="shrink-0 px-3 py-1.5 rounded-full border ${k === key ? "bg-brand-700 text-white border-brand-700" : "bg-white text-slate-700 border-slate-300"}">${LEGAL[k].title}</button>`).join("");
+  if (m.classList.contains("hidden")) { legalWas = document.body.style.overflow; m.classList.remove("hidden"); document.body.style.overflow = "hidden"; }
+  m.scrollTop = 0;
+  if (key === "install") pwaShow();
+}
+let pwaEv = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); pwaEv = e; });
+function pwaShow() { const b = $("#pwaBtn"); if (b && pwaEv) { b.classList.remove("hidden"); b.onclick = async () => { pwaEv.prompt(); try { await pwaEv.userChoice; } catch (x) {} pwaEv = null; b.classList.add("hidden"); }; } }
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+function legalClose() { $("#legalModal").classList.add("hidden"); document.body.style.overflow = legalWas; }
+$("#legalX").addEventListener("click", legalClose);
+document.addEventListener("click", e => { const b = e.target.closest("[data-legal]"); if (b) { e.preventDefault(); legalOpen(b.dataset.legal); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#legalModal").classList.contains("hidden")) legalClose(); });
+
+/* ---------- Polish: scroll reveal, active nav, back-to-top ---------- */
+document.querySelectorAll("main section > div, main section > form, main section > p").forEach(el => el.classList.add("reveal"));
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("show"); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  const links = [...document.querySelectorAll('header nav a[href^="#"]:not(.bg-gold-500)')];
+  const spy = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => {
+      const on = a.getAttribute("href") === "#" + e.target.id;
+      a.classList.toggle("bg-brand-50", on); a.classList.toggle("text-brand-700", on);
+    });
+  }), { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("main section[id]").forEach(s => spy.observe(s));
+} else {
+  document.querySelectorAll(".reveal").forEach(el => el.classList.add("show"));
+}
+const toTop = $("#toTop");
+window.addEventListener("scroll", () => toTop.classList.toggle("hidden", window.scrollY < 600), { passive: true });
+toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+/* ---------- পাতা-ভাগ: অন্য পাতার অংশে যাওয়া ---------- */
+const PAGE_OF = {"home": "index.html", "explore": "index.html", "about": "index.html", "why": "index.html", "programs": "index.html", "admission": "index.html", "notices": "index.html", "testimonials": "index.html", "games": "index.html", "contact": "index.html", "exams": "exams.html", "resources": "resources.html", "honor": "honor.html", "routine": "routine.html", "classes": "courses.html", "courses": "courses.html", "faq": "faq.html"};
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const id = a.getAttribute("href").slice(1); if (!id) return;
+  const el = document.getElementById(id);
+  if (el && !el.closest(".pg-off")) return;
+  if (PAGE_OF[id]) { e.preventDefault(); location.href = PAGE_OF[id] + (id === "home" ? "" : "#" + id); }
+}, true);
+(function () {
+  const pe = document.getElementById("pgEmpty"); if (!pe) return;
+  const ids = (pe.dataset.for || "").split(",");
+  const vis = () => ids.some(i => { const e = document.getElementById(i); return e && !e.classList.contains("hidden"); });
+  const chk = () => { if (vis()) pe.classList.add("hidden"); };
+  ids.forEach(i => { const e = document.getElementById(i); if (e) new MutationObserver(chk).observe(e, { attributes: true, attributeFilter: ["class"] }); });
+  chk(); setTimeout(() => { if (!vis()) pe.textContent = pe.dataset.empty; }, 8000);
+})();

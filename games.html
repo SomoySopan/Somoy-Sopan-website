@@ -205,7 +205,7 @@ const app = $("#app");
 let timer = null;
 function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 function go(fn) { stopTimer(); window.scrollTo(0, 0); fn(); }
-const examCta = `<a class="btn ghost block" href="index.html#exams">${ic("note")} এবার সত্যিকারের অনলাইন পরীক্ষা দাও</a>`;
+const examCta = `<a class="btn ghost block" href="exams.html">${ic("note")} এবার সত্যিকারের অনলাইন পরীক্ষা দাও</a>`;
 const homeBtn = `<button type="button" class="btn ghost block" data-act="home">${ic("back")} সব গেম</button>`;
 function bestTxt(k, unit) { const b = S.best[k]; return b ? `সেরা: ${BN(b)}${unit || ""}` : ""; }
 
