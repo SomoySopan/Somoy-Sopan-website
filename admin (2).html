@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1b2aa6">
+<title>অ্যাডমিন | সময় সোপান</title>
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="সোপান অ্যাডমিন">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['"Hind Siliguri"', 'system-ui', 'sans-serif'] },
+        colors: {
+          brand: { 50:'#eef1fd', 100:'#dde3fa', 500:'#3a4fd0', 600:'#2a3bbd', 700:'#1b2aa6', 800:'#141f85', 900:'#0c1458' },
+          gold: { 400:'#f9cf3d', 500:'#f0b000' }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { background:#f4f6fb; -webkit-tap-highlight-color: transparent; }
+  .safe-b { padding-bottom: env(safe-area-inset-bottom); }
+  input, select, textarea { font-size: 16px; }
+</style>
+</head>
+<body class="font-sans text-slate-800 antialiased">
+
+<!-- সাইন ইন / অনুমতি -->
+<div id="gate" class="min-h-screen grid place-items-center px-4">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-700 text-white grid place-items-center text-2xl">🛠</div>
+    <h1 class="font-bold text-xl text-brand-800 mt-3">সময় সোপান — অ্যাডমিন</h1>
+    <p id="gateMsg" class="text-sm text-slate-600 mt-2">লোড হচ্ছে…</p>
+    <button id="gIn" type="button" class="hidden mt-5 w-full py-3 rounded-xl border border-slate-300 bg-white font-semibold">Google দিয়ে সাইন ইন</button>
+    <div id="gCodeBox" class="hidden mt-4 grid gap-3"><input id="gCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="৬ অঙ্কের কোড" class="w-full text-center text-2xl tracking-widest rounded-xl border border-slate-300 px-3 py-3"><button id="gCodeGo" type="button" class="w-full py-3 rounded-xl bg-brand-700 text-white font-semibold">নিশ্চিত করুন</button><p id="gCodeErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p></div>
+    <button id="gOut" type="button" class="hidden mt-3 w-full py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold">সাইন আউট</button>
+  </div>
+</div>
+
+<!-- অ্যাপ -->
+<div id="app" class="hidden">
+  <header class="sticky top-0 z-20 bg-brand-800 text-white" style="padding-top:env(safe-area-inset-top)">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="min-w-0"><p class="font-bold leading-tight">সময় সোপান <span class="text-gold-400">অ্যাডমিন</span></p><p id="who" class="text-xs text-brand-100 truncate"></p></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="refresh" type="button" aria-label="রিফ্রেশ" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm">↻</button>
+        <button id="out" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm">বের হন</button>
+      </div>
+    </div>
+  </header>
+  <div id="back" class="hidden max-w-2xl mx-auto px-4 pt-3"><button id="backBtn" type="button" class="text-sm text-brand-700 font-medium">← আরও</button></div>
+  <main id="view" class="max-w-2xl mx-auto px-4 pt-4 pb-28"></main>
+  <nav id="tabs" class="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 safe-b"><div class="max-w-2xl mx-auto grid grid-cols-5"></div></nav>
+</div>
+
+<div id="sheet" class="hidden fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true">
+  <div class="bg-white w-full max-w-xl rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-5 safe-b"><div id="sheetBody"></div></div>
+</div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-24 z-50 max-w-[90vw] px-4 py-2.5 rounded-xl text-sm text-white shadow-lg"></div>
+
+<script>
+/* ===================== কনফিগ (সাইটের মতোই) ===================== */
+const CONFIG = {
+  examApi: "https://script.google.com/macros/s/AKfycbygvtuaN4ctf8HcwyvyLULehdGXUq89w2_xurWhcv3JzTnjevFZUtrr1XDlJKMWHTTw/exec",
+  firebase: {
+    apiKey: "AIzaSyBLomnbyJxvcOHnnM6vnZ7DRkVAcJKK60c",
+    authDomain: "somoy-sopan-website.firebaseapp.com",
+    projectId: "somoy-sopan-website",
+    storageBucket: "somoy-sopan-website.firebasestorage.app",
+    messagingSenderId: "266843031404",
+    appId: "1:266843031404:web:b6cfa07f2f36baf2101549",
+    measurementId: "G-JMQBJ06D5Q"
+  }
+};
+
+/* ===================== হেল্পার ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const bn = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const money = n => "৳" + bn(Math.round(Number(n) || 0).toLocaleString("en-US"));
+const MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+const curMonth = () => { const d = new Date(); return MONTHS[d.getMonth()] + " " + bn(d.getFullYear()); };
+const todayISO = () => { const d = new Date(Date.now() + 6 * 3600e3); return d.toISOString().slice(0, 10); };
+const waLink = (phone, text) => `https://wa.me/88${String(phone).replace(/\D/g, "")}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+const inp = "w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500";
+const btnP = "px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold disabled:opacity-50";
+const btnS = "px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium";
+let toastT;
+function toast(msg, bad) {
+  const t = $("#toast"); t.textContent = msg; t.className = "fixed left-1/2 -translate-x-1/2 bottom-24 z-50 max-w-[90vw] px-4 py-2.5 rounded-xl text-sm text-white shadow-lg " + (bad ? "bg-red-700" : "bg-slate-800");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 3200);
+}
+function sheet(html) { $("#sheetBody").innerHTML = html; $("#sheet").classList.remove("hidden"); document.body.style.overflow = "hidden"; }
+function sheetClose() { $("#sheet").classList.add("hidden"); $("#sheetBody").innerHTML = ""; document.body.style.overflow = ""; }
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") sheetClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") sheetClose(); });
+const loading = () => '<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>';
+const card = (inner, cls = "") => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-4 ${cls}">${inner}</div>`;
+const h3 = t => `<h3 class="font-semibold text-brand-800 mb-3">${t}</h3>`;
+
+/* ===================== API ===================== */
+let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", tab: "home" };
+let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
+const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
+async function api(params) {
+  const u = new URL(CONFIG.examApi);
+  if (user) { try { params.idt = await user.getIdToken(); } catch (e) {} }
+  if (S2) params.s2 = S2;
+  Object.keys(params).forEach(k => u.searchParams.set(k, params[k]));
+  u.searchParams.set("_", Date.now());
+  let d;
+  try { const r = await fetch(u.toString(), { cache: "no-store" }); d = await r.json(); } catch (e) { return { ok: false, error: "ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।", code: "net" }; }
+  if (d && d.code === "auth" && fb) fb.signOut().catch(() => {});
+  if (d && d.code === "forbidden") gate("denied");
+  if (d && d.code === "need2fa") { s2Set(""); gate("code"); }
+  return d;
+}
+
+/* ===================== সাইন ইন ===================== */
+function gate(mode) {
+  $("#app").classList.add("hidden"); $("#gate").classList.remove("hidden"); sheetClose();
+  const msg = $("#gateMsg"), gi = $("#gIn"), go = $("#gOut");
+  gi.classList.add("hidden"); go.classList.add("hidden"); $("#gCodeBox").classList.add("hidden");
+  if (mode === "code") { msg.textContent = "অথেন্টিকেটর অ্যাপ খুলে ৬ অঙ্কের কোডটি দিন।"; $("#gCodeBox").classList.remove("hidden"); go.classList.remove("hidden"); $("#gCode").value = ""; setTimeout(() => $("#gCode").focus(), 50); return; }
+  if (mode === "in") { msg.textContent = "মালিকের Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"; gi.classList.remove("hidden"); }
+  else if (mode === "denied") { msg.innerHTML = "এই অংশ শুধু কোচিংয়ের মালিকের জন্য।<br><span class='text-xs text-slate-500'>" + esc((user && user.email) || "") + "</span>"; go.classList.remove("hidden"); }
+  else if (mode === "fail") { msg.textContent = "সাইন ইন ব্যবস্থা চালু করা যায়নি। ইন্টারনেট দেখে পাতাটি রিফ্রেশ করুন।"; }
+  else msg.textContent = "লোড হচ্ছে…";
+}
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function init() {
+  gate("load");
+  try {
+    const v = "10.12.2";
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`);
+    firebase.initializeApp(CONFIG.firebase);
+    fb = firebase.auth(); fb.languageCode = "bn";
+  } catch (e) { return gate("fail"); }
+  fb.onAuthStateChanged(async u => {
+    user = u;
+    if (!u) { S = { ov: null, students: null, nextRoll: "SS-001", tab: "home" }; return gate("in"); }
+    enterApp();
+  });
+}
+async function enterApp() {
+  $("#gateMsg").textContent = "যাচাই করা হচ্ছে…";
+  const d = await api({ action: "a_overview" });
+  if (!d.ok) { if (d.code === "forbidden" || d.code === "need2fa") return; $("#gateMsg").textContent = d.error || "লোড করা যায়নি।"; $("#gOut").classList.remove("hidden"); return; }
+  S.ov = d; $("#who").textContent = user.email; $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
+  go(S.tab || "home");
+}
+$("#gCodeGo").addEventListener("click", async () => {
+  const b = $("#gCodeGo"), er = $("#gCodeErr"); er.classList.add("hidden"); b.disabled = true;
+  const d = await apiPost({ action: "a_2fa_login", code: $("#gCode").value });
+  b.disabled = false;
+  if (!d.ok) { er.textContent = d.error || "কোড যাচাই করা যায়নি।"; er.classList.remove("hidden"); return; }
+  s2Set(d.s2); enterApp();
+});
+$("#gCode").addEventListener("keydown", e => { if (e.key === "Enter") $("#gCodeGo").click(); });
+$("#gIn").addEventListener("click", async () => {
+  try { await fb.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+  catch (e) { toast(e && e.code === "auth/popup-closed-by-user" ? "সাইন ইন বাতিল হয়েছে।" : "সাইন ইন করা যায়নি। ফেসবুক/মেসেঞ্জারের ভেতরের ব্রাউজারে না খুলে Chrome-এ খুলুন।", true); }
+});
+const signOut = async () => { try { await fb.signOut(); } catch (e) {} };
+$("#gOut").addEventListener("click", signOut); $("#out").addEventListener("click", signOut);
+$("#refresh").addEventListener("click", async () => { S.students = null; const d = await api({ action: "a_overview" }); if (d.ok) S.ov = d; go(S.tab); });
+
+/* ===================== ট্যাব ===================== */
+const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
+function go(tab, arg) {
+  S.tab = tab; sheetClose();
+  const act = SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
+  $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
+  $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
+  $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+}
+$("#backBtn").addEventListener("click", () => go("more"));
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
+const failView = d => { $("#view").innerHTML = card(`<p class="text-red-700 text-sm">${esc((d && d.error) || "লোড করা যায়নি।")}</p><button type="button" class="${btnS} mt-3" onclick="go(S.tab)">আবার চেষ্টা</button>`); };
+async function students() {
+  if (S.students) return S.students;
+  const d = await api({ action: "a_students" });
+  if (!d.ok) return null;
+  S.students = d.list; S.nextRoll = d.nextRoll; return d.list;
+}
+
+/* ===================== হোম ===================== */
+async function vHome() {
+  const d = await api({ action: "a_overview" });
+  if (!d.ok) return failView(d);
+  S.ov = d;
+  const stat = (n, label, tone, tab, arg) => `<button type="button" data-go="${tab}" data-arg="${arg || ""}" class="text-left rounded-2xl border p-4 ${tone}"><p class="text-3xl font-bold">${n}</p><p class="text-sm mt-0.5">${label}</p></button>`;
+  const warns = [];
+  if (d.dupRolls) warns.push(`❌ ${bn(d.dupRolls)}টি রোল একাধিক জনের — শিক্ষার্থী পাতায় ঠিক করুন।`);
+  if (!d.tf) warns.push("🔐 দুই ধাপের নিরাপত্তা বন্ধ আছে — \"আরও → দুই ধাপের নিরাপত্তা\" থেকে চালু করুন।");
+  if (d.enrolledNoRoll) warns.push(`⚠ ${bn(d.enrolledNoRoll)} জন ভর্তিকৃতের রোল নেই।`);
+  $("#view").innerHTML = `
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      ${stat(bn(d.enrolled), "ভর্তিকৃত শিক্ষার্থী", "bg-white border-slate-100", "stu", "enrolled")}
+      ${stat(bn(d.newSignups), "নতুন সাইন আপ (অনুমোদন বাকি)", d.newSignups ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-100", "stu", "new")}
+      ${stat(money(d.dueTotal), `মোট বকেয়া (${bn(d.owing)} জন)`, d.owing ? "bg-red-50 border-red-200 text-red-800" : "bg-white border-slate-100", "fee")}
+      ${stat(bn(d.pendingPay), "অপেক্ষমাণ পেমেন্ট", d.pendingPay ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-100", "pay")}
+      ${stat(bn(d.verPending || 0), "মোবাইল যাচাইয়ের অপেক্ষায়", d.verPending ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-100", "ver")}
+    </div>
+    ${warns.length ? card(warns.map(w => `<p class="text-sm">${w}</p>`).join(""), "border-red-200") : ""}
+    ${card(`${h3("আজকের কাজ")}<div class="grid grid-cols-2 gap-2">
+      <button type="button" data-go="att" class="${btnP}">📅 আজকের উপস্থিতি</button>
+      <button type="button" data-go="fee" class="${btnP}">💰 ফি জমা নিন</button>
+      <button type="button" data-go="not" class="${btnS} py-2.5">📢 নোটিশ লিখুন</button>
+      <button type="button" data-go="exm" class="${btnS} py-2.5">📝 পরীক্ষা ও প্রশ্ন</button></div>`)}
+    ${card(`${h3("ব্যাচ")}${d.batches.length ? d.batches.map(b => `<div class="flex justify-between py-1.5 border-t border-slate-100 first:border-0 text-sm"><span>${esc(b.name)}</span><b>${bn(b.count)} জন</b></div>`).join("") : '<p class="text-sm text-slate-500">কোনো ব্যাচ নেই। শিক্ষার্থী পাতায় ব্যাচ লিখে ভর্তিকৃত করুন।</p>'}`)}
+    <p class="text-center text-xs text-slate-400">মোট সাইন আপ: ${bn(d.total)} জন</p>`;
+}
+$("#view").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go, b.dataset.arg || undefined); });
+
+/* ===================== শিক্ষার্থী ===================== */
+let stuFilter = "all", stuQ = "";
+async function vStudents(arg) {
+  if (arg) stuFilter = arg;
+  const list = await students();
+  if (!list) return failView({ error: "শিক্ষার্থীর তালিকা আনা যায়নি।" });
+  $("#view").innerHTML = `
+    <input id="sq" type="search" placeholder="নাম, মোবাইল, রোল বা ইমেইল খুঁজুন" value="${esc(stuQ)}" class="${inp} mb-3">
+    <div id="sf" class="flex gap-2 mb-3 text-sm overflow-x-auto">${[["all", "সব"], ["new", "নতুন (অনুমোদন বাকি)"], ["enrolled", "ভর্তিকৃত"]].map(f => `<button type="button" data-f="${f[0]}" class="shrink-0 px-3 py-1.5 rounded-full border ${stuFilter === f[0] ? "bg-brand-700 text-white border-brand-700" : "bg-white border-slate-300"}">${f[1]}</button>`).join("")}</div>
+    <div id="sl"></div>`;
+  const draw = () => {
+    const q = stuQ.trim().toLowerCase();
+    const rows = list.filter(s => (stuFilter === "all" || (stuFilter === "new" ? !s.enrolled : s.enrolled)) && (!q || [s.name, s.phone, s.roll, s.email, s.gphone].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => (a.enrolled - b.enrolled) || (b.at - a.at));
+    $("#sl").innerHTML = rows.length ? rows.map(s => `<button type="button" data-u="${esc(s.uid)}" class="w-full text-left bg-white rounded-xl border ${s.dup ? "border-red-300" : "border-slate-100"} shadow-sm p-3 mb-2">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold truncate">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 truncate">${esc(s.cls || "—")} • ${esc(s.phone || "মোবাইল নেই")}</p></div>
+        <span class="shrink-0 text-xs rounded-full px-2.5 py-1 ${s.enrolled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${s.enrolled ? esc(s.roll || "রোল নেই") : "নতুন"}</span></div>
+        ${s.enrolled ? `<p class="text-xs text-slate-500 mt-1">${esc(s.batch || "ব্যাচ নেই")}${s.balance > 0 ? ` • <b class="text-red-700">বকেয়া ${money(s.balance)}</b>` : ""}${s.dup ? ' • <b class="text-red-700">ডুপ্লিকেট রোল!</b>' : ""}</p>` : ""}
+      </button>`).join("") : '<p class="text-center text-slate-500 py-10">কেউ নেই।</p>';
+  };
+  draw();
+  $("#sq").addEventListener("input", e => { stuQ = e.target.value; draw(); });
+  $("#sf").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { stuFilter = b.dataset.f; vStudents(); } });
+  $("#sl").addEventListener("click", e => { const b = e.target.closest("[data-u]"); if (b) stuEdit(b.dataset.u); });
+}
+function stuEdit(uid) {
+  const s = S.students.find(x => x.uid === uid); if (!s) return;
+  const batches = Array.from(new Set(S.students.map(x => x.batch).filter(Boolean)));
+  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 break-all">${esc(s.email)}</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
+    <div class="text-sm text-slate-600 grid gap-1 mb-4">
+      <p>🎓 ${esc(s.cls || "—")} &nbsp;•&nbsp; 📱 ${s.phone ? `<a class="text-brand-700 underline" href="tel:${esc(s.phone)}">${esc(s.phone)}</a> <a class="text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(s.phone)}">WhatsApp</a>` : "—"}</p>
+      <p>👪 অভিভাবক: ${s.gphone ? `<a class="text-brand-700 underline" href="tel:${esc(s.gphone)}">${esc(s.gphone)}</a> <a class="text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(s.gphone)}">WhatsApp</a>` : "দেননি"}</p>
+    </div>
+    <form id="sf2" class="grid gap-3" novalidate>
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="fEn" type="checkbox" class="w-5 h-5" ${s.enrolled ? "checked" : ""}><span class="font-semibold">কোচিংয়ে ভর্তিকৃত</span></label>
+      <div><label class="block text-sm font-medium mb-1" for="fRoll">রোল / আইডি (ফাঁকা ছাড়া)</label><input id="fRoll" class="${inp}" maxlength="40" autocapitalize="characters" value="${esc(s.roll)}" placeholder="${esc(S.nextRoll)}"></div>
+      <div><label class="block text-sm font-medium mb-1" for="fBatch">ব্যাচ</label><input id="fBatch" list="bl" class="${inp}" maxlength="60" value="${esc(s.batch)}" placeholder="যেমন নবম-দশম, একাদশ-দ্বাদশ"><datalist id="bl">${batches.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
+      <div><label class="block text-sm font-medium mb-1" for="fSince">ভর্তির তারিখ (ঐচ্ছিক)</label><input id="fSince" type="date" class="${inp}" value="${esc(s.since)}"><p class="text-xs text-slate-500 mt-1">এর আগের ক্লাস উপস্থিতিতে গোনা হবে না।</p></div>
+      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${s.verified ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}"><span class="text-sm font-semibold ${s.verified ? "text-emerald-800" : "text-amber-900"}">${s.verified ? "✅ মোবাইল যাচাইকৃত" : "⚠ মোবাইল যাচাই হয়নি"}</span><button type="button" id="fVer" class="text-xs rounded-full px-3 py-1.5 bg-white border border-slate-300">${s.verified && !s.enrolled ? "বাতিল করুন" : (s.verified ? "ভর্তিকৃত বলে যাচাইকৃত" : "যাচাই করুন")}</button></div>
+      <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input id="fPh" type="checkbox" class="w-5 h-5 mt-0.5" ${s.hphoto ? "checked" : ""}><span><span class="font-semibold">🏅 সম্মাননায় ছবি দেখান</span><span class="block text-xs text-slate-500">${s.photo ? "শিক্ষার্থী ছবি দিয়েছে। চালু করলে সেরাদের কার্ডে ছবি দেখাবে (অভিভাবকের অনুমতি নিয়ে চালু করুন)।" : "শিক্ষার্থী এখনো ছবি দেয়নি — ছবি দিলে তবেই দেখাবে।"}</span></span></label>
+      <p id="fErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button id="fGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
+      <p class="text-xs text-slate-500">রোল দিলে এই শিক্ষার্থী সাইন ইন করে নিজের ফি, উপস্থিতি ও ফল দেখতে পাবে — আগে ফোন করে নিশ্চিত হয়ে নিন এটি সত্যিই সেই শিক্ষার্থী।</p>
+    </form>`);
+  $("#fEn").addEventListener("change", e => { if (e.target.checked && !$("#fRoll").value.trim()) $("#fRoll").value = S.nextRoll; });
+  $("#fVer").addEventListener("click", async () => {
+    if (s.verified && s.enrolled) return toast("ভর্তিকৃত শিক্ষার্থী নিজে থেকেই যাচাইকৃত ধরা হয়।");
+    const on = !s.verified;
+    if (!confirm(on ? "এই শিক্ষার্থীর মোবাইল যাচাইকৃত করবেন? (কোড না মিলিয়েও করা যায়, তবে নিশ্চিত হয়ে করুন)" : "যাচাই বাতিল করবেন?")) return;
+    const r = await api({ action: "a_verify_set", uid, ok: on ? "1" : "0" });
+    if (!r.ok) return toast(r.error || "হয়নি।", true);
+    toast("হয়েছে ✅"); S.students = null; const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; sheetClose(); vStudents();
+  });
+  $("#sf2").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const b = $("#fGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
+    const d = await api({ action: "a_student_save", uid, enrolled: $("#fEn").checked ? "হ্যাঁ" : "না", roll: $("#fRoll").value, batch: $("#fBatch").value, since: $("#fSince").value, hphoto: $("#fPh").checked ? "1" : "0" });
+    if (!d.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; const e = $("#fErr"); e.textContent = d.error || "সংরক্ষণ হয়নি।"; e.classList.remove("hidden"); return; }
+    toast("সংরক্ষণ হয়েছে ✅"); S.students = null; const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; sheetClose(); vStudents();
+  });
+}
+
+/* ===================== ফি ===================== */
+async function vFees() {
+  const [list, dues] = await Promise.all([students(), api({ action: "a_dues" })]);
+  if (!list || !dues.ok) return failView(dues);
+  const batches = Array.from(new Set(list.filter(s => s.enrolled).map(s => s.batch).filter(Boolean)));
+  $("#view").innerHTML = `
+    ${card(`${h3("🔎 শিক্ষার্থীর ফি-হিসাব")}<input id="fq" type="search" placeholder="নাম বা রোল লিখুন" class="${inp}"><div id="fr" class="mt-2"></div>`)}
+    ${card(`${h3("🗓 মাসের ফি ধার্য করুন")}<form id="chg" class="grid gap-3" novalidate>
+      <select id="cB" class="${inp}"><option value="">সব ভর্তিকৃত</option>${batches.map(b => `<option>${esc(b)}</option>`).join("")}</select>
+      <div class="grid grid-cols-2 gap-3"><input id="cM" class="${inp}" value="${esc(curMonth())}" aria-label="মাস"><input id="cD" type="number" inputmode="numeric" min="1" class="${inp}" placeholder="ধার্য ৳" aria-label="ধার্য ফি"></div>
+      <button class="${btnP}" type="submit">ধার্য করুন</button><p class="text-xs text-slate-500">যার ওই মাসের ধার্য আগেই আছে তাকে বাদ দেওয়া হয় — দুবার ধরা হয় না।</p></form>`)}
+    ${card(`${h3(`⚠ বকেয়ার তালিকা (${bn(dues.list.length)} জন)`)}${dues.list.length ? dues.list.map((x, i) => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 first:border-0">
+        <button type="button" data-roll="${esc(x.roll)}" class="text-left min-w-0"><p class="font-medium truncate">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><p class="text-xs text-slate-500">${esc(x.batch || "")}</p></button>
+        <div class="shrink-0 text-right"><p class="font-bold text-red-700">${money(x.balance)}</p><a class="text-xs text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(x.gphone || x.phone, `আসসালামু আলাইকুম। ${x.name}-এর (রোল ${x.roll}) ফি বাবদ ${money(x.balance)} বকেয়া আছে। অনুগ্রহ করে পরিশোধ করুন। — সময় সোপান`)}">WhatsApp তাগাদা</a></div></div>`).join("") : '<p class="text-sm text-emerald-700">কারও বকেয়া নেই 🎉</p>'}`)}`;
+  const enrolled = list.filter(s => s.enrolled && s.roll);
+  $("#fq").addEventListener("input", e => {
+    const q = e.target.value.trim().toLowerCase();
+    $("#fr").innerHTML = q ? enrolled.filter(s => (s.name + " " + s.roll).toLowerCase().includes(q)).slice(0, 8).map(s => `<button type="button" data-roll="${esc(s.roll)}" class="w-full text-left py-2 border-t border-slate-100 first:border-0"><b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.roll)} • ${esc(s.batch)}</span></button>`).join("") || '<p class="text-sm text-slate-500 py-2">কেউ নেই।</p>' : "";
+  });
+  $("#view").onclick = e => { const b = e.target.closest("[data-roll]"); if (b) ledger(b.dataset.roll); const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go, g.dataset.arg || undefined); };
+  $("#chg").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const due = $("#cD").value, month = $("#cM").value.trim(), batch = $("#cB").value;
+    if (!month || !(Number(due) > 0)) return toast("মাস ও ধার্য ফি দিন।", true);
+    if (!confirm(`${batch || "সব ভর্তিকৃত"}-এর প্রত্যেকের জন্য ${month} মাসে ${money(due)} ধার্য করবেন?`)) return;
+    const d = await api({ action: "a_fee_charge", batch, month, due });
+    if (!d.ok) return toast(d.error || "হয়নি।", true);
+    toast(`${bn(d.added)} জনের জন্য ধার্য হলো` + (d.skipped ? `, ${bn(d.skipped)} জনের আগেই ছিল` : "")); S.students = null; vFees();
+  });
+}
+async function ledger(roll) {
+  sheet(loading());
+  const d = await api({ action: "a_fees", roll });
+  if (!d.ok) { sheetClose(); return toast(d.error || "খোলা যায়নি।", true); }
+  const st = d.student, l = d.ledger;
+  const paint = l => `<div class="flex items-center justify-between mb-2"><p class="font-bold text-lg ${l.balance > 0 ? "text-red-700" : "text-emerald-700"}">${l.balance > 0 ? "বকেয়া " + money(l.balance) : l.balance < 0 ? "অগ্রিম " + money(-l.balance) : "বকেয়া নেই ✅"}</p><p class="text-xs text-slate-500">ধার্য ${money(l.due)} • জমা ${money(l.paid)}</p></div>
+    ${l.rows.length ? l.rows.map(r => `<div class="flex items-start justify-between gap-2 py-2 border-t border-slate-100 text-sm"><div class="min-w-0"><p class="font-medium">${esc(r.month)}</p><p class="text-xs text-slate-500">${esc(r.note)}${r.date ? " • " + bn(r.date) : ""}</p></div><div class="shrink-0 text-right"><p>জমা ${money(r.paid)} <span class="text-slate-400">/ ${money(r.due)}</span></p><button type="button" data-del="${r.row}" data-m="${esc(r.month)}" class="text-xs text-red-600 underline">মুছুন</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কিছু নেই।</p>'}`;
+  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(st.name)}</p><p class="text-xs text-slate-500">রোল ${esc(st.roll)} • ${esc(st.batch)}</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
+    <div id="lg">${paint(l)}</div>
+    <form id="fa" class="grid gap-2 mt-4 pt-4 border-t border-slate-200" novalidate><p class="font-semibold text-brand-800">টাকা জমা / ধার্য যোগ করুন</p>
+      <input id="aM" class="${inp}" value="${esc(curMonth())}" aria-label="মাস">
+      <div class="grid grid-cols-2 gap-2"><input id="aP" type="number" inputmode="numeric" min="0" class="${inp}" placeholder="জমা ৳" aria-label="জমা"><input id="aD" type="number" inputmode="numeric" min="0" class="${inp}" placeholder="ধার্য ৳ (ঐচ্ছিক)" aria-label="ধার্য"></div>
+      <input id="aN" class="${inp}" maxlength="120" placeholder="মন্তব্য (যেমন নগদে, বিকাশে)"><input id="aT" type="date" class="${inp}" value="${todayISO()}" aria-label="তারিখ">
+      <button class="${btnP}" type="submit">যোগ করুন</button></form>`);
+  $("#fa").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const r = await api({ action: "a_fee_add", roll, month: $("#aM").value, paid: $("#aP").value || 0, due: $("#aD").value || 0, note: $("#aN").value, date: $("#aT").value });
+    if (!r.ok) return toast(r.error || "হয়নি।", true);
+    toast("যোগ হয়েছে ✅"); S.students = null; $("#lg").innerHTML = paint(r.ledger); $("#aP").value = ""; $("#aD").value = ""; $("#aN").value = "";
+  });
+  $("#sheetBody").onclick = async e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    if (!confirm("এই সারিটি মুছবেন?")) return;
+    const r = await api({ action: "a_fee_del", roll, row: b.dataset.del, month: b.dataset.m });
+    if (!r.ok) return toast(r.error || "হয়নি।", true);
+    toast("মোছা হয়েছে"); S.students = null; $("#lg").innerHTML = paint(r.ledger);
+  };
+}
+
+/* ===================== উপস্থিতি ===================== */
+let attState = { date: "", batch: "" };
+async function vAtt() {
+  if (!attState.date) attState.date = todayISO();
+  const ov = S.ov || { batches: [] };
+  $("#view").innerHTML = card(`${h3("📅 উপস্থিতি নিন")}<div class="grid grid-cols-2 gap-3">
+      <input id="tD" type="date" class="${inp}" value="${esc(attState.date)}" aria-label="তারিখ">
+      <select id="tB" class="${inp}" aria-label="ব্যাচ"><option value="">সব ব্যাচ</option>${ov.batches.map(b => `<option ${b.name === attState.batch ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></div>`) + '<div id="al">' + loading() + "</div>";
+  const load = async () => {
+    attState.date = $("#tD").value || todayISO(); attState.batch = $("#tB").value;
+    $("#al").innerHTML = loading();
+    const d = await api({ action: "a_att_get", date: attState.date, batch: attState.batch });
+    if (!d.ok) { $("#al").innerHTML = card(`<p class="text-red-700 text-sm">${esc(d.error)}</p>`); return; }
+    if (!d.students.length) { $("#al").innerHTML = card('<p class="text-sm text-slate-600">এই ব্যাচে কোনো ভর্তিকৃত শিক্ষার্থী নেই (রোল ও ব্যাচ বসাতে হবে)।</p>'); return; }
+    const absent = new Set(d.absent.map(x => x.toUpperCase())); let held = d.held;
+    const paint = () => {
+      const a = d.students.filter(s => absent.has(s.roll.toUpperCase())).length;
+      $("#al").innerHTML = `${d.exists ? '<p class="text-xs text-amber-700 mb-2">ℹ এই তারিখের উপস্থিতি আগেই নেওয়া হয়েছে — বদলে সংরক্ষণ করলে হালনাগাদ হবে।</p>' : ""}
+        <label class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-slate-200 bg-white"><input id="hd" type="checkbox" class="w-5 h-5" ${held ? "" : "checked"}><span>আজ ক্লাস হয়নি (ছুটি)</span></label>
+        <div class="${held ? "" : "opacity-40 pointer-events-none"}"><p class="text-sm text-slate-600 mb-2">অনুপস্থিতদের নামে চাপ দিন — বাকিরা উপস্থিত। <b class="text-emerald-700">উপস্থিত ${bn(d.students.length - a)}</b> • <b class="text-red-700">অনুপস্থিত ${bn(a)}</b></p>
+        ${d.students.map(s => `<button type="button" data-r="${esc(s.roll)}" class="w-full flex items-center justify-between gap-2 rounded-xl border p-3 mb-2 text-left ${absent.has(s.roll.toUpperCase()) ? "bg-red-50 border-red-300" : "bg-white border-slate-200"}"><span class="min-w-0"><b class="truncate">${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.roll)}</span></span><span class="shrink-0 text-sm ${absent.has(s.roll.toUpperCase()) ? "text-red-700 font-bold" : "text-emerald-700"}">${absent.has(s.roll.toUpperCase()) ? "অনুপস্থিত" : "উপস্থিত"}</span></button>`).join("")}</div>
+        <button id="aS" type="button" class="${btnP} w-full mt-2">সংরক্ষণ করুন</button>`;
+      $("#hd").onchange = e => { held = !e.target.checked; paint(); };
+      document.querySelectorAll("#al [data-r]").forEach(b => b.onclick = () => { const k = b.dataset.r.toUpperCase(); absent.has(k) ? absent.delete(k) : absent.add(k); paint(); });
+      $("#aS").onclick = async () => {
+        const r = await api({ action: "a_att_save", date: attState.date, batch: attState.batch, held: held ? "1" : "0", absent: d.students.filter(s => absent.has(s.roll.toUpperCase())).map(s => s.roll).join(", ") });
+        if (!r.ok) return toast(r.error || "হয়নি।", true);
+        toast(r.updated ? "হালনাগাদ হয়েছে ✅" : "সংরক্ষণ হয়েছে ✅"); d.exists = true;
+      };
+    };
+    paint();
+  };
+  $("#tD").addEventListener("change", load); $("#tB").addEventListener("change", load);
+  load();
+}
+
+/* ===================== অফলাইন পরীক্ষার নম্বর ===================== */
+async function vMarks() {
+  const d = await api({ action: "a_off_list" });
+  if (!d.ok) return failView(d);
+  const ov = S.ov || { batches: [] };
+  $("#view").innerHTML = `
+    ${card(`${h3("📝 নতুন ফল তুলুন")}<form id="mf" class="grid gap-3" novalidate>
+      <input id="mE" class="${inp}" maxlength="120" placeholder="পরীক্ষার নাম (যেমন মাসিক পরীক্ষা ১)">
+      <div class="grid grid-cols-2 gap-3"><input id="mDt" type="date" class="${inp}" value="${todayISO()}" aria-label="তারিখ"><input id="mS" class="${inp}" maxlength="60" placeholder="বিষয়" aria-label="বিষয়"></div>
+      <div class="grid grid-cols-2 gap-3"><input id="mT" type="number" inputmode="numeric" min="1" class="${inp}" placeholder="পূর্ণমান" aria-label="পূর্ণমান"><select id="mB" class="${inp}" aria-label="ব্যাচ"><option value="">সব ভর্তিকৃত</option>${ov.batches.map(b => `<option>${esc(b.name)}</option>`).join("")}</select></div>
+      <button class="${btnP}" type="submit">নম্বর তোলা শুরু করুন</button></form>`)}
+    ${card(`${h3("📋 তোলা পরীক্ষাগুলো")}${d.list.length ? d.list.map((x, i) => `<div class="py-2.5 border-t border-slate-100 first:border-0"><div class="flex items-start justify-between gap-2"><button type="button" data-i="${i}" class="text-left min-w-0"><p class="font-medium truncate">${esc(x.exam)}</p><p class="text-xs text-slate-500">${esc(x.subject)} • ${bn(x.date)} • ${bn(x.count)} জন • পূর্ণমান ${bn(x.total)}</p></button>
+        <button type="button" data-p="${i}" class="shrink-0 text-xs rounded-full px-3 py-1.5 ${x.published >= x.count ? "bg-emerald-100 text-emerald-800" : x.published ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"}">${x.published >= x.count ? "✔ প্রকাশিত" : x.published ? "আংশিক প্রকাশিত" : "প্রকাশ করুন"}</button></div>
+        <div class="mt-2"><button type="button" data-h="${i}" class="text-xs rounded-full px-3 py-1.5 ${x.honor >= x.count ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"}">${x.honor >= x.count ? "🏅 সোপান সম্মাননায় দেখানো হচ্ছে" : "🏅 সোপান সম্মাননায় দেখান"}</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো ফল তোলা হয়নি।</p>'}`)}`;
+  $("#mf").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const exam = $("#mE").value.trim(), date = $("#mDt").value, subject = $("#mS").value.trim(), total = Number($("#mT").value);
+    if (!exam || !date || !(total > 0)) return toast("পরীক্ষার নাম, তারিখ ও পূর্ণমান দিন।", true);
+    marksEntry({ exam, date, subject, total, batch: $("#mB").value });
+  });
+  $("#view").onclick = async e => {
+    const open = e.target.closest("[data-i]"), pub = e.target.closest("[data-p]"), hon = e.target.closest("[data-h]");
+    if (open) { const x = d.list[+open.dataset.i]; marksEntry({ exam: x.exam, date: x.date, subject: x.subject, total: x.total, batch: "" }); }
+    if (hon) {
+      const x = d.list[+hon.dataset.h], on = x.honor < x.count;
+      if (!confirm(on ? `"${x.exam}" এর সেরা ১০ জন (শুধু প্রথম নাম ও শ্রেণি) ওয়েবসাইটের "সোপান সম্মাননা"-য় সবার জন্য দেখাবেন?` : "সম্মাননা থেকে সরিয়ে নেবেন?")) return;
+      const r = await api({ action: "a_marks_honor", exam: x.exam, date: x.date, subject: x.subject, honor: on ? "1" : "0" });
+      if (!r.ok) return toast(r.error || "হয়নি।", true);
+      toast(on ? "সম্মাননায় যুক্ত হয়েছে 🏅" : "সম্মাননা থেকে সরানো হয়েছে"); vMarks();
+    }
+    if (pub) {
+      const x = d.list[+pub.dataset.p], on = x.published < x.count;
+      if (!confirm(on ? `"${x.exam}" এর ফল শিক্ষার্থীদের কাছে প্রকাশ করবেন? প্রত্যেকে শুধু নিজেরটা দেখবে।` : "প্রকাশ বন্ধ করবেন?")) return;
+      const r = await api({ action: "a_marks_publish", exam: x.exam, date: x.date, subject: x.subject, publish: on ? "1" : "0" });
+      if (!r.ok) return toast(r.error || "হয়নি।", true);
+      toast(on ? "প্রকাশিত হয়েছে ✅" : "প্রকাশ বন্ধ হয়েছে"); vMarks();
+    }
+  };
+}
+async function marksEntry(m) {
+  $("#view").innerHTML = loading();
+  const d = await api({ action: "a_marks_get", exam: m.exam, date: m.date, subject: m.subject, batch: m.batch });
+  if (!d.ok) return failView(d);
+  if (!d.students.length) { $("#view").innerHTML = card('<p class="text-sm">কোনো ভর্তিকৃত শিক্ষার্থী নেই।</p><button type="button" class="' + btnS + ' mt-3" onclick="go(\'mark\')">← ফিরে যান</button>'); return; }
+  const total = m.total || d.total;
+  $("#view").innerHTML = `<button type="button" class="${btnS} mb-3" onclick="go('mark')">← ফিরে যান</button>
+    ${card(`<p class="font-bold text-brand-800">${esc(m.exam)}</p><p class="text-xs text-slate-500">${esc(m.subject)} • ${bn(m.date)} • পূর্ণমান ${bn(total)} • ${esc(m.batch || "সব ভর্তিকৃত")}</p>`)}
+    <p class="text-xs text-slate-500 mb-2">যার নম্বর দেননি (ফাঁকা), তার ফল তোলা হবে না। মেধাক্রম ও মন্তব্য ঐচ্ছিক।</p>
+    <div id="ml">${d.students.map((s, i) => `<div class="bg-white rounded-xl border border-slate-100 p-3 mb-2" data-row="${i}"><div class="flex items-center justify-between gap-2"><p class="min-w-0 truncate"><b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.roll)}</span></p>
+      <input type="number" inputmode="decimal" min="0" max="${total}" step="any" class="w-24 rounded-lg border border-slate-300 px-2 py-2 text-right" data-k="got" value="${s.got === "" ? "" : esc(s.got)}" aria-label="নম্বর"></div>
+      <div class="grid grid-cols-3 gap-2 mt-2"><input class="rounded-lg border border-slate-200 px-2 py-1.5 text-sm" data-k="rank" placeholder="মেধাক্রম" value="${esc(s.rank)}"><input class="col-span-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" data-k="note" placeholder="মন্তব্য" value="${esc(s.note)}"></div></div>`).join("")}</div>
+    <button id="mSave" type="button" class="${btnP} w-full">সংরক্ষণ করুন</button>`;
+  $("#mSave").onclick = async () => {
+    const rows = Array.from(document.querySelectorAll("#ml [data-row]")).map((el, i) => [d.students[i].roll, el.querySelector('[data-k=got]').value, el.querySelector('[data-k=rank]').value, el.querySelector('[data-k=note]').value]);
+    const b = $("#mSave"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…"; let saved = 0;
+    for (let i = 0; i < rows.length; i += 15) {
+      const r = await api({ action: "a_marks_save", exam: m.exam, date: m.date, subject: m.subject, total, rows: JSON.stringify(rows.slice(i, i + 15)) });
+      if (!r.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return toast((r.error || "হয়নি।") + (saved ? ` (${bn(saved)} জনের আগেই সংরক্ষিত)` : ""), true); }
+      saved += r.saved;
+    }
+    b.disabled = false; b.textContent = "সংরক্ষণ করুন"; toast(`${bn(saved)} জনের ফল সংরক্ষিত ✅ — প্রকাশ করতে "নম্বর" পাতায় ফিরে যান`);
+  };
+}
+
+/* ===================== পেমেন্ট ===================== */
+async function vPay() {
+  const d = await api({ action: "a_pay_list" });
+  if (!d.ok) return failView(d);
+  const stCls = s => s === "অনুমোদিত" ? "bg-emerald-100 text-emerald-800" : s === "বাতিল" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800";
+  $("#view").innerHTML = d.list.length ? d.list.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold truncate">${esc(x.title)}</p><p class="text-xs text-slate-500">${esc(x.name)} • ${esc(x.phone)}</p></div><span class="shrink-0 text-xs rounded-full px-3 py-1 ${stCls(x.status)}">${esc(x.status)}</span></div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm mt-3"><p class="text-slate-500">টাকা</p><p class="font-bold text-right">${money(x.amount)}</p><p class="text-slate-500">${esc(x.method)} থেকে</p><p class="text-right">${esc(x.sender)}</p><p class="text-slate-500">TrxID</p><p class="text-right font-mono select-all">${esc(x.trx)}</p></div>
+      ${x.status === "অপেক্ষমাণ" ? `<div class="grid grid-cols-2 gap-2 mt-3"><button type="button" data-a="${i}" data-s="অনুমোদিত" class="${btnP}">✔ অনুমোদন</button><button type="button" data-a="${i}" data-s="বাতিল" class="px-4 py-2.5 rounded-xl border-2 border-red-300 text-red-700 font-semibold">✖ বাতিল</button></div>` : `<button type="button" data-a="${i}" data-s="অপেক্ষমাণ" class="${btnS} mt-3">অপেক্ষমাণে ফেরান</button>`}`)).join("") : '<p class="text-center text-slate-500 py-16">কোনো পেমেন্ট আবেদন নেই।</p>';
+  $("#view").onclick = async e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const x = d.list[+b.dataset.a], s = b.dataset.s;
+    if (!confirm(`${x.name} — ${money(x.amount)} (TrxID ${x.trx})\n${s === "অনুমোদিত" ? "টাকা পেয়েছেন নিশ্চিত হয়ে অনুমোদন দেবেন?" : s === "বাতিল" ? "বাতিল করবেন?" : "অপেক্ষমাণে ফেরাবেন?"}`)) return;
+    const r = await api({ action: "a_pay_set", row: x.row, trx: x.trx, status: s });
+    if (!r.ok) return toast(r.error || "হয়নি।", true);
+    toast("হয়েছে ✅"); const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; go("pay");
+  };
+}
+
+/* ===================== মোবাইল যাচাই ===================== */
+async function vVer() {
+  const d = await api({ action: "a_verify_list" });
+  if (!d.ok) return failView(d);
+  $("#view").innerHTML = card(`<p class="font-semibold text-brand-800 mb-1">📱 যাচাইয়ের অপেক্ষায় (${bn(d.list.length)} জন)</p><p class="text-sm text-slate-600">শিক্ষার্থী সাইট থেকে কোডসহ আপনার WhatsApp-এ মেসেজ পাঠালে এখানে আসে। <b>WhatsApp-এ যে নম্বর থেকে মেসেজ এসেছে এবং কোড</b> এখানকার সঙ্গে মিললে "যাচাই করুন" চাপুন। মিলে না গেলে "বাতিল" করুন।</p><p class="text-xs text-slate-500 mt-2">মোট যাচাই-না-হওয়া অ্যাকাউন্ট: ${bn(d.unverified)} (এদের সবাই এখনো মেসেজ পাঠায়নি)।</p>`)
+    + (d.list.length ? d.list.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold truncate">${esc(x.name || "—")}</p><p class="text-xs text-slate-500 truncate">${esc(x.cls || "")} • ${esc(x.email)}</p></div><span class="shrink-0 font-mono font-bold text-brand-800 bg-brand-50 rounded-lg px-3 py-1 select-all">${esc(x.code)}</span></div>
+      <p class="text-sm mt-2">📱 <a class="text-brand-700 underline" href="tel:${esc(x.phone)}">${esc(x.phone)}</a> <a class="text-emerald-700 underline ml-2" target="_blank" rel="noopener" href="https://wa.me/88${esc(x.phone)}">WhatsApp</a> <span class="text-xs text-slate-500 ml-1">${esc(x.at)}</span></p>
+      <div class="grid grid-cols-2 gap-2 mt-3"><button type="button" data-v="${i}" data-ok="1" class="${btnP}">✔ যাচাই করুন</button><button type="button" data-v="${i}" data-ok="0" class="px-4 py-2.5 rounded-xl border-2 border-red-300 text-red-700 font-semibold">✖ বাতিল</button></div>`)).join("") : card('<p class="text-sm text-slate-500">এখন কেউ অপেক্ষায় নেই।</p>'));
+  $("#view").onclick = async e => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    const x = d.list[+b.dataset.v], ok = b.dataset.ok === "1";
+    if (!confirm(ok ? `${x.name} (${x.phone}) — কোড ${x.code}\nWhatsApp-এ এই নম্বর থেকেই এই কোড এসেছে নিশ্চিত?` : `${x.name}-এর যাচাই বাতিল করবেন? সে নতুন কোড নিয়ে আবার পাঠাতে পারবে।`)) return;
+    const r = await api({ action: "a_verify_set", uid: x.uid, ok: ok ? "1" : "0" });
+    if (!r.ok) return toast(r.error || "হয়নি।", true);
+    toast(ok ? "যাচাই হয়েছে ✅" : "বাতিল হয়েছে"); const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; go("ver");
+  };
+}
+
+
+
+/* ===================== নোটিফিকেশন ===================== */
+const NTF_URLS = [["exams.html", "পরীক্ষা পাতা"], ["index.html#notices", "নোটিশ বোর্ড"], ["index.html", "হোম"], ["resources.html", "রিসোর্স"], ["routine.html", "রুটিন ও আমার পাতা"], ["honor.html", "সম্মাননা"], ["courses.html", "অনলাইন কোর্স"]];
+const NTF_CLS = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "NU"];
+async function vNtf() {
+  const d = await api({ action: "a_push_status" });
+  if (!d.ok) return failView(d);
+  const ready = d.sa && d.vapid;
+  const chip = (ok, t) => `<span class="inline-block text-xs rounded-full px-3 py-1 mr-1 mb-1 ${ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${ok ? "✅" : "⚠"} ${t}</span>`;
+  const by = d.byClass.map(x => `${x.cls ? esc(NTF_CLS[x.cls - 1]) : "শ্রেণি না-জানা"}: ${bn(x.n)}`).join(" • ");
+  const logHtml = d.log.length ? d.log.map(x => `<div class="py-2 border-b border-slate-100 last:border-0"><p class="font-medium text-sm">${esc(x.title)}</p><p class="text-xs text-slate-600">${esc(x.body)}</p><p class="text-xs text-slate-400 mt-0.5">${x.at ? new Date(x.at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""} • ${esc(x.cls)} • পাঠানো ${bn(x.sent)}${x.fail ? " • ব্যর্থ " + bn(x.fail) : ""}</p></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো বার্তা যায়নি।</p>';
+  $("#view").innerHTML = card(`${h3("📣 নোটিফিকেশন")}
+      <div>${chip(d.sa, "Firebase সার্ভিস অ্যাকাউন্ট")}${chip(d.vapid, "VAPID কী")}${chip(d.trigger, "স্বয়ংক্রিয় টাইমার")}</div>
+      ${ready && d.trigger ? "" : '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">সেটআপ বাকি আছে। নির্দেশিকা অনুযায়ী Apps Script-এ কী দুটি বসিয়ে <b>setupPush</b> একবার Run করুন।</p>'}
+      <p class="text-sm mt-3">📱 নোটিফিকেশন চালু আছে: <b>${bn(d.devices)}টি ডিভাইস</b></p>${by ? `<p class="text-xs text-slate-500 mt-1">${by}</p>` : ""}`)
+    + card(`${h3("হাতে বার্তা পাঠান")}
+      <form id="nfF" class="grid gap-3" novalidate>
+        ${fld("শিরোনাম", `<input id="nfT" class="${inp}" maxlength="60" placeholder="যেমন: নতুন আপডেট">`)}
+        ${fld("বার্তা", `<textarea id="nfB" rows="3" maxlength="180" class="${inp}" placeholder="ছোট করে লিখুন (১৮০ অক্ষরের মধ্যে)"></textarea>`, "কোনো শিক্ষার্থীর নাম, মোবাইল বা ফল লিখবেন না।")}
+        ${fld("কাদের কাছে যাবে", `<select id="nfTg" class="${inp}"><option value="all">সবাই</option>${NTF_CLS.map((c, i) => `<option value="${i + 1}">${esc(c)} শ্রেণি</option>`).join("")}<option value="9,10">নবম-দশম</option><option value="11,12">একাদশ-দ্বাদশ</option></select>`, "শ্রেণি না-জানানো ডিভাইসে সব বার্তাই যায়।")}
+        ${fld("চাপলে কোন পাতা খুলবে", `<select id="nfU" class="${inp}">${NTF_URLS.map(u => `<option value="${u[0]}">${u[1]}</option>`).join("")}</select>`)}
+        ${errBox()}
+        <button id="nfGo" type="submit" class="${btnP}" ${ready ? "" : "disabled"}>📣 পাঠান</button>
+      </form>`)
+    + card(`${h3("স্বয়ংক্রিয় বার্তা")}
+      <p class="text-sm text-slate-600">প্রশ্নসহ নতুন পরীক্ষা এবং নতুন নোটিশ যোগ করলে ১০ মিনিটের মধ্যে নিজে নিজে বার্তা যায়। শ্রেণি অনুযায়ী ভাগ হয়।</p>
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 mt-3"><input id="nfR" type="checkbox" class="w-5 h-5" ${d.reminder ? "checked" : ""}><span>পরীক্ষা শুরুর ৩০ মিনিটের মধ্যে মনে করিয়ে দিন</span></label>`)
+    + card(`${h3("সর্বশেষ বার্তা")}${logHtml}`);
+  $("#nfR").onchange = async e => { const r = await api({ action: "a_push_cfg", reminder: e.target.checked ? "1" : "0" }); toast(r.ok ? "সংরক্ষিত ✅" : (r.error || "হয়নি"), !r.ok); };
+  $("#nfF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#nfGo"); b.disabled = true;
+    if (!$("#nfT").value.trim()) { b.disabled = false; return showErr("শিরোনাম লিখুন।"); }
+    if (!confirm("বার্তাটি এখনই পাঠাবেন?")) { b.disabled = false; return; }
+    const r = await api({ action: "a_push_send", title: $("#nfT").value, body: $("#nfB").value, target: $("#nfTg").value, url: $("#nfU").value });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "পাঠানো যায়নি।");
+    toast("পাঠানো হয়েছে ✅ (" + bn(r.sent) + "টি ডিভাইসে)"); vNtf();
+  };
+}
+
+/* ===================== ফল বিশ্লেষণ ===================== */
+let ANA = { id: "", data: null, sort: "no" };
+async function vAna() {
+  const d = await api({ action: "a_exam_list" });
+  if (!d.ok) return failView(d);
+  const list = d.list.slice();
+  if (!ANA.id && list.length) ANA.id = list[0].id;
+  $("#view").innerHTML = card(`<label class="block text-sm font-medium mb-1">পরীক্ষা বাছুন</label><select id="anaEx" class="${inp}">${list.map(x => `<option value="${esc(x.id)}" ${x.id === ANA.id ? "selected" : ""}>${esc(x.title)}${x.archived ? " (আর্কাইভ)" : ""} — ${bn(x.attempts)} জন</option>`).join("")}</select>
+    <p class="text-xs text-slate-500 mt-2">শুধু আপনি এটি দেখতে পারেন। নতুন ব্যবস্থা চালুর আগের পরীক্ষায় শুধু মোট নম্বর থাকে, প্রশ্নভিত্তিক তথ্য থাকে না।</p>`) + '<div id="anaBody">' + loading() + "</div>";
+  $("#anaEx").onchange = e => { ANA.id = e.target.value; anaLoad(); };
+  if (ANA.id) anaLoad(); else $("#anaBody").innerHTML = card('<p class="text-center text-slate-500 py-6">কোনো পরীক্ষা নেই।</p>');
+}
+async function anaLoad() {
+  $("#anaBody").innerHTML = loading();
+  const r = await api({ action: "a_analysis", exam: ANA.id });
+  if (!r.ok) { $("#anaBody").innerHTML = card(`<p class="text-red-700">${esc(r.error || "লোড হয়নি।")}</p>`); return; }
+  ANA.data = r; anaRender();
+}
+const pcCol = p => p == null ? "bg-slate-300" : p >= 70 ? "bg-emerald-500" : p >= 40 ? "bg-amber-500" : "bg-red-500";
+function anaRender() {
+  const r = ANA.data, T = (r.total || 0);
+  if (!r.n) { $("#anaBody").innerHTML = card('<p class="text-center text-slate-500 py-8">এই পরীক্ষায় এখনো কেউ অংশ নেয়নি।</p>'); return; }
+  const mm = s => `${bn(Math.floor(s / 60))} মি ${bn(s % 60)} সে`;
+  const stat = (v, l) => `<div class="bg-white rounded-xl border border-slate-100 p-3 text-center"><p class="text-xl font-bold text-brand-800">${v}</p><p class="text-xs text-slate-500">${l}</p></div>`;
+  let h = `<div class="grid grid-cols-2 gap-3 mb-4">${stat(bn(r.n) + " জন", "অংশগ্রহণকারী")}${stat(bn(r.avg) + " / " + bn(T), "গড় নম্বর")}${stat(bn(r.max) + " / " + bn(r.min), "সর্বোচ্চ / সর্বনিম্ন")}${stat(mm(r.avgSecs), "গড় সময়")}</div>`;
+  if (r.withAns < r.n) h += `<p class="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2 mb-3">⚠ ${bn(r.n - r.withAns)} জনের প্রশ্নভিত্তিক উত্তর সংরক্ষিত নেই (আগের ভার্সনে জমা দেওয়া)। নিচের শতাংশ বাকি ${bn(r.withAns)} জনের ভিত্তিতে।</p>`;
+  if (r.topics.length) h += card(h3("📚 অধ্যায়ভিত্তিক দুর্বলতা (দুর্বল আগে)") + r.topics.map(t => `<div class="mb-2"><div class="flex justify-between text-sm"><span>${esc(t.topic)} <span class="text-xs text-slate-500">(${bn(t.q)}টি প্রশ্ন)</span></span><b>${bn(t.pc)}%</b></div><div class="h-2 rounded bg-slate-100"><div class="h-2 rounded ${pcCol(t.pc)}" style="width:${t.pc}%"></div></div></div>`).join(""));
+  const qs = r.questions.map((q, i) => ({ q, i }));
+  if (ANA.sort === "hard") qs.sort((a, b) => (a.q.pc == null ? 101 : a.q.pc) - (b.q.pc == null ? 101 : b.q.pc));
+  const L = ["ক", "খ", "গ", "ঘ"];
+  h += `<div class="flex items-center justify-between mb-2"><p class="font-semibold text-brand-800">❓ প্রশ্ন ধরে</p><div class="flex gap-1"><button type="button" data-sort="no" class="${btnS} ${ANA.sort === "no" ? "bg-brand-700 text-white border-brand-700" : ""}">ক্রমে</button><button type="button" data-sort="hard" class="${btnS} ${ANA.sort === "hard" ? "bg-brand-700 text-white border-brand-700" : ""}">কঠিন আগে</button></div></div>`;
+  h += qs.map(({ q, i }) => card(`<p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(q.q.slice(0, 120))}${q.q.length > 120 ? "…" : ""}${q.topic ? ` <span class="text-xs bg-brand-50 text-brand-800 rounded px-1.5 py-0.5">${esc(q.topic)}</span>` : ""}</p>
+    <p class="text-sm mt-1"><b class="${q.pc == null ? "" : q.pc >= 70 ? "text-emerald-700" : q.pc >= 40 ? "text-amber-700" : "text-red-700"}">${q.pc == null ? "—" : bn(q.pc) + "% সঠিক"}</b>${q.pb ? ` <span class="text-xs text-slate-500">• ফাঁকা ${bn(q.pb)}%</span>` : ""}</p>
+    <div class="mt-2 grid gap-1">${q.opts.map((o, k) => o ? `<div class="flex items-center gap-2 text-xs"><span class="w-5 shrink-0 font-bold ${k === q.correct ? "text-emerald-700" : k === q.topWrong ? "text-red-700" : ""}">${L[k]}</span><div class="flex-1 h-4 rounded bg-slate-100 overflow-hidden"><div class="h-4 ${k === q.correct ? "bg-emerald-500" : k === q.topWrong ? "bg-red-400" : "bg-slate-400"}" style="width:${q.n ? Math.round(q.cnt[k] * 100 / q.n) : 0}%"></div></div><span class="w-14 text-right">${bn(q.cnt[k])} জন</span></div><p class="text-[11px] text-slate-500 -mt-0.5 ml-7 truncate">${esc(o)}</p>` : "").join("")}</div>
+    ${q.topWrong >= 0 && q.topWrongPct >= 15 ? `<p class="text-xs text-red-700 mt-2">⚠ সবচেয়ে বেশি ভুল উত্তর: ${L[q.topWrong]} (${bn(q.topWrongPct)}%) — এই ভুল ধারণা নিয়ে ক্লাসে আলোচনা করতে পারেন।</p>` : ""}`)).join("");
+  h += `<p class="font-semibold text-brand-800 mb-2 mt-4">👥 শিক্ষার্থী ধরে (নামে চাপুন)</p>` + r.students.map((s, i) => `<button type="button" data-st="${i}" class="w-full text-left bg-white rounded-xl border border-slate-200 p-3 mb-2 flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${bn(i + 1)}. ${esc(s.name)}</b><span class="text-xs text-slate-500">${esc(s.cls)} • ${esc(s.phone)}${s.has ? "" : " • বিস্তারিত নেই"}</span></span><span class="shrink-0 text-right"><b class="text-brand-800">${bn(s.score)}/${bn(s.total)}</b><span class="block text-xs text-slate-500">${mm(s.secs)}</span></span></button>`).join("");
+  $("#anaBody").innerHTML = h;
+  $("#anaBody").onclick = async e => {
+    const so = e.target.closest("[data-sort]"), st = e.target.closest("[data-st]");
+    if (so) { ANA.sort = so.dataset.sort; anaRender(); }
+    else if (st) anaStudent(r.students[+st.dataset.st]);
+  };
+}
+async function anaStudent(s) {
+  sheet(loading());
+  const r = await api({ action: "a_attempt", exam: ANA.id, token: s.tok });
+  if (!r.ok) { sheet(`<p class="text-red-700">${esc(r.error || "লোড হয়নি।")}</p>`); return; }
+  const L = ["ক", "খ", "গ", "ঘ"];
+  const wrong = [], blank = [];
+  r.items.forEach((it, i) => { if (it.yours == null) return; if (it.yours < 0) blank.push(i + 1); else if (it.yours !== it.correct) wrong.push(i + 1); });
+  const list = a => a.length ? a.map(bn).join(", ") : "নেই";
+  const msg = `${r.name}-এর "${r.exam}" পরীক্ষার ফল:\nনম্বর ${bn(r.score)}/${bn(r.total)} (সঠিক ${bn(r.correct)}টি)\n` + (r.has ? `ভুল প্রশ্ন: ${list(wrong)}\nউত্তর দেওয়া হয়নি: ${list(blank)}\n` : "") + "— সময় সোপান";
+  sheet(`<p class="font-bold text-lg text-brand-800">${esc(r.name)}</p><p class="text-sm text-slate-600 mb-3">${esc(r.cls)} • ${esc(r.phone)} • ${bn(r.score)}/${bn(r.total)}</p>
+    ${r.has ? `<div class="flex flex-wrap gap-2 mb-3 text-sm"><span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800">✔ সঠিক ${bn(r.correct)}</span><span class="px-2 py-1 rounded-lg bg-red-50 text-red-800">✘ ভুল ${bn(wrong.length)}</span><span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700">○ ফাঁকা ${bn(blank.length)}</span></div>
+    <a href="${waLink(r.phone, msg)}" target="_blank" rel="noopener" class="${btnS} inline-block mb-3">📲 WhatsApp-এ ফল পাঠান</a>
+    ${r.items.map((it, i) => { const okk = it.yours === it.correct, bl = it.yours < 0; return `<div class="rounded-xl border p-3 mb-2 ${okk ? "border-emerald-200 bg-emerald-50" : bl ? "border-slate-200 bg-slate-50" : "border-red-200 bg-red-50"}"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(it.q.slice(0, 160))}</p><p class="text-xs mt-1">${bl ? "○ উত্তর দেয়নি" : `তার উত্তর: <b>${L[it.yours]}</b> ${esc(it.opts[it.yours])}`}</p>${okk ? "" : `<p class="text-xs text-emerald-800">সঠিক: <b>${L[it.correct]}</b> ${esc(it.opts[it.correct])}</p>`}${it.topic ? `<p class="text-[11px] text-slate-500 mt-1">📚 ${esc(it.topic)}</p>` : ""}</div>`; }).join("")}`
+    : '<p class="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">এই জমাটি আগের ভার্সনের, তাই প্রশ্নভিত্তিক উত্তর সংরক্ষিত নেই।</p>'}
+    <button type="button" class="${btnS} w-full mt-3" onclick="sheetClose()">বন্ধ করুন</button>`);
+}
+
+/* ===================== আরও (মেনু) ===================== */
+const SUBTABS = ["mark", "ana", "ntf", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+function vMore() {
+  const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
+  const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
+  $("#view").innerHTML = item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
+    + item("res", "📚", "রিসোর্স (PDF)", "PDF আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
+    + item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
+    + item("step", "🪜", "সোপান ধাপ", "শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে")
+    + item("cr", "🎥", "অনলাইন কোর্স", "সাইটের অনলাইন কোর্সের তালিকা — যোগ, বদল, লুকান")
+    + item("not", "📢", "নোটিশ", "সাইটের নোটিশ বোর্ডে লিখুন, বদলান বা লুকান")
+    + item("tok", "🪙", "টোকেন", "ব্যালান্স দেখুন, হাতে যোগ/কর্তন করুন, দাম ও উপহার ঠিক করুন")
+    + item("mark", "🧾", "অফলাইন পরীক্ষার নম্বর", "নম্বর তুলুন ও প্রকাশ করুন")
+    + item("ntf", "📣", "নোটিফিকেশন", "ফোনে খবর পাঠান — নতুন পরীক্ষা/নোটিশে নিজে নিজেও যায়")
+    + item("ana", "📊", "ফল বিশ্লেষণ", "কোন প্রশ্নে কে সঠিক/ভুল, কোন অধ্যায়ে দুর্বল — পরীক্ষা ধরে ধরে")
+    + item("ver", "📱", "মোবাইল যাচাই" + (S.ov && S.ov.verPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.verPending)}</b>` : ""), "WhatsApp-এ আসা কোড মিলিয়ে নম্বর যাচাই করুন")
+    + item("pay", "💳", "পেমেন্ট অনুমোদন" + pend, "বিকাশ/নগদের আবেদন মিলিয়ে অনুমোদন দিন");
+}
+
+/* ===================== POST (বড় অনুরোধ) ===================== */
+async function apiPost(params) {
+  if (user) { try { params.idt = await user.getIdToken(); } catch (e) {} }
+  if (S2) params.s2 = S2;
+  let d;
+  try {
+    const r = await fetch(CONFIG.examApi, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(params) });
+    d = await r.json();
+  } catch (e) { return { ok: false, error: "ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।", code: "net" }; }
+  if (d && d.code === "auth" && fb) fb.signOut().catch(() => {});
+  if (d && d.code === "forbidden") gate("denied");
+  if (d && d.code === "need2fa") { s2Set(""); gate("code"); }
+  return d;
+}
+const fld = (label, inner, hint) => `<div><label class="block text-sm font-medium mb-1">${label}</label>${inner}${hint ? `<p class="text-xs text-slate-500 mt-1">${hint}</p>` : ""}</div>`;
+const sel = (id, opts, cur) => `<select id="${id}" class="${inp}">${opts.map(o => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+const errBox = () => `<p id="fErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>`;
+const showErr = m => { const e = document.querySelector("#sheet:not(.hidden) #fErr") || $("#fErr"); if (e) { e.textContent = m; e.classList.remove("hidden"); } else toast(m, true); };
+const v$ = id => ($("#" + id).value || "").trim();
+const localDT = ms => { const d = new Date(ms + 6 * 3600e3); return d.toISOString().slice(0, 16); };
+const CLS_HINT = ["সকল শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি"];
+const clsList = `<datalist id="clsl">${CLS_HINT.map(c => `<option value="${esc(c)}">`).join("")}</datalist>`;
+
+/* ===================== পরীক্ষা ===================== */
+let EX = [], EXQ = "";
+const EXOPEN = {};
+const MN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+const exMonth = x => String(x.start || "").slice(0, 7);
+const monthLabel = ym => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? MN[+ym.slice(5) - 1] + " " + bn(ym.slice(0, 4)) : "তারিখ নেই";
+const exMs = t => new Date(t + "+06:00").getTime();
+function exCard(x, i, now) {
+  const s = exMs(x.start), e = exMs(x.end);
+  const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
+  return `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2">
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
+    <p class="text-xs text-slate-500 mt-1">প্রশ্ন <b>${bn(x.qcount)}</b> • অংশগ্রহণ <b>${bn(x.attempts)}</b></p>
+    <div class="grid grid-cols-3 gap-2 mt-2"><button type="button" data-q="${i}" class="${btnP} !py-2 !px-2 text-sm">প্রশ্ন</button><button type="button" data-e="${i}" class="${btnS}">✏ সম্পাদনা</button>${x.archived ? `<button type="button" data-ar="${i}" class="${btnS} !border-emerald-300 !text-emerald-800">↩ ফেরান</button>` : `<button type="button" data-ar="${i}" class="${btnS}">🗄 আর্কাইভ</button>`}</div></div>`;
+}
+// শ্রেণি → মাস অনুযায়ী ভাঁজকরা তালিকা
+function exGroups(list, tag, now, searching) {
+  const byC = {};
+  list.forEach(({ x, i }) => { const c = x.cls || "শ্রেণি নেই", m = exMonth(x); ((byC[c] = byC[c] || {})[m] = byC[c][m] || []).push({ x, i }); });
+  const latest = o => Math.max.apply(null, Object.values(o).flat().map(z => exMs(z.x.start) || 0));
+  const classes = Object.keys(byC).sort((a, b) => latest(byC[b]) - latest(byC[a]));
+  const live = arr => arr.some(z => !z.x.archived && z.x.show && exMs(z.x.end) >= now);
+  let first = true;
+  return classes.map(c => {
+    const months = Object.keys(byC[c]).sort().reverse(), all = months.flatMap(m => byC[c][m]), kc = tag + "|" + c;
+    const openC = searching || (kc in EXOPEN ? EXOPEN[kc] : (live(all) || (first && tag === "a")));
+    first = false;
+    return `<details data-k="${esc(kc)}" class="mb-3 rounded-2xl border border-slate-200 bg-slate-50/60" ${openC ? "open" : ""}><summary class="cursor-pointer select-none px-4 py-3 font-bold text-brand-800 flex items-center justify-between gap-2"><span>🎓 ${esc(c)}</span><span class="text-xs font-medium text-slate-500">${bn(all.length)}টি</span></summary><div class="px-3 pb-2">`
+      + months.map((m, mi) => {
+        const km = kc + "|" + m, arr = byC[c][m].sort((a, b) => (exMs(b.x.start) || 0) - (exMs(a.x.start) || 0));
+        const openM = searching || (km in EXOPEN ? EXOPEN[km] : (live(arr) || (mi === 0 && openC && !live(all))));
+        return `<details data-k="${esc(km)}" class="mb-2" ${openM ? "open" : ""}><summary class="cursor-pointer select-none py-2 px-1 text-sm font-semibold text-slate-700 flex items-center justify-between"><span>📅 ${esc(monthLabel(m))}</span><span class="text-xs font-medium text-slate-500">${bn(arr.length)}টি</span></summary><div>${arr.map(z => exCard(z.x, z.i, now)).join("")}</div></details>`;
+      }).join("") + `</div></details>`;
+  }).join("");
+}
+function exRender() {
+  const q = EXQ.trim().toLowerCase(), now = Date.now();
+  const match = x => !q || [x.title, x.cls, x.id, monthLabel(exMonth(x)), exMonth(x)].some(t => String(t || "").toLowerCase().includes(q));
+  const items = EX.map((x, i) => ({ x, i })).filter(z => match(z.x));
+  const act = items.filter(z => !z.x.archived), arc = items.filter(z => z.x.archived);
+  const totalArc = EX.filter(x => x.archived).length;
+  $("#exCount").textContent = q ? `${bn(items.length)}টি পাওয়া গেছে` : `${bn(EX.length - totalArc)}টি চালু • ${bn(totalArc)}টি আর্কাইভে`;
+  let h = act.length ? exGroups(act, "a", now, !!q) : card(`<p class="text-center text-slate-500 py-6">${q ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো পরীক্ষা নেই।"}</p>`);
+  if (totalArc) h += `<details data-k="arcAll" class="mt-4 rounded-2xl border border-dashed border-slate-300" ${q && arc.length || EXOPEN.arcAll ? "open" : ""}><summary class="cursor-pointer select-none px-4 py-3 font-bold text-slate-600">🗄 আর্কাইভ (${bn(totalArc)})</summary><div class="px-3 pb-3">${arc.length ? exGroups(arc, "r", now, !!q) : '<p class="text-sm text-slate-500 px-1 pb-2">কিছু পাওয়া যায়নি।</p>'}</div></details>`;
+  $("#exList").innerHTML = h;
+}
+async function vExams() {
+  const d = await api({ action: "a_exam_list" });
+  if (!d.ok) return failView(d);
+  EX = d.list;
+  $("#view").innerHTML = `<button id="exNew" type="button" class="${btnP} w-full mb-3">➕ নতুন পরীক্ষা</button>
+    <div class="relative mb-1"><input id="exSearch" type="search" class="${inp} pr-10" placeholder="🔎 পরীক্ষা খুঁজুন (নাম, শ্রেণি, মাস)" value="${esc(EXQ)}" aria-label="পরীক্ষা খুঁজুন"></div>
+    <p id="exCount" class="text-xs text-slate-500 mb-3 px-1"></p><div id="exList"></div>`;
+  exRender();
+  $("#exNew").onclick = () => exForm(null);
+  $("#exSearch").oninput = e => { EXQ = e.target.value; exRender(); };
+  $("#exList").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.k; if (k) EXOPEN[k] = e.target.open; }, true);
+  $("#view").onclick = async e => {
+    const q = e.target.closest("[data-q]"), ed = e.target.closest("[data-e]"), ar = e.target.closest("[data-ar]");
+    if (q) go("qs", EX[+q.dataset.q]); else if (ed) exForm(EX[+ed.dataset.e]);
+    else if (ar) {
+      const x = EX[+ar.dataset.ar], to = !x.archived;
+      if (to && !confirm(`"${x.title}" আর্কাইভে সরাবেন?\nসাইট থেকে সরে যাবে; প্রশ্ন ও ফলাফল অক্ষত থাকবে। যেকোনো সময় ফিরিয়ে আনা যাবে।`)) return;
+      ar.disabled = true;
+      const r = await apiPost({ action: "a_exam_archive", id: x.id, archive: to ? "1" : "0" });
+      if (!r.ok) { ar.disabled = false; return toast(r.error || "হয়নি।", true); }
+      x.archived = to; toast(to ? "আর্কাইভে গেছে 🗄" : "ফিরে এসেছে ↩ (লুকানো অবস্থায়, চাইলে 'সাইটে দেখান' চালু করুন)"); exRender();
+    }
+  };
+}
+function exForm(x) {
+  const n = !x, t = Date.now();
+  x = x || { id: "", title: "", cls: "সকল শ্রেণি", start: localDT(t), end: localDT(t + 7 * 86400e3), dur: 20, shuffle: "সব", ans: "সময়সীমা শেষে", show: true, info: "", paid: false, fee: "" };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন পরীক্ষা" : "পরীক্ষা সম্পাদনা"}</p>${clsList}
+    <form id="exF" class="grid gap-3" novalidate>
+      ${fld("পরীক্ষার নাম", `<input id="xT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত মডেল টেস্ট ১">`)}
+      ${fld("কোন শ্রেণির জন্য", `<input id="xC" list="clsl" class="${inp}" maxlength="80" value="${esc(x.cls)}">`, "তালিকা থেকে বাছুন বা লিখুন। 'সকল শ্রেণি' দিলে সবাই দেখবে।")}
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${fld("শুরু", `<input id="xS" type="datetime-local" class="${inp}" value="${esc(x.start)}">`)}${fld("শেষ", `<input id="xE" type="datetime-local" class="${inp}" value="${esc(x.end)}">`)}</div>
+      ${fld("পরীক্ষার সময় (মিনিট)", `<input id="xD" type="number" inputmode="numeric" min="1" max="600" class="${inp}" value="${esc(x.dur)}">`)}
+      <div class="grid grid-cols-2 gap-3">${fld("এলোমেলো", sel("xH", ["সব", "শুধু প্রশ্ন", "না"], x.shuffle), "")}${fld("উত্তর কখন দেখাবে", sel("xA", ["সময়সীমা শেষে", "জমার পরপরই"], x.ans))}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("ফ্রি / পেইড", sel("xP", ["ফ্রি", "পেইড"], x.paid ? "পেইড" : "ফ্রি"))}${fld("ফি (টোকেন)", `<input id="xF" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`)}</div>
+      ${fld("নির্দেশনা (ঐচ্ছিক)", `<textarea id="xI" rows="3" maxlength="400" class="${inp}">${esc(x.info)}</textarea>`)}
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="xW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান <span class="text-xs text-slate-500">(বন্ধ করলে লুকানো থাকবে)</span></span></label>
+      ${errBox()}
+      <button id="xGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
+      ${n ? "" : `<button id="xDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 পরীক্ষাটি মুছুন</button>`}
+    </form>`);
+  $("#exF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#xGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
+    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: v$("xC"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
+    b.disabled = false; b.textContent = "সংরক্ষণ করুন";
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    const ttl = v$("xT");
+    toast("সংরক্ষিত ✅"); sheetClose(); if (n) go("qs", { id: r.id, title: ttl }); else vExams();
+  };
+  if (!n) $("#xDel").onclick = async () => {
+    if (!confirm(`"${x.title}" এবং এর সব প্রশ্ন মুছে যাবে। নিশ্চিত?`)) return;
+    const r = await apiPost({ action: "a_exam_del", id: x.id });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vExams();
+  };
+}
+
+/* ===================== প্রশ্ন ===================== */
+let QX = null, QL = [], QQ = "";
+async function vQs(ex) {
+  if (ex && (!QX || ex.id !== QX.id)) QQ = "";
+  QX = ex || QX;
+  const d = await api({ action: "a_q_list", exam: QX.id });
+  if (!d.ok) return failView(d);
+  QL = d.list; qsRender(true);
+}
+async function qMove(i, to) {
+  const r = await apiPost({ action: "a_q_move", exam: QX.id, row: QL[i].row, to });
+  if (!r.ok) { toast(r.error || "সরানো যায়নি।", true); if (r.code === "stale") vQs(); return; }
+  QL = r.list; qsListRender();
+}
+const topicOpts = () => [...new Set((QL || []).map(x => x.topic).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join("");
+function qsListRender() {
+  const q = QQ.trim().toLowerCase(), n = QL.length;
+  const rows = QL.map((x, i) => ({ x, i })).filter(z => !q || [z.x.q, z.x.a, z.x.b, z.x.c, z.x.d, z.x.exp, String(z.i + 1), bn(z.i + 1)].some(t => String(t || "").toLowerCase().includes(q)));
+  $("#qCount").textContent = q ? `${bn(rows.length)}টি পাওয়া গেছে (মোট ${bn(n)})` : `${bn(n)}টি প্রশ্ন`;
+  $("#qList").innerHTML = rows.length ? rows.map(({ x, i }) => `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2 flex items-stretch gap-2">
+      <button type="button" data-qi="${i}" class="flex-1 min-w-0 text-left"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(x.q.slice(0, 140))}${x.q.length > 140 ? "…" : ""}</p><p class="text-xs text-emerald-700 mt-1">✔ উত্তর: ${esc(x.ans || "?")}${x.img ? " • 🖼 ছবি আছে" : ""}${x.topic ? " • 📚 " + esc(x.topic) : ""}</p></button>
+      <div class="shrink-0 grid grid-cols-3 gap-1 content-center"><button type="button" data-up="${i}" aria-label="ওপরে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white disabled:opacity-30" ${i === 0 ? "disabled" : ""}>▲</button><button type="button" data-dn="${i}" aria-label="নিচে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white disabled:opacity-30" ${i === n - 1 ? "disabled" : ""}>▼</button><button type="button" data-to="${i}" aria-label="নম্বরে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white text-xs font-bold">#</button></div></div>`).join("")
+    : card(`<p class="text-center text-slate-500 py-6">${q ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো প্রশ্ন নেই। ওপরের বোতামে চাপুন।"}</p>`);
+}
+function qsRender(fresh) {
+  $("#view").innerHTML = `<div class="flex items-center justify-between gap-2 mb-3"><div class="min-w-0"><p class="font-bold text-brand-800 truncate">${esc(QX.title)}</p><p id="qCount" class="text-xs text-slate-500"></p></div><button type="button" id="qBack" class="${btnS} shrink-0">← পরীক্ষা</button></div>
+    <div class="grid grid-cols-2 gap-2 mb-3"><button id="qNew" type="button" class="${btnP}">➕ নতুন প্রশ্ন</button><button id="qBulk" type="button" class="${btnS} py-2.5">📥 একসাথে অনেক</button></div>
+    <input id="qSearch" type="search" class="${inp} mb-3" placeholder="🔎 প্রশ্ন খুঁজুন (লেখা বা নম্বর)" value="${esc(QQ)}" aria-label="প্রশ্ন খুঁজুন"><div id="qList"></div>`;
+  qsListRender();
+  $("#qBack").onclick = () => go("exm");
+  $("#qNew").onclick = () => qForm(null);
+  $("#qBulk").onclick = qBulk;
+  $("#qSearch").oninput = e => { QQ = e.target.value; qsListRender(); };
+  $("#view").onclick = e => {
+    const b = e.target.closest("[data-qi]"), up = e.target.closest("[data-up]"), dn = e.target.closest("[data-dn]"), to = e.target.closest("[data-to]");
+    if (b) qForm(QL[+b.dataset.qi]);
+    else if (up) qMove(+up.dataset.up, +up.dataset.up);
+    else if (dn) qMove(+dn.dataset.dn, +dn.dataset.dn + 2);
+    else if (to) {
+      const i = +to.dataset.to, v = prompt(`প্রশ্ন ${bn(i + 1)} কত নম্বরে নেবেন? (১ থেকে ${bn(QL.length)})`, String(i + 1));
+      if (v === null) return;
+      const k = parseInt(String(v).replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)), 10);
+      if (!(k >= 1)) return toast("সঠিক নম্বর দিন।", true);
+      if (k !== i + 1) qMove(i, k);
+    }
+  };
+}
+function qForm(q) {
+  const n = !q; q = q || { q: "", img: "", a: "", b: "", c: "", d: "", ans: "", exp: "", marks: "", topic: "" };
+  const L = ["ক", "খ", "গ", "ঘ"], K = ["a", "b", "c", "d"];
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন প্রশ্ন" : "প্রশ্ন সম্পাদনা"}</p>
+    <form id="qF" class="grid gap-3" novalidate>
+      ${fld("প্রশ্ন", `<textarea id="qQ" rows="3" class="${inp}">${esc(q.q)}</textarea>`)}
+      ${K.map((k, i) => `<div class="flex items-center gap-2"><label class="flex items-center gap-2 shrink-0 w-14"><input type="radio" name="qA" value="${L[i]}" class="w-5 h-5" ${q.ans === L[i] ? "checked" : ""}><b>${L[i]}</b></label><input id="q_${k}" class="${inp}" value="${esc(q[k])}" placeholder="${L[i]} অপশন"></div>`).join("")}
+      <p class="text-xs text-slate-500 -mt-1">সঠিক উত্তরের পাশের গোল ঘরে চাপ দিন।</p>
+      ${fld("ব্যাখ্যা (ঐচ্ছিক)", `<textarea id="qE" rows="2" class="${inp}">${esc(q.exp)}</textarea>`)}
+      ${fld("অধ্যায়/বিষয় (ঐচ্ছিক)", `<input id="qT" class="${inp}" list="topicList" maxlength="60" value="${esc(q.topic || "")}" placeholder="যেমন: বীজগণিত">`, "লিখে রাখলে ফল বিশ্লেষণে বোঝা যায় কোন অধ্যায়ে শিক্ষার্থীরা দুর্বল।")}<datalist id="topicList">${topicOpts()}</datalist>
+      <div class="grid grid-cols-2 gap-3">${fld("নম্বর (ফাঁকা = ১)", `<input id="qM" type="number" inputmode="decimal" min="0" step="any" class="${inp}" value="${esc(q.marks)}">`)}${fld("ছবির লিংক (ঐচ্ছিক)", `<input id="qI" class="${inp}" value="${esc(q.img)}" placeholder="https://…">`)}</div>
+      ${errBox()}
+      <button id="qGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
+      ${n ? "" : `<button id="qDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 প্রশ্নটি মুছুন</button>`}
+    </form>`);
+  $("#qF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#qGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
+    const ans = (document.querySelector("input[name=qA]:checked") || {}).value || "";
+    const r = await apiPost({ action: "a_q_save", exam: QX.id, row: q.row || 0, q: v$("qQ"), a: v$("q_a"), b: v$("q_b"), c: v$("q_c"), d: v$("q_d"), ans, exp: v$("qE"), marks: v$("qM"), img: v$("qI"), topic: v$("qT") });
+    b.disabled = false; b.textContent = "সংরক্ষণ করুন";
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("সংরক্ষিত ✅"); QL = r.list; sheetClose(); qsRender();
+  };
+  if (!n) $("#qDel").onclick = async () => {
+    if (!confirm("প্রশ্নটি মুছবেন?")) return;
+    const r = await apiPost({ action: "a_q_del", exam: QX.id, row: q.row });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); QL = r.list; sheetClose(); qsRender();
+  };
+}
+// পেস্ট করা লেখা থেকে প্রশ্ন বানায়। প্রশ্নগুলোর মাঝে ফাঁকা লাইন থাকতে হবে।
+function parseQs(text) {
+  const blocks = text.replace(/\r/g, "").split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean), out = [];
+  const OPT = /^\s*([কখগঘabcdABCD])\s*[\)\.\:।]\s*(.*)$/, ANS = /^\s*(?:সঠিক\s*উত্তর|উত্তর|ans(?:wer)?)\s*[:：\-–]\s*(.+)$/i, EXP = /^\s*(?:ব্যাখ্যা|exp(?:lanation)?)\s*[:：\-–]\s*(.*)$/i;
+  const map = { a: "ক", b: "খ", c: "গ", d: "ঘ" };
+  blocks.forEach(b => {
+    const o = { q: [], opts: { ক: "", খ: "", গ: "", ঘ: "" }, ans: "", exp: "" }; let cur = "q", last = "";
+    b.split("\n").forEach(line => {
+      let m;
+      if ((m = line.match(ANS))) { const k = m[1].trim().charAt(0).toLowerCase(); o.ans = map[k] || k; cur = "done"; }
+      else if ((m = line.match(EXP))) { o.exp = m[1].trim(); cur = "exp"; }
+      else if (cur !== "exp" && (m = line.match(OPT))) { last = map[m[1].toLowerCase()] || m[1]; o.opts[last] = m[2].trim(); cur = "opt"; }
+      else if (cur === "q") o.q.push(line.trim());
+      else if (cur === "opt" && last) o.opts[last] += " " + line.trim();
+      else if (cur === "exp") o.exp += " " + line.trim();
+    });
+    out.push([o.q.join(" ").replace(/^\s*[\d০-৯]+\s*[\.\)।]\s*/, ""), o.opts.ক, o.opts.খ, o.opts.গ, o.opts.ঘ, o.ans, o.exp.trim()]);
+  });
+  return out;
+}
+// ---- ফাইল (CSV / Excel) থেকে সারি পড়া ----
+function parseCsv(t) {
+  t = t.replace(/^﻿/, "");
+  const first = t.split("\n")[0] || "", d = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? "\t" : ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ";" : ",");
+  const out = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cur); out.push(row); row = []; cur = ""; }
+    else cur += c;
+  }
+  if (cur !== "" || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("Excel পড়ার টুল লোড হয়নি (ইন্টারনেট দেখুন)। বিকল্প: ফাইলটি CSV করে দিন।")); document.head.appendChild(s); });
+}
+async function fileRows(f) {
+  if (f.size > 3e6) throw new Error("ফাইল বেশি বড় (৩ MB-এর কম হতে হবে)।");
+  if (/\.xlsx?$/i.test(f.name)) {
+    await loadSheetJS();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+  }
+  return parseCsv(new TextDecoder("utf-8").decode(await f.arrayBuffer()));
+}
+function rowsToText(rows) {
+  const clean = v => String(v == null ? "" : v).replace(/\s*[\r\n]+\s*/g, " ").trim(), L = ["ক", "খ", "গ", "ঘ"];
+  rows = rows.map(r => r.map(clean)).filter(r => r.some(Boolean));
+  if (rows.length && /^(প্রশ্ন|question|q\.?|no\.?)$/i.test(rows[0][0])) rows.shift();
+  return rows.slice(0, 300).filter(r => r[0]).map(r => {
+    let a = (r[5] || "").trim(); const k = a.replace(/[১-৪]/g, c => "০১২৩৪".indexOf(c));
+    if (/^[1-4]$/.test(k)) a = L[+k - 1];
+    return [r[0].replace(/^[\d০-৯]+\s*[\.\)।]\s*/, ""), "ক) " + (r[1] || ""), "খ) " + (r[2] || ""), "গ) " + (r[3] || ""), "ঘ) " + (r[4] || ""), "উত্তর: " + a, r[6] ? "ব্যাখ্যা: " + r[6] : ""].filter(Boolean).join("\n");
+  }).join("\n\n");
+}
+function qBulk() {
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-1">একসাথে অনেক প্রশ্ন</p>
+    <p class="text-xs text-slate-600 mb-3">নিচের মতো করে লিখুন বা পেস্ট করুন। <b>দুই প্রশ্নের মাঝে একটি ফাঁকা লাইন</b> দিন।</p>
+    <pre class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 mb-3 whitespace-pre-wrap">১. বাংলাদেশের রাজধানী কোনটি?
+ক) ঢাকা
+খ) খুলনা
+গ) রাজশাহী
+ঘ) সিলেট
+উত্তর: ক
+ব্যাখ্যা: ঢাকা রাজধানী।</pre>
+    <div class="rounded-xl border border-dashed border-brand-300 bg-brand-50/50 p-3 mb-3">
+      <p class="text-sm font-semibold text-brand-800 mb-1">📄 Excel বা CSV ফাইল থেকে</p>
+      <p class="text-xs text-slate-600 mb-2">কলামের ক্রম: <b>প্রশ্ন, ক, খ, গ, ঘ, সঠিক উত্তর, ব্যাখ্যা</b> (প্রথম সারি শিরোনাম হলে বাদ যাবে)। ফাইল বাছলে নিচের ঘরে সাজিয়ে দেখাবে — দেখে নিয়ে "যোগ করুন" চাপুন। একবারে সর্বোচ্চ ৩০০টি।</p>
+      <input id="bF" type="file" accept=".csv,.txt,.xlsx,.xls" class="block w-full text-sm mb-2">
+      <button id="bSample" type="button" class="${btnS}">⬇ নমুনা CSV নামান</button>
+    </div>
+    <div class="mb-2">${fld("এই সব প্রশ্নের অধ্যায়/বিষয় (ঐচ্ছিক)", `<input id="bTopic" class="${inp}" list="topicList" placeholder="যেমন: বীজগণিত">`)}</div><datalist id="topicList">${topicOpts()}</datalist>
+    <textarea id="bT" rows="10" class="${inp}" placeholder="এখানে পেস্ট করুন…"></textarea>
+    <p id="bInfo" class="text-sm text-slate-600 mt-2"></p>${errBox()}
+    <button id="bGo" type="button" class="${btnP} w-full mt-3">যোগ করুন</button>`);
+  $("#bSample").onclick = () => {
+    const csv = "\ufeffপ্রশ্ন,ক,খ,গ,ঘ,সঠিক উত্তর,ব্যাখ্যা\n\"বাংলাদেশের রাজধানী কোনটি?\",ঢাকা,খুলনা,রাজশাহী,সিলেট,ক,ঢাকা রাজধানী।\n\"৩ + ৫ = কত?\",৭,৮,৯,১০,খ,\n";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "questions-sample.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $("#bF").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const rows = await fileRows(f), txt = rowsToText(rows);
+      if (!txt) return showErr("ফাইলে কোনো প্রশ্ন পাওয়া যায়নি। কলামের ক্রম মিলিয়ে দেখুন।");
+      $("#bT").value = txt; $("#bT").oninput(); $("#fErr") && $("#fErr").classList.add("hidden");
+    } catch (e) { showErr(e && e.message || "ফাইল পড়া যায়নি।"); }
+  };
+  $("#bT").oninput = () => { const n = parseQs($("#bT").value).filter(r => r[0]).length; $("#bInfo").textContent = n ? `${bn(n)}টি প্রশ্ন পাওয়া গেছে।` : ""; };
+  $("#bGo").onclick = async () => {
+    const rows = parseQs($("#bT").value).filter(r => r[0]);
+    if (!rows.length) return showErr("কোনো প্রশ্ন পাওয়া যায়নি। ফরম্যাট মিলিয়ে দেখুন।");
+    const b = $("#bGo"); b.disabled = true; b.textContent = "যোগ হচ্ছে…";
+    const r = await apiPost({ action: "a_q_import", exam: QX.id, rows: JSON.stringify(rows.map(r => { const t = r.slice(0, 7); while (t.length < 7) t.push(""); t.push(v$("bTopic")); return t; })) });
+    b.disabled = false; b.textContent = "যোগ করুন";
+    if (!r.ok) return showErr((r.error || "হয়নি।") + " — কিছুই যোগ হয়নি, ঠিক করে আবার চাপুন।");
+    toast(`${bn(r.added)}টি প্রশ্ন যোগ হয়েছে ✅`); QL = r.list; sheetClose(); qsRender();
+  };
+}
+
+/* ===================== রিসোর্স ===================== */
+let RS = [];
+async function vRes() {
+  const d = await api({ action: "a_res_list" });
+  if (!d.ok) return failView(d);
+  RS = d.list;
+  const mc = m => m === "পেইড" ? "bg-amber-100 text-amber-800" : m === "ভর্তিকৃত" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800";
+  $("#view").innerHTML = `<button id="rNew" type="button" class="${btnP} w-full mb-4">➕ নতুন রিসোর্স</button>` + (RS.length ? RS.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.title)}</p><p class="text-xs text-slate-500">${esc(x.cls)} • ${esc(x.subject || "—")} • ${esc(x.type)}</p></div><span class="shrink-0 text-xs px-2 py-1 rounded-full ${mc(x.mode)}">${esc(x.mode)}${x.mode === "পেইড" ? " " + money(x.fee) : ""}</span></div>
+    <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
+    <button type="button" data-r="${i}" class="${btnS} mt-3">✏ সম্পাদনা</button>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো রিসোর্স নেই।</p>'));
+  $("#rNew").onclick = () => resForm(null);
+  $("#view").onclick = e => { const b = e.target.closest("[data-r]"); if (b) resForm(RS[+b.dataset.r]); };
+}
+function resForm(x) {
+  const n = !x; x = x || { id: "", title: "", cls: "সকল শ্রেণি", subject: "", type: "নোট", date: todayISO(), link: "", mode: "সাইন ইন", fee: "", show: true, desc: "" };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন রিসোর্স" : "রিসোর্স সম্পাদনা"}</p>${clsList}<datalist id="tpl">${["নোট", "প্রশ্নব্যাংক", "সাজেশন", "শিট", "সমাধান"].map(o => `<option value="${o}">`).join("")}</datalist>
+    <form id="rF" class="grid gap-3" novalidate>
+      ${fld("নাম", `<input id="rT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত অধ্যায় ১ নোট">`)}
+      <div class="grid grid-cols-2 gap-3">${fld("শ্রেণি", `<input id="rC" list="clsl" class="${inp}" value="${esc(x.cls)}">`)}${fld("বিষয়", `<input id="rS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="rY" list="tpl" class="${inp}" maxlength="40" value="${esc(x.type)}">`)}${fld("তারিখ", `<input id="rD" type="date" class="${inp}" value="${esc(x.date)}">`)}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("কারা পাবে", sel("rM", ["সাইন ইন", "ভর্তিকৃত", "পেইড"], x.mode), "সাইন ইন = যেকোনো সাইন ইন করা শিক্ষার্থী")}${fld("ফি (টোকেন)", `<input id="rF2" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`, "শুধু পেইডের জন্য")}</div>
+      <div class="rounded-xl border border-slate-200 p-3 grid gap-2">
+        <p class="text-sm font-medium">📎 PDF ফাইল</p>
+        <input id="rFile" type="file" accept="application/pdf" class="text-sm">
+        <p id="rUp" class="text-xs text-slate-500">${x.link ? "আগের ফাইল আছে। নতুন বাছলে বদলে যাবে।" : "ফোন থেকে PDF বাছুন (সর্বোচ্চ ১৮ MB)।"}</p>
+        <input id="rL" class="${inp}" value="${esc(x.link)}" placeholder="অথবা Google Drive/অন্য লিংক (https://…)">
+      </div>
+      ${fld("বিবরণ (ঐচ্ছিক)", `<textarea id="rI" rows="2" maxlength="300" class="${inp}">${esc(x.desc)}</textarea>`)}
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="rW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান</span></label>
+      ${errBox()}
+      <button id="rGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
+      ${n ? "" : `<button id="rDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 রিসোর্স মুছুন</button>`}
+    </form>`);
+  $("#rF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#rGo"), f = $("#rFile").files[0], link = $("#rL");
+    b.disabled = true;
+    if (f) {
+      if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { b.disabled = false; return showErr("শুধু PDF ফাইল দিন।"); }
+      if (f.size > 18 * 1024 * 1024) { b.disabled = false; return showErr("ফাইল ১৮ MB-এর বেশি। ছোট করে আবার দিন।"); }
+      b.textContent = "ফাইল আপলোড হচ্ছে… (একটু সময় লাগবে)";
+      const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = () => res(""); fr.readAsDataURL(f); });
+      const u = await apiPost({ action: "a_res_upload", name: f.name, mime: "application/pdf", data });
+      if (!u.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr(u.error || "আপলোড হয়নি।"); }
+      link.value = u.link; $("#rUp").textContent = "✅ ফাইল আপলোড হয়েছে।";
+    }
+    b.textContent = "সংরক্ষণ হচ্ছে…";
+    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: v$("rC"), subject: v$("rS"), type: v$("rY"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: v$("rL"), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
+    b.disabled = false; b.textContent = "সংরক্ষণ করুন";
+    if (!r.ok) return showErr((r.error || "সংরক্ষণ হয়নি।") + (f ? " (ফাইল আপলোড হয়ে গেছে, আবার চাপলে নতুন করে আপলোড হবে না)" : ""));
+    $("#rFile").value = ""; toast("সংরক্ষিত ✅"); sheetClose(); vRes();
+  };
+  if (!n) $("#rDel").onclick = async () => {
+    if (!confirm(`"${x.title}" তালিকা থেকে মুছবেন? (Drive-এর ফাইল থেকে যাবে)`)) return;
+    const r = await apiPost({ action: "a_res_del", id: x.id });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vRes();
+  };
+}
+
+/* ===================== নোটিশ ===================== */
+let NL = [];
+async function vNot() {
+  const d = await api({ action: "a_notice_list" });
+  if (!d.ok) return failView(d);
+  NL = d.list;
+  const cc = { "লাল": "border-red-300 bg-red-50", "হলুদ": "border-amber-300 bg-amber-50", "নীল": "border-sky-200 bg-sky-50" };
+  $("#view").innerHTML = `<button id="nNew" type="button" class="${btnP} w-full mb-4">➕ নতুন নোটিশ</button><p class="text-xs text-slate-500 mb-3">সাইটে সবচেয়ে নতুন কয়েকটি দেখায়। এখানে ওপরেরটি সবচেয়ে নতুন।</p>`
+    + (NL.length ? NL.map((x, i) => `<div class="rounded-2xl border ${cc[x.color] || cc["নীল"]} p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p>${x.show ? "" : '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-700">লুকানো</span>'}</div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}</p>${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}<button type="button" data-n="${i}" class="${btnS} mt-3">✏ সম্পাদনা</button></div>`).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ নেই।</p>'));
+  $("#nNew").onclick = () => noticeForm(null);
+  $("#view").onclick = e => { const b = e.target.closest("[data-n]"); if (b) noticeForm(NL[+b.dataset.n]); };
+}
+function noticeForm(x) {
+  const n = !x; x = x || { row: 0, type: "সাধারণ নোটিশ", date: new Date().toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }), title: "", body: "", color: "নীল", show: true };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন নোটিশ" : "নোটিশ সম্পাদনা"}</p><datalist id="ntl">${["সাধারণ নোটিশ", "জরুরি", "ফ্রি ক্লাস", "পরীক্ষা", "ভর্তি", "শীঘ্রই আসছে"].map(o => `<option value="${o}">`).join("")}</datalist>
+    <form id="nF" class="grid gap-3" novalidate>
+      ${fld("শিরোনাম", `<input id="nT" class="${inp}" maxlength="150" value="${esc(x.title)}">`)}
+      ${fld("বিবরণ", `<textarea id="nB" rows="4" maxlength="800" class="${inp}">${esc(x.body)}</textarea>`)}
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="nY" list="ntl" class="${inp}" maxlength="40" value="${esc(x.type)}">`)}${fld("রং", sel("nC", ["নীল", "হলুদ", "লাল"], x.color), "লাল = জরুরি")}</div>
+      ${fld("তারিখ", `<input id="nD" class="${inp}" maxlength="40" value="${esc(x.date)}">`)}
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="nW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান</span></label>
+      ${errBox()}
+      <button id="nGo" type="submit" class="${btnP}">${n ? "প্রকাশ করুন" : "সংরক্ষণ করুন"}</button>
+      ${n ? "" : `<button id="nDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 নোটিশ মুছুন</button>`}
+    </form>`);
+  $("#nF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#nGo"); b.disabled = true;
+    const r = await apiPost({ action: "a_notice_save", row: x.row, title: v$("nT"), body: v$("nB"), type: v$("nY"), color: v$("nC"), date: v$("nD"), show: $("#nW").checked ? "হ্যাঁ" : "না" });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("সংরক্ষিত ✅"); sheetClose(); vNot();
+  };
+  if (!n) $("#nDel").onclick = async () => {
+    if (!confirm("নোটিশটি মুছবেন?")) return;
+    const r = await apiPost({ action: "a_notice_del", row: x.row, title: x.title });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vNot();
+  };
+}
+
+
+/* ===================== দুই ধাপের নিরাপত্তা ===================== */
+async function vSec() {
+  const d = await api({ action: "a_2fa_status" });
+  if (!d.ok) return failView(d);
+  if (S.ov) S.ov.tf = d.on;
+  if (d.on) {
+    $("#view").innerHTML = card(`<p class="text-lg font-bold text-emerald-700">✅ দুই ধাপের নিরাপত্তা চালু আছে</p>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">এখন Google দিয়ে সাইন ইনের পরেও অথেন্টিকেটর অ্যাপের ৬ অঙ্কের কোড লাগে। একবার কোড দিলে প্রায় ১২ ঘণ্টা আর চাইবে না। পাঁচবার ভুল কোড দিলে ১৫ মিনিট বন্ধ থাকে।</p>
+      <p class="text-sm text-slate-600 mt-3 leading-relaxed"><b>ফোন হারালে বা অ্যাপ বদলালে:</b> Google Apps Script খুলে <code>reset2FA</code> ফাংশনটি একবার Run করুন (শুধু স্ক্রিপ্টের মালিক পারেন)। তারপর এখান থেকে নতুন করে চালু করুন।</p>`);
+    return;
+  }
+  $("#view").innerHTML = card(`<p class="text-lg font-bold text-brand-800">🔐 দুই ধাপের নিরাপত্তা</p>
+    <p class="text-sm text-slate-600 mt-2 leading-relaxed">চালু করলে কেউ আপনার Google পাসওয়ার্ড জেনে গেলেও আপনার ফোনের কোড ছাড়া অ্যাডমিন পেজে ঢুকতে পারবে না।</p>
+    <button id="tfStart" type="button" class="${btnP} w-full mt-4">চালু করুন</button><div id="tfBox"></div>`);
+  $("#tfStart").onclick = async () => {
+    const b = $("#tfStart"); b.disabled = true;
+    const r = await api({ action: "a_2fa_begin" });
+    b.disabled = false;
+    if (!r.ok) return toast(r.error || "শুরু করা যায়নি।", true);
+    b.classList.add("hidden");
+    $("#tfBox").innerHTML = `<ol class="text-sm text-slate-700 mt-4 grid gap-3 leading-relaxed">
+      <li><b>১.</b> ফোনে <b>Google Authenticator</b> (বা যেকোনো অথেন্টিকেটর অ্যাপ) ইনস্টল করুন।</li>
+      <li><b>২.</b> অ্যাপে <b>+ → "Enter a setup key" / সেটআপ কী লিখুন</b> চাপুন। অ্যাকাউন্টের নাম: সময় সোপান। নিচের কী-টি বসান (টাইম-ভিত্তিক / Time based):</li></ol>
+      <p class="mt-2 p-3 rounded-xl bg-slate-100 font-mono text-lg tracking-wider text-center break-all select-all">${esc(r.secret)}</p>
+      <a href="${esc(r.uri)}" class="block text-center text-sm text-brand-700 underline mt-2">📲 অ্যাপে সরাসরি খুলুন (ফোনে)</a>
+      <p class="text-sm text-slate-700 mt-4"><b>৩.</b> অ্যাপে যে ৬ অঙ্কের কোড দেখাচ্ছে সেটি লিখে নিশ্চিত করুন:</p>
+      <input id="tfCode" type="text" inputmode="numeric" maxlength="7" placeholder="৬ অঙ্কের কোড" class="${inp} text-center text-xl tracking-widest mt-2">
+      <p id="tfErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2"></p>
+      <button id="tfOk" type="button" class="${btnP} w-full mt-3">নিশ্চিত করে চালু করুন</button>
+      <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">⚠ কী-টি কাগজে লিখে নিরাপদ জায়গায় রাখুন। এটি আর দেখানো হবে না।</p>`;
+    $("#tfOk").onclick = async () => {
+      const ob = $("#tfOk"), er = $("#tfErr"); er.classList.add("hidden"); ob.disabled = true;
+      const c = await apiPost({ action: "a_2fa_confirm", code: $("#tfCode").value });
+      ob.disabled = false;
+      if (!c.ok) { er.textContent = c.error || "চালু করা যায়নি।"; er.classList.remove("hidden"); return; }
+      s2Set(c.s2); toast("দুই ধাপের নিরাপত্তা চালু হয়েছে ✅"); vSec();
+    };
+  };
+}
+
+/* ===================== অনলাইন কোর্স ===================== */
+let CRL = [];
+async function vCr() {
+  const d = await api({ action: "a_course_list" });
+  if (!d.ok) return failView(d);
+  CRL = d.list;
+  const cc = { "চালু": "bg-emerald-100 text-emerald-800", "শীঘ্রই": "bg-amber-100 text-amber-800", "ভর্তি বন্ধ": "bg-slate-200 text-slate-700" };
+  $("#view").innerHTML = `<button id="cNew" type="button" class="${btnP} w-full mb-4">➕ নতুন অনলাইন কোর্স</button><p class="text-xs text-slate-500 mb-3">এখানকার কোর্সগুলো সাইটের "অনলাইন কোর্স" অংশে কার্ড হিসেবে দেখায়। ভর্তি/আগ্রহের বার্তা আপনার WhatsApp-এ আসে।</p>`
+    + (CRL.length ? CRL.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p><span class="shrink-0 text-xs px-2 py-1 rounded-full ${cc[x.status] || cc["শীঘ্রই"]}">${esc(x.status)}</span></div><p class="text-sm text-slate-500 mt-1">🎓 ${esc(x.cls)}${x.fee ? " • ৳" + esc(x.fee) + "/মাস" : ""}${x.show ? "" : " • <b>লুকানো</b>"}</p><button type="button" data-c="${i}" class="${btnS} mt-3 py-2">✏ বদলান</button></div>`).join("") : '<p class="text-center text-slate-500 py-8">এখনো কোনো কোর্স নেই।</p>');
+  $("#cNew").onclick = () => courseForm(null);
+  $("#view").onclick = e => { const b = e.target.closest("[data-c]"); if (b) courseForm(CRL[+b.dataset.c]); };
+}
+function courseForm(x) {
+  const n = !x; x = x || { row: 0, title: "", cls: "", desc: "", mode: "লাইভ + রেকর্ডেড", start: "", fee: "", status: "শীঘ্রই", show: true };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন অনলাইন কোর্স" : "কোর্স সম্পাদনা"}</p>${clsList}
+    <form id="cF" class="grid gap-3" novalidate>
+      ${fld("কোর্সের নাম", `<input id="cT" class="${inp}" maxlength="120" value="${esc(x.title)}">`)}
+      ${fld("কোন শ্রেণির জন্য", `<input id="cC" list="clsl" class="${inp}" maxlength="80" value="${esc(x.cls)}" placeholder="যেমন: নবম-দশম বা প্রথম-পঞ্চম">`, "প্রথম থেকে দ্বাদশ ও NU। একাধিক হলে কমা বা ড্যাশ দিন।")}
+      ${fld("বিবরণ", `<textarea id="cD" rows="3" maxlength="500" class="${inp}">${esc(x.desc)}</textarea>`)}
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="cM" class="${inp}" maxlength="40" value="${esc(x.mode)}">`)}${fld("অবস্থা", sel("cS", ["চালু", "শীঘ্রই", "ভর্তি বন্ধ"], x.status))}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("শুরুর তারিখ", `<input id="cA" class="${inp}" maxlength="40" value="${esc(x.start)}" placeholder="যেমন: ১ জানুয়ারি ২০২৭">`)}${fld("মাসিক ফি (৳)", `<input id="cF2" inputmode="numeric" class="${inp}" maxlength="6" value="${esc(x.fee)}">`)}</div>
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="cW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান</span></label>
+      ${errBox()}
+      <button id="cGo" type="submit" class="${btnP}">${n ? "যোগ করুন" : "সংরক্ষণ করুন"}</button>
+      ${n ? "" : `<button id="cDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 কোর্স মুছুন</button>`}
+    </form>`);
+  $("#cF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#cGo"); b.disabled = true;
+    const r = await apiPost({ action: "a_course_save", row: x.row, title: v$("cT"), cls: v$("cC"), desc: v$("cD"), mode: v$("cM"), status: v$("cS"), start: v$("cA"), fee: v$("cF2"), show: $("#cW").checked ? "হ্যাঁ" : "না" });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("সংরক্ষিত ✅"); sheetClose(); vCr();
+  };
+  if (!n) $("#cDel").onclick = async () => {
+    if (!confirm("কোর্সটি মুছবেন?")) return;
+    const r = await apiPost({ action: "a_course_del", row: x.row, title: x.title });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vCr();
+  };
+}
+
+/* ===================== সোপান ধাপ ===================== */
+let STP = { month: "", batch: "", list: [] };
+const STEP_NAMES = ["শুরু", "গতি", "দৃঢ়তা", "দক্ষ", "শিখর"], STEP_COL = ["#6c7a96", "#2b9fd8", "#0f9d76", "#e8590c", "#d99a12"];
+async function vStep(arg) {
+  const month = (typeof arg === "string" && /^\d{4}-\d{2}$/.test(arg)) ? arg : (STP.month || new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 7));
+  const d = await api({ action: "a_step_get", month });
+  if (!d.ok) return failView(d);
+  STP.month = d.month; STP.list = d.list;
+  const batches = Array.from(new Set(d.list.map(x => x.batch || ""))).filter(Boolean);
+  const view = d.list.filter(x => !STP.batch || x.batch === STP.batch);
+  $("#view").innerHTML = `<div class="grid grid-cols-2 gap-3 mb-3">${fld("মাস", `<input id="sM" type="month" class="${inp}" value="${esc(d.month)}">`)}${fld("ব্যাচ", `<select id="sB" class="${inp}"><option value="">সব ব্যাচ</option>${batches.map(b => `<option ${b === STP.batch ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`)}</div>
+    <p class="text-xs text-slate-500 mb-3 leading-relaxed">শুরুর নম্বর (%) একবার বসালেই পরের মাসেও থাকবে। এ মাসের নম্বর (%) বসান। উপস্থিতি নিজে থেকে আসে (উপস্থিতি খাতা থেকে)। উন্নতি = এ মাসের নম্বর − শুরুর নম্বর (+৫ যদি উপস্থিতি ৮০%-এর বেশি)। ১০→ধাপ ২, ২০→ধাপ ৩, ৩০→ধাপ ৪, ৪০→ধাপ ৫।</p>`
+    + (view.length ? view.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 mb-3" data-r="${esc(x.roll)}">
+        <div class="flex items-center justify-between gap-2"><p class="font-semibold truncate">${esc(x.name || "—")} <span class="text-xs text-slate-500">${esc(x.roll)}</span></p>${x.step ? `<span class="shrink-0 text-xs px-2 py-1 rounded-full text-white font-semibold" style="background:${STEP_COL[x.step - 1]}">ধাপ ${bn(x.step)} • ${STEP_NAMES[x.step - 1]}</span>` : '<span class="text-xs text-slate-400">ধাপ বাকি</span>'}</div>
+        <div class="grid grid-cols-2 gap-2 mt-2"><label class="text-xs text-slate-500">শুরুর নম্বর %<input data-f="base" inputmode="decimal" class="${inp} mt-1" value="${x.base == null ? "" : x.base}"></label><label class="text-xs text-slate-500">এ মাসের নম্বর %<input data-f="score" inputmode="decimal" class="${inp} mt-1" value="${x.score == null ? "" : x.score}"></label></div>
+        <p class="text-xs text-slate-500 mt-2">${x.batch ? esc(x.batch) + " • " : ""}উপস্থিতি: ${x.att == null ? "—" : bn(x.att) + "%"}${x.imp == null ? "" : " • উন্নতি: " + bn(x.imp) + "%"}</p></div>`).join("") + `<button id="sSave" type="button" class="${btnP} w-full sticky bottom-20">💾 সব সংরক্ষণ করুন</button>`
+      : '<p class="text-center text-slate-500 py-8">কোনো ভর্তিকৃত শিক্ষার্থী পাওয়া যায়নি। আগে "শিক্ষার্থী" ট্যাবে ভর্তি ও রোল দিন।</p>');
+  $("#sM").onchange = e => { STP.month = e.target.value; vStep(e.target.value); };
+  $("#sB").onchange = e => { STP.batch = e.target.value; vStep(STP.month); };
+  const sv = $("#sSave");
+  if (sv) sv.onclick = async () => {
+    const rows = Array.from(document.querySelectorAll("#view [data-r]")).map(c => ({ roll: c.dataset.r, base: c.querySelector('[data-f=base]').value.trim(), score: c.querySelector('[data-f=score]').value.trim() })).filter(r => r.base !== "" || r.score !== "");
+    if (!rows.length) return toast("কোনো নম্বর বসানো হয়নি।", true);
+    sv.disabled = true;
+    const r = await apiPost({ action: "a_step_save", month: STP.month, rows });
+    sv.disabled = false;
+    if (!r.ok) return toast(r.error || "সংরক্ষণ হয়নি।", true);
+    toast(bn(r.saved) + " জনের ধাপ সংরক্ষিত ✅"); vStep(STP.month);
+  };
+}
+
+/* ===================== টোকেন ===================== */
+let TKD = null, tkQ = "";
+async function vTok() {
+  const d = await api({ action: "a_tokens" });
+  if (!d.ok) return failView(d);
+  TKD = d;
+  const st = d.settings || {};
+  const stat = (n, l, tone) => `<div class="rounded-2xl border p-3 text-center ${tone}"><p class="text-2xl font-bold">${bn(n)}</p><p class="text-xs">${l}</p></div>`;
+  $("#view").innerHTML = `<div class="grid grid-cols-3 gap-2 mb-4">${stat(d.sold, "বিক্রি (টোকেন)", "bg-emerald-50 border-emerald-200 text-emerald-900")}${stat(d.spent, "খরচ হয়েছে", "bg-white border-slate-100")}${stat(d.gift, "উপহার দেওয়া", "bg-amber-50 border-amber-200 text-amber-900")}</div>
+    <p class="text-xs text-slate-500 -mt-2 mb-4">বিক্রির টাকা (আনুমানিক): ${money(d.sold * (st.price || 5))}</p>
+    ${card(`${h3("দাম ও উপহার")}<form id="tsF" class="grid gap-3" novalidate>
+      <div class="grid grid-cols-3 gap-2">${fld("প্রতি টোকেন (৳)", `<input id="tsP" type="number" inputmode="decimal" min="1" class="${inp}" value="${esc(st.price)}">`)}${fld("কমপক্ষে কেনা", `<input id="tsM" type="number" inputmode="numeric" min="1" class="${inp}" value="${esc(st.minBuy)}">`)}${fld("সাইন আপ উপহার", `<input id="tsG" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(st.gift)}">`)}</div>
+      <div class="grid grid-cols-2 gap-2">${fld("বিকাশ নম্বর", `<input id="tsB" type="tel" class="${inp}" value="${esc(st.bkash)}">`)}${fld("নগদ নম্বর", `<input id="tsN" type="tel" class="${inp}" value="${esc(st.nagad)}">`)}</div>
+      <p id="fErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button id="tsGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button></form>`)}
+    <input id="tkq" type="search" placeholder="নাম বা ইমেইল খুঁজুন" value="${esc(tkQ)}" class="${inp} mb-3">
+    <div id="tkl"></div>`;
+  $("#tsF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#tsGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
+    const r = await apiPost({ action: "a_token_settings", price: v$("tsP"), minBuy: v$("tsM"), gift: v$("tsG"), bkash: v$("tsB"), nagad: v$("tsN") });
+    b.disabled = false; b.textContent = "সংরক্ষণ করুন";
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("সংরক্ষিত ✅"); TKD.settings = r.settings;
+  };
+  const draw = () => {
+    const q = tkQ.trim().toLowerCase();
+    const L = TKD.users.filter(u => !q || (u.name + " " + u.email).toLowerCase().includes(q));
+    $("#tkl").innerHTML = L.length ? L.map(u => `<button type="button" data-tu="${esc(u.uid)}" class="w-full text-left bg-white rounded-xl border border-slate-100 shadow-sm p-3 mb-2 flex items-center justify-between gap-3"><span class="min-w-0"><span class="block font-medium truncate">${esc(u.name)}</span><span class="block text-xs text-slate-500 truncate">${esc(u.email)}</span></span><b class="shrink-0 text-lg text-brand-800">🪙 ${bn(u.balance)}</b></button>`).join("") : '<p class="text-center text-slate-500 py-6 text-sm">কোনো ব্যবহারকারী পাওয়া যায়নি।</p>';
+  };
+  draw();
+  $("#tkq").oninput = e => { tkQ = e.target.value; draw(); };
+  $("#view").onclick = e => { const b = e.target.closest("[data-tu]"); if (b) tokUser(TKD.users.find(u => u.uid === b.dataset.tu)); };
+}
+async function tokUser(u) {
+  sheet(`<p class="font-bold text-lg text-brand-800">${esc(u.name)}</p><p class="text-xs text-slate-500 break-all mb-3">${esc(u.email)} • ব্যালান্স <b id="tuBal">${bn(u.balance)}</b></p>
+    <form id="tuF" class="grid gap-3 mb-4" novalidate>
+      <div class="grid grid-cols-3 gap-2">${fld("সংখ্যা", `<input id="tuQ" type="number" inputmode="numeric" class="${inp}" placeholder="5 বা -2">`, "")}<div class="col-span-2">${fld("কারণ (দরকারি)", `<input id="tuN" class="${inp}" maxlength="120" placeholder="যেমন: ভুল পেমেন্ট সমন্বয়">`)}</div></div>
+      <p class="text-xs text-slate-500 -mt-1">যোগ করতে ধনাত্মক (5), কমাতে ঋণাত্মক (-2) সংখ্যা দিন।</p>
+      <p id="fErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button id="tuGo" type="submit" class="${btnP}">প্রয়োগ করুন</button></form>
+    <p class="font-semibold text-sm mb-2">সাম্প্রতিক হিসাব</p><div id="tuLog" class="text-sm"><p class="text-slate-500">লোড হচ্ছে…</p></div>`);
+  const logIt = async () => {
+    const d = await api({ action: "a_token_log", uid: u.uid }); const el = $("#tuLog"); if (!el) return;
+    el.innerHTML = d.ok && d.list.length ? d.list.map(t => `<div class="flex items-start justify-between gap-3 py-2 border-t border-slate-100"><div class="min-w-0"><p class="font-medium">${esc(t.type)}</p><p class="text-xs text-slate-500 break-words">${esc(t.desc)}</p></div><b class="shrink-0 ${t.qty < 0 ? "text-red-700" : "text-emerald-700"}">${t.qty > 0 ? "+" : ""}${bn(t.qty)}</b></div>`).join("") : '<p class="text-slate-500">কিছু নেই।</p>';
+  };
+  logIt();
+  $("#tuF").onsubmit = async ev => {
+    ev.preventDefault();
+    const qty = +v$("tuQ");
+    if (!qty) return showErr("সংখ্যা দিন।");
+    if (!confirm(`${u.name}-এর টোকেন ${qty > 0 ? "+" : ""}${qty} করা হবে। নিশ্চিত?`)) return;
+    const b = $("#tuGo"); b.disabled = true;
+    const r = await apiPost({ action: "a_token_adjust", uid: u.uid, qty, note: v$("tuN") });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "হয়নি।");
+    toast("হয়েছে ✅"); u.balance = r.balance; $("#tuBal").textContent = bn(r.balance); $("#tuQ").value = ""; $("#tuN").value = ""; logIt();
+    const d = await api({ action: "a_tokens" }); if (d.ok) { TKD = d; const el = $("#tkl"); if (el) $("#tkq").dispatchEvent(new Event("input")); }
+  };
+}
+
+/* ===================== PWA ===================== */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+init();
+</script>
+</body>
+</html>
