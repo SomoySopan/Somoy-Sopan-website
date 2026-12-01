@@ -1,4 +1,3 @@
-
 /* =====================================================
    ✏️  এখানে আপনার তথ্য বদলান (Edit your data here)
    ===================================================== */
@@ -234,6 +233,7 @@ $("#admissionForm").addEventListener("submit", async e => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || String(data.success) === "false") throw new Error("send failed");
     }
+    try { exApi({ action: "apply", name, phone, course, batch, note, hp: "" }).catch(() => {}); } catch (_) {}   // অ্যাডমিন অ্যাপের তালিকার জন্য (ব্যর্থ হলেও আবেদন আটকায় না)
     ok.classList.remove("hidden");
     form.reset(); fillBatches();
   } catch (_) {
@@ -485,7 +485,8 @@ function honorStars() {
   box.innerHTML = `<div class="flex gap-4 overflow-x-auto pb-2 snap-x">${st.map(x => `<div class="snap-start shrink-0 w-40 bg-white rounded-2xl border border-amber-200 shadow-sm p-3 text-center">
     <div class="mx-auto mb-2 flex justify-center" data-pk="${esc(x.pk)}">${avatarHtml("", x.name, 72)}</div>
     <p class="font-bold text-slate-800 truncate">${esc(x.name)}</p><p class="text-xs text-slate-500 truncate">${esc(x.cls)}</p>
-    <p class="text-sm font-bold text-brand-700 mt-1">${bnD(x.pct)}%</p><p class="text-[11px] text-slate-500 line-clamp-2">${esc(x.why)}</p></div>`).join("")}</div>`;
+    <p class="text-sm font-bold text-brand-700 mt-1">${bnD(x.pct)}%</p><p class="text-[11px] text-slate-500 line-clamp-2">${esc(x.why)}</p><button type="button" data-card="${esc(x.pk)}" class="mt-2 w-full text-xs py-1.5 rounded-lg border border-amber-400 text-amber-800 font-semibold">🖼 কার্ড</button></div>`).join("")}</div>`;
+  box.querySelectorAll("[data-card]").forEach(b => b.addEventListener("click", () => { const x = st.find(y => y.pk === b.dataset.card); if (x) honorCard(x); }));
   box.querySelectorAll("[data-pk]").forEach(el => {
     const k = el.dataset.pk, nm = (st.find(x => x.pk === k) || {}).name;
     const put = ph => { if (ph && /^data:image\/jpeg;base64,/.test(ph)) el.innerHTML = avatarHtml(ph, nm, 72); };
@@ -510,7 +511,7 @@ function exLoad() {
   $("#exams").classList.remove("hidden");
   document.querySelectorAll(".examNav").forEach(a => a.classList.remove("hidden"));
   if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">পরীক্ষার তালিকা লোড হচ্ছে…</p>';
-  return exFetchList().then(() => { exRender(); resLoad(); rtLoad(); crLoad(); honorLoad(); if (!lr.hashDone) { lr.hashDone = true; lrHash(); } }).catch(() => {
+  return exFetchList().then(() => { exRender(); dailyLoad(); resLoad(); rtLoad(); crLoad(); honorLoad(); if (!lr.hashDone) { lr.hashDone = true; lrHash(); } }).catch(() => {
     if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই মুহূর্তে পরীক্ষার তালিকা আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>';
   });
 }
@@ -676,7 +677,7 @@ function exBegin(e, d) {
   if (d.exam.shuffleO) items.forEach(q => { q.opts = shuffled(q.opts, rnd); });
   const saved = lsGet("ss_ex_" + e.id) || {};
   const ans = (saved.token === d.token && saved.ans) ? saved.ans : {};
-  ex.run = { e, token: d.token, items, n: items.length, ans, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false };
+  ex.run = { e, token: d.token, items, n: items.length, ans, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
   lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans }));
   exPaper();
 }
@@ -690,12 +691,13 @@ function exPaper() {
     </section>`).join("");
   exOpen(`<div class="sticky top-0 z-10 -mx-4 px-4 py-3 bg-slate-50/95 backdrop-blur border-b border-slate-200 mb-4">
       <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div></div>
+        <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div><div id="exSw" class="text-xs text-amber-700 font-medium hidden"></div></div>
         <div id="exTimer" class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-800 text-white font-bold tabular-nums text-lg">--:--</div>
       </div></div>
     ${qHtml}
     <button type="button" id="exSubmit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-gold-400 text-white font-semibold text-lg mb-3">উত্তর জমা দিন</button>
-    <p class="text-xs text-slate-500 text-center mb-8">সময় শেষ হলে উত্তর নিজে থেকেই জমা হয়ে যাবে।</p>`);
+    <p class="text-xs text-slate-500 text-center mb-2">সময় শেষ হলে উত্তর নিজে থেকেই জমা হয়ে যাবে।</p><p class="text-xs text-slate-400 text-center mb-8">পরীক্ষার সময় অন্য অ্যাপ/ট্যাবে গেলে তা গণনা হয়ে শিক্ষককে জানানো হয়।</p>`);
+  exSwShow();
   exMark();
   clearInterval(ex.tick);
   const t = () => {
@@ -708,6 +710,15 @@ function exPaper() {
   };
   t(); ex.tick = setInterval(t, 250);
 }
+function exSwShow() {
+  const r = ex.run, el = $("#exSw"); if (!r || !el) return;
+  if (r.sw > 0) { el.textContent = "⚠ অন্য অ্যাপ/ট্যাবে গেছেন " + bnD(r.sw) + " বার"; el.classList.remove("hidden"); } else el.classList.add("hidden");
+}
+document.addEventListener("visibilitychange", () => {
+  const r = ex.run; if (!r || r.done || r.submitting) return;
+  if (document.hidden) { if (!r.hideAt) { r.hideAt = Date.now(); r.sw++; } }
+  else if (r.hideAt) { r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; exSwShow(); }
+});
 function exMark() {
   const r = ex.run; if (!r) return;
   document.querySelectorAll(".exopt").forEach(b => {
@@ -724,11 +735,12 @@ async function exSubmit(auto) {
   if (!auto && !confirm((blanks ? `${bnD(blanks)}টি প্রশ্নের উত্তর দেননি। ` : "") + "উত্তর জমা দিলে আর বদলানো যাবে না। জমা দেবেন?")) return;
   r.submitting = true; clearInterval(ex.tick);
   exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
+  if (r.hideAt) { r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; }
   const arr = []; for (let i = 0; i < r.n; i++) arr.push(r.ans[i] === undefined ? "" : r.ans[i]);
   let d = null, lastErr = NET_MSG;
   for (let t = 0; t < 8 && !d; t++) {
     try {
-      const x = await exApi({ action: "submit", token: r.token, ans: arr.join(",") });
+      const x = await exApi({ action: "submit", token: r.token, ans: arr.join(","), sw: r.sw, swt: r.swt });
       if (x.ok) d = x; else { lastErr = x.error || "জমা নেওয়া যায়নি।"; break; }
     } catch (e) { lastErr = NET_MSG; await new Promise(s => setTimeout(s, 3000)); }
   }
@@ -1227,11 +1239,17 @@ function exAuth(mode, msg, then) {
 }
 
 // সাইন ইনের পর: প্রোফাইল অসম্পূর্ণ হলে পূরণ করায়, নইলে আটকে থাকা কাজে বা "আমার পাতা"-য় যায়
+try { const rf = new URLSearchParams(location.search).get("ref"); if (rf && /^[A-Za-z0-9]{4,20}$/.test(rf)) localStorage.setItem("ss_ref", rf.toUpperCase()); } catch (e) {}
+async function refSend() {
+  let c = ""; try { c = localStorage.getItem("ss_ref") || ""; } catch (e) {}
+  if (!c || !au.user) return;
+  try { await exApi({ action: "ref_set", code: c }); localStorage.removeItem("ss_ref"); } catch (e) {}
+}
 async function exAfterAuth() {
   exOpen('<p class="text-center text-slate-500 py-24">লোড হচ্ছে…</p>');
   let d = null;
   try { d = await exApi({ action: "me" }); } catch (x) {}
-  if (d && d.ok) { au.profile = d.profile; tkSet(d.tokens); }
+  if (d && d.ok) { au.profile = d.profile; tkSet(d.tokens); refSend(); }
   authBtnUpdate(); clsFromProfile();
   const then = au.then; au.then = null;
   if (!au.profile || !au.profile.phone || !au.profile.cls || !au.profile.name) return exProfileForm(then, true);
@@ -1332,6 +1350,201 @@ async function exVerify(then, msg) {
 }
 
 /* ----- আমার পাতা ----- */
+
+/* ----- আজকের প্রশ্ন ----- */
+async function dailyLoad() {
+  const box = $("#dailyBox"); if (!box) return;
+  let d; try { d = await exApi({ action: "daily" }); } catch (x) { return; }
+  if (!d || !d.ok || d.none || !d.q) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const q = d.q, st = { done: !!d.answered, mine: d.mine || null, streak: d.streak || 0 };
+  const draw = () => {
+    const m = st.mine;
+    box.innerHTML = `<div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-5">
+      <div class="flex items-center justify-between gap-2 mb-2"><span class="font-bold text-brand-800">🔥 আজকের প্রশ্ন</span>${st.streak ? `<span class="text-xs font-semibold rounded-full bg-amber-100 text-amber-800 px-3 py-1">🔥 টানা ${bnD(st.streak)} দিন</span>` : ""}</div>
+      ${q.topic ? `<p class="text-xs text-slate-500 mb-1">${esc(q.topic)}</p>` : ""}
+      <p class="font-medium leading-relaxed" style="white-space:pre-line">${esc(q.q)}</p>
+      ${q.img ? `<img src="${esc(q.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-56 mx-auto my-3" onerror="this.style.display='none'">` : ""}
+      <div class="grid gap-2 mt-3">${q.opts.map((o, j) => {
+        let cls = "border-slate-300 bg-white";
+        if (m) { if (o.k === m.correct) cls = "border-emerald-500 bg-emerald-50"; else if (o.k === m.chosen) cls = "border-red-400 bg-red-50"; }
+        return `<button type="button" data-dk="${o.k}" ${m ? "disabled" : ""} class="text-left flex gap-3 items-start rounded-xl border px-3 py-3 ${cls}"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[j]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`;
+      }).join("")}</div>
+      ${m ? `<p class="mt-3 text-sm font-semibold ${m.ok ? "text-emerald-700" : "text-red-700"}">${m.ok ? "✅ সঠিক! চমৎকার।" : "❌ এবার হয়নি, কাল আবার চেষ্টা করুন।"}</p>${m.explain ? `<p class="text-sm text-slate-700 mt-1 bg-slate-50 rounded-lg px-3 py-2" style="white-space:pre-line">${esc(m.explain)}</p>` : ""}<p class="text-xs text-slate-500 mt-2">কাল নতুন প্রশ্ন আসবে। ধারা ধরে রাখতে প্রতিদিন উত্তর দিন।</p>` : `<p id="dqMsg" class="text-xs text-slate-500 mt-3">${au.user ? "একটি উত্তর বেছে নিন।" : "উত্তর দিতে সাইন ইন করতে হবে।"}</p>`}</div>`;
+    box.querySelectorAll("[data-dk]").forEach(b => b.addEventListener("click", () => pick(+b.dataset.dk)));
+  };
+  const pick = async k => {
+    if (!au.user) { exAuth("in", "", () => { exClose(true); }); return; }
+    const msg = $("#dqMsg"); if (msg) msg.textContent = "জমা হচ্ছে…";
+    let r; try { r = await exApi({ action: "daily_answer", key: q.key, ch: k }); } catch (x) { if (msg) msg.textContent = NET_MSG; return; }
+    if (!r.ok) {
+      if (r.code === "verify") { exVerify(() => { exClose(true); }); return; }
+      if (msg) msg.textContent = r.error || "জমা হয়নি।"; return;
+    }
+    st.mine = { chosen: k, ok: r.correct, correct: r.right, explain: r.explain }; st.streak = r.streak || st.streak; st.done = true; draw();
+  };
+  draw();
+}
+
+/* ----- ডাউট বক্স (ভর্তিকৃতদের জন্য) ----- */
+async function doubtOpen(msg) {
+  exOpen(`${exTop("❓ ডাউট বক্স", "← আমার পাতা")}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  $("#exX").onclick = e => { e.stopPropagation(); exMyPage(); };
+  let d; try { d = await exApi({ action: "doubt_mine" }); } catch (x) { d = null; }
+  if (!d || !d.ok) { exOpen(`${exTop("❓ ডাউট বক্স", "← আমার পাতা")}<p class="text-center text-slate-600 py-16">${esc((d && d.error) || NET_MSG)}</p>`); $("#exX").onclick = e => { e.stopPropagation(); exMyPage(); }; return; }
+  exOpen(`${exTop("❓ ডাউট বক্স", "← আমার পাতা")}
+    <form id="dbF" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 grid gap-3" novalidate>
+      <p class="text-sm text-slate-600">পড়ার কোনো বিষয়ে বুঝতে না পারলে এখানে লিখুন। শিক্ষক উত্তর দিলে এই পাতায় দেখতে পাবেন (শুধু আপনি দেখবেন)।</p>
+      <input id="dbS" class="${exInput}" maxlength="60" placeholder="বিষয় (যেমন: গণিত, পদার্থ)">
+      <textarea id="dbQ" rows="4" maxlength="1000" class="${exInput}" placeholder="আপনার প্রশ্ন লিখুন"></textarea>
+      <p id="dbE" class="text-sm text-red-700 hidden"></p>
+      <button type="submit" class="${lrBtn}">প্রশ্ন পাঠান</button></form>
+    ${msg ? `<p class="text-sm text-emerald-700 text-center mt-3">${esc(msg)}</p>` : ""}
+    <h3 class="font-semibold text-brand-800 mt-6 mb-3">আমার প্রশ্নগুলো</h3>
+    ${d.list.length ? d.list.map(x => `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex justify-between gap-2"><p class="text-sm" style="white-space:pre-line">${esc(x.q)}</p>${x.subject ? `<span class="shrink-0 text-xs rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 h-fit">${esc(x.subject)}</span>` : ""}</div>${x.answer ? `<p class="text-sm mt-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" style="white-space:pre-line">✅ শিক্ষকের উত্তর: ${esc(x.answer)}</p>` : '<p class="text-xs text-amber-700 mt-2">⏳ উত্তরের অপেক্ষায়</p>'}</div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো প্রশ্ন করেননি।</p>'}
+    <div class="h-10"></div>`);
+  $("#exX").onclick = e => { e.stopPropagation(); exMyPage(); };
+  $("#dbF").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const q = $("#dbQ").value.trim(), er = $("#dbE");
+    if (q.length < 5) { er.textContent = "প্রশ্নটি একটু বিস্তারিত লিখুন।"; er.classList.remove("hidden"); return; }
+    let r; try { r = await exApi({ action: "doubt_ask", subject: $("#dbS").value.trim(), q }); } catch (x) { r = { error: NET_MSG }; }
+    if (!r.ok) { er.textContent = r.error || "পাঠানো যায়নি।"; er.classList.remove("hidden"); return; }
+    doubtOpen("প্রশ্ন পাঠানো হয়েছে ✅");
+  });
+}
+
+/* ----- সম্মাননা কার্ড (ছবি) ----- */
+async function honorCard(x) {
+  try { await document.fonts.load('700 60px "Hind Siliguri"'); await document.fonts.load('500 40px "Hind Siliguri"'); } catch (e) {}
+  const W = 1080, c = document.createElement("canvas"); c.width = c.height = W;
+  const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, W, W); bg.addColorStop(0, "#1b2aa6"); bg.addColorStop(1, "#0c1458");
+  g.fillStyle = bg; g.fillRect(0, 0, W, W);
+  g.strokeStyle = "#f0b000"; g.lineWidth = 8; g.strokeRect(36, 36, W - 72, W - 72);
+  g.lineWidth = 2; g.strokeRect(56, 56, W - 112, W - 112);
+  g.textAlign = "center"; g.fillStyle = "#f0b000"; g.font = '700 54px "Hind Siliguri", sans-serif';
+  g.fillText("সময় সোপান", W / 2, 150);
+  g.fillStyle = "#cbd5ff"; g.font = '500 32px "Hind Siliguri", sans-serif'; g.fillText("সম্মাননা", W / 2, 200);
+  // ছবি বা আদ্যক্ষর
+  const cx = W / 2, cy = 400, R = 130, ph = honor.photos && honor.photos[x.pk];
+  const finish = () => {
+    g.fillStyle = "#ffffff"; g.font = '700 72px "Hind Siliguri", sans-serif';
+    let nm = x.name || ""; while (g.measureText(nm).width > W - 200 && nm.length > 3) nm = nm.slice(0, -1);
+    g.fillText(nm, W / 2, 640);
+    g.fillStyle = "#f0b000"; g.font = '500 40px "Hind Siliguri", sans-serif'; g.fillText(x.cls || "", W / 2, 700);
+    g.fillStyle = "#ffffff"; g.font = '700 110px "Hind Siliguri", sans-serif'; g.fillText(bnD(x.pct) + "%", W / 2, 840);
+    g.fillStyle = "#cbd5ff"; g.font = '500 36px "Hind Siliguri", sans-serif';
+    const why = String(x.why || ""); const words = why.split(" "); let line = "", y = 910; const lines = [];
+    words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > W - 240 && line) { lines.push(line); line = w; } else line = t; });
+    if (line) lines.push(line);
+    lines.slice(0, 2).forEach(l => { g.fillText(l, W / 2, y); y += 48; });
+    g.fillStyle = "#f0b000"; g.font = '500 28px "Hind Siliguri", sans-serif'; g.fillText("★ ★ ★  অভিনন্দন!  ★ ★ ★", W / 2, 1010);
+    c.toBlob(async blob => {
+      if (!blob) return;
+      const file = new File([blob], "somoy-sopan-sommanona.png", { type: "image/png" });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "সময় সোপান — সম্মাননা" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "somoy-sopan-sommanona.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, "image/png");
+  };
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.closePath(); g.fillStyle = "#f0b000"; g.fill(); g.restore();
+  const initial = () => { g.fillStyle = "#0c1458"; g.font = '700 130px "Hind Siliguri", sans-serif'; let ini = "★"; try { ini = Array.from(new Intl.Segmenter("bn", { granularity: "grapheme" }).segment((x.name || "").trim()))[0].segment; } catch (e) { ini = ((x.name || "").trim()[0]) || "★"; }
+    g.fillText(ini, cx, cy + 45); finish(); };
+  if (ph && /^data:image\/jpeg;base64,/.test(ph)) {
+    const im = new Image(); im.onload = () => { g.save(); g.beginPath(); g.arc(cx, cy, R - 6, 0, Math.PI * 2); g.clip(); const s = Math.max((R * 2) / im.width, (R * 2) / im.height); g.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s); g.restore(); finish(); };
+    im.onerror = initial; im.src = ph;
+  } else initial();
+}
+
+/* ----- ব্যবহারের সময় (সাইন ইন করা অবস্থায়) ----- */
+const useFmt = sec => { sec = Math.round(sec || 0); if (sec < 60) return sec ? "১ মি-এর কম" : "০ মি"; const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return (h ? bnD(h) + " ঘ " : "") + (m ? bnD(m) + " মি" : ""); };
+async function useLoad() {
+  const box = $("#myUse"); if (!box) return;
+  let d; try { d = await exApi({ action: "usage_mine" }); } catch (x) { return; }
+  const again = $("#myUse"); if (!again || !d || !d.ok) return;
+  const mx = Math.max(1, ...d.days.map(x => x.s));
+  again.innerHTML = `<div class="mt-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5"><p class="text-sm text-slate-500">⏱ আমার ব্যবহারের সময়</p>
+    <div class="grid grid-cols-2 gap-3 mt-2 text-center"><div class="rounded-xl bg-brand-50 p-3"><p class="font-bold text-brand-800">${useFmt(d.today)}</p><p class="text-xs text-slate-600">আজ</p></div><div class="rounded-xl bg-amber-50 p-3"><p class="font-bold text-amber-800">${useFmt(d.week)}</p><p class="text-xs text-slate-600">গত ৭ দিনে</p></div></div>
+    <div class="flex items-end gap-1 h-16 mt-3">${d.days.map(x => `<div class="flex-1 rounded-t bg-brand-600/80" style="height:${Math.max(3, Math.round(x.s / mx * 100))}%" title="${esc(x.d)}"></div>`).join("")}</div>
+    <p class="text-[11px] text-slate-400 mt-1">গত ১৪ দিন • শুধু আপনি ও শিক্ষক দেখেন</p></div>`;
+}
+let usePing = 0;
+async function useTick() {
+  if (!au.user || document.hidden || Date.now() - usePing < 100000) return;
+  usePing = Date.now();
+  try { await exApi({ action: "ping" }); } catch (e) {}
+}
+setInterval(useTick, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(useTick, 3000); });
+setTimeout(useTick, 8000);
+
+/* ----- বন্ধুকে ডাকুন (রেফারেল) ও মতামত ----- */
+async function refLoad(pf) {
+  const box = $("#myRef"); if (!box) return;
+  if (!pf.verified) { box.innerHTML = `<div class="mt-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5"><p class="font-semibold text-brand-800">🎁 বন্ধুকে ডাকুন, টোকেন জিতুন</p><p class="text-sm text-slate-600 mt-1">নিজের মোবাইল নম্বর যাচাই করলে আপনার আমন্ত্রণ-লিংক চালু হবে।</p></div>`; return; }
+  let d; try { d = await exApi({ action: "ref_info" }); } catch (x) { return; }
+  const again = $("#myRef"); if (!again || !d || !d.ok) return;
+  const link = new URL("index.html", location.href).href.replace(/[?#].*$/, "") + "?ref=" + d.code;
+  const txt = "সময় সোপানে ফ্রি অনলাইন মডেল টেস্ট ও অনুশীলন দিতে পারো! আমার লিংক দিয়ে যোগ দাও: " + link;
+  again.innerHTML = `<div class="mt-4 bg-white rounded-2xl border border-amber-200 shadow-sm p-5"><p class="font-semibold text-brand-800">🎁 বন্ধুকে ডাকুন, টোকেন জিতুন</p>
+    <p class="text-sm text-slate-600 mt-1">আপনার লিংক দিয়ে কেউ যোগ দিয়ে মোবাইল নম্বর যাচাই করলে <b>আপনি +${bnD(d.bonus)} টোকেন</b>, বন্ধুও <b>+${bnD(d.friend)} টোকেন</b> পাবে (সর্বোচ্চ ${bnD(d.cap)}জন বন্ধুর জন্য)।</p>
+    <p class="text-xs text-slate-500 mt-2">আপনার কোড: <b class="text-brand-800">${esc(d.code)}</b> • এ পর্যন্ত যোগ দিয়েছে: <b>${bnD(d.count)}</b> জন</p>
+    <div class="grid grid-cols-2 gap-2 mt-3"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}" class="text-center py-2.5 rounded-xl bg-[#25D366] text-white font-semibold text-sm">WhatsApp-এ পাঠান</a><button type="button" id="refCp" class="py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold text-sm">🔗 লিংক কপি</button></div></div>
+    <button type="button" id="myFb" class="w-full mt-3 py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">💬 সময় সোপান সম্পর্কে মতামত দিন</button>`;
+  $("#refCp").onclick = async e => { try { await navigator.clipboard.writeText(link); e.target.textContent = "✅ কপি হয়েছে"; } catch (x) { prompt("লিংকটি কপি করুন:", link); } };
+  $("#myFb").onclick = () => fbForm();
+}
+function fbForm(msg) {
+  let star = 5;
+  const back = () => { const x = $("#exX"); if (x) x.onclick = e => { e.stopPropagation(); exMyPage(); }; };
+  const draw = () => {
+    exOpen(`${exTop("💬 আপনার মতামত", "← আমার পাতা")}
+      <form id="fbF" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 grid gap-3" novalidate>
+        <p class="text-sm text-slate-600">সময় সোপান কেমন লাগছে? আপনার সৎ মতামত অন্যদের সাহায্য করবে। শিক্ষক অনুমোদন করলে সাইটে <b>শুধু আপনার প্রথম নাম ও শ্রেণিসহ</b> দেখানো হতে পারে।</p>
+        <div class="flex gap-1 text-3xl justify-center" role="radiogroup" aria-label="তারা">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-st="${n}" aria-label="${bnD(n)} তারা" class="${n <= star ? "text-amber-500" : "text-slate-300"}">★</button>`).join("")}</div>
+        <textarea id="fbT" rows="4" maxlength="400" class="${exInput}" placeholder="আপনার অভিজ্ঞতা লিখুন (১৫–৪০০ অক্ষর)"></textarea>
+        <p id="fbE" class="text-sm text-red-700 hidden"></p>
+        <button type="submit" class="${lrBtn}">মতামত পাঠান</button></form>${msg ? `<p class="text-sm text-emerald-700 text-center mt-3">${esc(msg)}</p>` : ""}`);
+    back();
+    document.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { const t = $("#fbT").value; star = +b.dataset.st; draw(); $("#fbT").value = t; });
+    $("#fbF").addEventListener("submit", async ev => {
+      ev.preventDefault(); const er = $("#fbE"), t = $("#fbT").value.trim();
+      if (t.length < 15) { er.textContent = "মতামতটি একটু বিস্তারিত লিখুন।"; er.classList.remove("hidden"); return; }
+      let r; try { r = await exApi({ action: "fb_send", text: t, star }); } catch (x) { r = { error: NET_MSG }; }
+      if (!r.ok) { er.textContent = r.error || "পাঠানো যায়নি।"; er.classList.remove("hidden"); return; }
+      exOpen(`${exTop("💬 আপনার মতামত", "← আমার পাতা")}<div class="text-center py-16"><div class="text-5xl mb-3">🙏</div><p class="font-semibold text-brand-800">ধন্যবাদ!</p><p class="text-sm text-slate-600 mt-1">শিক্ষক দেখে অনুমোদন করলে সাইটে দেখানো হবে।</p></div>`); back();
+    });
+  };
+  draw();
+}
+
+/* ----- সনদ (সোপান ধাপ অর্জন) ----- */
+async function certCard(r, name, roll) {
+  try { await document.fonts.load('700 60px "Hind Siliguri"'); await document.fonts.load('500 40px "Hind Siliguri"'); } catch (e) {}
+  const W = 1600, H = 1130, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  const F = (w, px) => `${w} ${px}px "Hind Siliguri", sans-serif`, col = STEP_COL[r.step - 1];
+  g.fillStyle = "#fffdf5"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#1b2aa6"; g.lineWidth = 14; g.strokeRect(40, 40, W - 80, H - 80);
+  g.strokeStyle = "#f0b000"; g.lineWidth = 4; g.strokeRect(68, 68, W - 136, H - 136);
+  g.textAlign = "center"; g.fillStyle = "#1b2aa6"; g.font = F(700, 64); g.fillText("সময় সোপান", W / 2, 190);
+  g.fillStyle = "#64748b"; g.font = F(500, 30); g.fillText("স্বপ্ন থেকে সাফল্যে, পাশে আছে সময় সোপান", W / 2, 240);
+  g.fillStyle = "#b45309"; g.font = F(700, 84); g.fillText("অর্জনের সনদ", W / 2, 370);
+  g.fillStyle = "#334155"; g.font = F(500, 38); g.fillText("এই মর্মে প্রত্যয়ন করা যাচ্ছে যে", W / 2, 460);
+  g.fillStyle = "#0f172a"; g.font = F(700, 90); let nm = name || ""; while (g.measureText(nm).width > W - 300 && nm.length > 3) nm = nm.slice(0, -1); g.fillText(nm, W / 2, 575);
+  g.fillStyle = "#64748b"; g.font = F(500, 32); if (roll) g.fillText("রোল/আইডি: " + roll, W / 2, 630);
+  g.fillStyle = "#334155"; g.font = F(500, 40); g.fillText(bnD(r.label) + " মাসের মূল্যায়নে", W / 2, 715);
+  g.beginPath(); g.arc(W / 2, 830, 70, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.fillStyle = "#fff"; g.font = F(700, 28); g.fillText("ধাপ", W / 2, 818); g.font = F(700, 64); g.fillText(bnD(r.step), W / 2, 880);
+  g.fillStyle = col; g.font = F(700, 64); g.fillText("“" + r.name + "” ধাপ অর্জন করেছে", W / 2, 960);
+  g.fillStyle = "#64748b"; g.font = F(500, 28); g.fillText("পরিশ্রম, নিয়মিততা ও উন্নতির স্বীকৃতিস্বরূপ — অভিনন্দন!", W / 2, 1010);
+  g.textAlign = "right"; g.fillStyle = "#334155"; g.font = F(500, 28); g.fillText("সময় সোপান কর্তৃপক্ষ", W - 140, 1040);
+  c.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], "somoy-sopan-sonod.png", { type: "image/png" });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "সময় সোপান — সনদ" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }, "image/png");
+}
+
 async function exMyPage(pre) {
   if (!au.user) return exAuth("in");
   exOpen(`${exTop("আমার পাতা")}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
@@ -1362,7 +1575,10 @@ async function exMyPage(pre) {
     </div>
     ${pf.verified ? "" : `<div class="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4"><p class="font-semibold text-amber-900">📱 মোবাইল নম্বর যাচাই বাকি</p><p class="text-sm text-amber-900 mt-1">যাচাই না হলে পরীক্ষা দেওয়া, টোকেন কেনা, রিসোর্স খোলা ও উপহার টোকেন পাওয়া যাবে না। নম্বর যাচাই করুন — এটি সম্পূর্ণ বিনামূল্যে।</p><button type="button" id="myVer" class="w-full mt-3 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-semibold">📱 এখনই যাচাই করুন</button></div>`}
     <div id="myRt"></div>
+    <div id="myUse"></div>
+    <div id="myRef"></div>
     ${pf.enrolled ? '<div id="myPriv"><p class="text-center text-slate-500 text-sm py-8">আপনার ফি, উপস্থিতি ও ফল লোড হচ্ছে…</p></div>' : ""}
+    ${pf.enrolled ? `<button type="button" id="myDbt" class="w-full mt-4 py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">❓ ডাউট বক্স — শিক্ষককে প্রশ্ন করুন</button>` : ""}
     <div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
       <button type="button" data-lt="practice" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🎯<br>অনুশীলন</button>
       <button type="button" data-lt="bank" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🔁<br>ভুল থেকে শেখা</button>
@@ -1382,11 +1598,14 @@ async function exMyPage(pre) {
   $("#myEdit").addEventListener("click", () => exProfileForm(null, false));
   document.querySelectorAll("[data-lt]").forEach(b => b.addEventListener("click", () => exGoTab(b.dataset.lt)));
   $("#myBuy").addEventListener("click", () => exPay(null));
+  const md = $("#myDbt"); if (md) md.addEventListener("click", () => doubtOpen());
   const mv = $("#myVer"); if (mv) mv.addEventListener("click", () => exVerify(null));
   $("#myOut").addEventListener("click", async () => { try { await au.fb.signOut(); } catch (x) {} exClose(true); });
   document.querySelectorAll("[data-hb]").forEach(b => b.addEventListener("click", () => { const h = d.history[+b.dataset.hb]; exBoard({ id: h.exam, title: h.title }); }));
   document.querySelectorAll("[data-hr]").forEach(b => b.addEventListener("click", () => { const h = d.history[+b.dataset.hr]; exReview({ id: h.exam, title: h.title }); }));
   rtMine(pf);
+  useLoad();
+  refLoad(pf);
   if (pf.enrolled) privLoad(pf);
 }
 
@@ -1502,9 +1721,10 @@ function stepsHtml(steps) {
       <div class="min-w-0"><p class="text-xl font-bold" style="color:${col}">${esc(c.name)}</p><p class="text-xs text-slate-500">${esc(bnD(c.label))}-এর হিসাবে</p>
       <p class="text-sm mt-1">${c.step < 5 ? `পরের ধাপে উঠতে আরও <b>${bnD(nxt)}%</b> উন্নতি দরকার` : "🎉 আপনি সর্বোচ্চ ধাপে — অভিনন্দন!"}</p></div></div>
     <div class="flex gap-1 mt-4">${[1, 2, 3, 4, 5].map(i => `<div class="flex-1 h-2 rounded-full" style="background:${i <= c.step ? STEP_COL[i - 1] : "#e2e8f0"}"></div>`).join("")}</div>
-    ${steps.map(r => `<div class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 text-sm mt-1"><p class="font-medium">${esc(bnD(r.label))}</p><p class="text-slate-600 text-right">${r.score != null ? "নম্বর " + bnD(r.score) + "%" : ""}${r.att != null ? " • উপস্থিতি " + bnD(r.att) + "%" : ""} <b style="color:${STEP_COL[r.step - 1]}">• ধাপ ${bnD(r.step)} (${esc(r.name)})</b></p></div>`).join("")}
+    ${steps.map(r => `<div class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 text-sm mt-1"><p class="font-medium">${esc(bnD(r.label))}</p><p class="text-slate-600 text-right">${r.score != null ? "নম্বর " + bnD(r.score) + "%" : ""}${r.att != null ? " • উপস্থিতি " + bnD(r.att) + "%" : ""} <b style="color:${STEP_COL[r.step - 1]}">• ধাপ ${bnD(r.step)} (${esc(r.name)})</b></p><button type="button" data-cert="${steps.indexOf(r)}" class="shrink-0 text-xs px-2 py-1 rounded-lg border border-amber-400 text-amber-800" title="সনদ ডাউনলোড">🎓 সনদ</button></div>`).join("")}
     ${rules}</div>`;
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-cert]"); if (!b || !ex.privSteps) return; const r = ex.privSteps.steps[+b.dataset.cert]; if (r) certCard(r, ex.privSteps.name, ex.privSteps.roll); });
 async function privLoad(pf) {
   const box = $("#myPriv"); if (!box) return;
   let d;
@@ -1520,6 +1740,7 @@ async function privLoad(pf) {
   const bal = f.balance > 0 ? `<span class="text-red-700">বকেয়া ৳${bnD(f.balance)}</span>` : f.balance < 0 ? `<span class="text-emerald-700">অগ্রিম ৳${bnD(-f.balance)}</span>` : '<span class="text-emerald-700">বকেয়া নেই ✅</span>';
   const feeText = `${nm}-এর ফি: মোট ধার্য ৳${bnD(f.due)}, জমা ৳${bnD(f.paid)}, ` + (f.balance > 0 ? `বকেয়া ৳${bnD(f.balance)}` : f.balance < 0 ? `অগ্রিম ৳${bnD(-f.balance)}` : "বকেয়া নেই") + "। (সময় সোপান)";
   const attText = a.total ? `${nm}-এর উপস্থিতি: ${bnD(a.total)}টি ক্লাসে ${bnD(a.present)}টি উপস্থিত, ${bnD(a.absent)}টি অনুপস্থিত (${bnD(a.pct)}%)। (সময় সোপান)` : "";
+  ex.privSteps = { steps: d.steps || [], name: d.name, roll: d.roll };
   again.innerHTML = stepsHtml(d.steps || []) + `
     <h3 class="font-semibold text-brand-800 mt-6 mb-3">🧾 আমার ফি ও বকেয়া</h3>
     <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
@@ -1709,6 +1930,21 @@ $("#whyGrid").innerHTML = WHY.map(w => `
 
 // প্রকৃত মতামত পেলে এখানে যোগ করুন, যেমন: { name: "নাম", role: "দশম শ্রেণির শিক্ষার্থী", text: "মতামত..." }
 const TESTIMONIALS = [];
+async function fbLoad() {
+  try {
+    if (!CONFIG.examApi || !$("#testiGrid")) return;
+    const r = await exApi({ action: "fb_public" });
+    if (!r || !r.ok || !r.list.length) return;
+    $("#testimonials").classList.remove("hidden");
+    $("#testiGrid").innerHTML = r.list.map(t => `
+    <figure class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+      <div class="text-amber-500 text-sm mb-1" aria-label="${bnD(t.star)} তারা">${"★".repeat(t.star)}${"☆".repeat(5 - t.star)}</div>
+      <blockquote class="text-slate-700">“${esc(t.text)}”</blockquote>
+      <figcaption class="mt-3 text-sm"><span class="font-semibold">${esc(t.name)}</span> <span class="text-slate-500">— ${esc(t.cls)}${/শ্রেণি|কলেজ|NU|ভর্তি/.test(t.cls) ? "" : " শ্রেণির"} শিক্ষার্থী</span></figcaption>
+    </figure>`).join("");
+  } catch (e) {}
+}
+setTimeout(fbLoad, 1500);
 if (TESTIMONIALS.length) {
   $("#testimonials").classList.remove("hidden");
   $("#testiGrid").innerHTML = TESTIMONIALS.map(t => `
@@ -1726,6 +1962,11 @@ const FAQS = [
   { q: "ক্লাস মিস হলে কী করব?", a: "চিন্তার কিছু নেই! ছুটে যাওয়া ক্লাসের রেকর্ডেড ভিডিও অনলাইন ক্লাস সেকশনে পেয়ে যাবেন। যেকোনো সময় দেখে নিতে পারবেন, আর কিছু না বুঝলে শিক্ষকের কাছে প্রশ্নও করতে পারবেন।" },
   { q: "ব্যাচের সময় বদলানো যাবে কি?", a: "আসন থাকা সাপেক্ষে ব্যাচ পরিবর্তন করা যায়। অফিসে যোগাযোগ করুন।" }
 ];
+try {
+  const ld = document.createElement("script"); ld.type = "application/ld+json";
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
+  document.head.appendChild(ld);
+} catch (e) {}
 $("#faqList").innerHTML = FAQS.map(f => `
   <details class="group bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
     <summary class="flex items-center justify-between gap-3 font-semibold text-brand-800">
@@ -1747,7 +1988,8 @@ const LEGAL = (() => {
       ${h("১. আমরা কী তথ্য নিই")}${ul([
         "<b>সাইন ইন:</b> নাম ও ইমেইল (Google বা ইমেইল-পাসওয়ার্ড দিয়ে)। পাসওয়ার্ড আমরা দেখতে পাই না।",
         "<b>প্রোফাইল:</b> মোবাইল নম্বর, শ্রেণি এবং (ইচ্ছা হলে) অভিভাবকের মোবাইল নম্বর।",
-        "<b>অনলাইন পরীক্ষা:</b> নাম, মোবাইল, শ্রেণি, আপনার উত্তর, নম্বর ও সময়।",
+        "<b>অনলাইন পরীক্ষা:</b> নাম, মোবাইল, শ্রেণি, আপনার উত্তর, নম্বর ও সময়। পরীক্ষা চলার সময় অন্য অ্যাপ/ট্যাবে গেলে কতবার গেছেন তাও গোনা হয়।",
+        "<b>ব্যবহারের সময়:</b> সাইন ইন করা অবস্থায় সাইট খোলা থাকলে প্রতি কয়েক মিনিটে সময় গোনা হয় (কোন পাতায় কী দেখেছেন তা নয়)। এটি আপনি নিজের \"আমার পাতা\"-য় এবং শিক্ষক/অ্যাডমিন দেখতে পারেন, অন্য শিক্ষার্থী নয়।",
         "<b>পেইড পরীক্ষা/রিসোর্স:</b> টাকা পাঠানোর নম্বর, TrxID ও পরিমাণ।",
         "<b>কোচিংয়ে ভর্তিকৃতদের:</b> রোল/আইডি, ব্যাচ, ফি-হিসাব, উপস্থিতি ও অফলাইন পরীক্ষার ফল।",
         "<b>ভর্তির আবেদন ফরম:</b> ফরমে আপনি যা লিখে জমা দেন।",
