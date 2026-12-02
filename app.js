@@ -385,6 +385,7 @@ function clsFromProfile() {
 }
 clsSync();
 $("#exFilterCls").addEventListener("change", e => clsPick(+e.target.value));
+$("#exSearch").addEventListener("input", () => exRender());
 
 const bnD = s => String(s).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const fmtMS = s => { s = Math.max(0, Math.round(s)); return bnD(String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0")); };
@@ -544,9 +545,32 @@ function exAction(e, st) {
   if (e.access === "pending") return `<div class="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-center font-medium">⏳ পেমেন্ট যাচাই চলছে</div>`;
   return `<button type="button" data-act="start" data-id="${id}" class="w-full py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold">পরীক্ষা দিন</button>`;
 }
+// ---- পরীক্ষা খোঁজা: নাম, অধ্যায়/বিষয় ও শ্রেণি ধরে; বাংলা-ইংরেজি সংখ্যা সমান; কিছু সমার্থক শব্দও ধরে ----
+const EX_SYN = [["গণিত", "অঙ্ক", "math", "maths", "mathematics"], ["ইংরেজি", "english"], ["বিজ্ঞান", "science"], ["পদার্থ", "পদার্থবিজ্ঞান", "physics"], ["রসায়ন", "chemistry"], ["জীব", "জীববিজ্ঞান", "biology"], ["হিসাব", "হিসাববিজ্ঞান", "accounting"], ["ব্যবসায়", "ব্যবসা", "business"], ["অর্থনীতি", "economics"], ["আইসিটি", "ict", "তথ্য ও যোগাযোগ প্রযুক্তি"], ["বাংলা", "bangla", "bengali"], ["উচ্চতর গণিত", "higher math"]];
+const exNorm = t => String(t || "").normalize("NFC").replace(/[\u200c\u200d]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).toLowerCase();
+function exHay(e) {
+  const names = ((e.classes && e.classes.length) ? e.classes : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map(n => (CLS_NAMES_BN[n - 1] || "") + " " + n + " class " + n);
+  return exNorm([e.title, e.chapter, e.cls, names.join(" "), "শ্রেণি", "class"].join(" "));
+}
+const CLS_NAMES_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ"];
+function exSearchMatch(e, q) {
+  const hay = exHay(e), toks = exNorm(q).split(/[\s,;]+/).filter(Boolean);
+  return toks.every(t => {
+    const vars = [t];
+    EX_SYN.forEach(g => { const ng = g.map(exNorm); if (ng.some(w => w.includes(t) || (t.length >= 2 && t.includes(w)))) ng.forEach(w => vars.push(w)); });
+    return vars.some(v => hay.includes(v));
+  });
+}
 function exRender() {
   const grid = $("#examGrid");
-  const all = ex.exams.filter(clsMatch);
+  const q = ($("#exSearch") || {}).value || "";
+  const base = ex.exams.filter(clsMatch), all = q.trim() ? base.filter(e => exSearchMatch(e, q)) : base;
+  if (q.trim() && ex.exams.length && !all.length) {
+    const other = ex.exams.filter(e => exSearchMatch(e, q)).length;
+    grid.innerHTML = `<div class="md:col-span-2 lg:col-span-3 text-center text-slate-600"><p>"${esc(q.trim())}" নামে কোনো পরীক্ষা পাওয়া যায়নি।${other && cf.n ? ` অন্য শ্রেণিতে ${bnD(other)}টি পরীক্ষা আছে — "সব শ্রেণি" বেছে দেখুন।` : ""}</p><button type="button" id="exSearchClr" class="mt-3 px-4 py-2 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">সব পরীক্ষা দেখুন</button></div>`;
+    $("#exSearchClr").onclick = () => { $("#exSearch").value = ""; exRender(); };
+    return;
+  }
   if (ex.exams.length && !all.length) { grid.innerHTML = `<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">${esc(CLS_FILTER[cf.n - 1] || "")}-এর জন্য এখন কোনো পরীক্ষা নেই। "সব শ্রেণি" বেছে অন্য শ্রেণির পরীক্ষা দেখতে পারেন।</p>`; return; }
   if (!ex.exams.length) { grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এখন কোনো পরীক্ষা নেই — শীঘ্রই নতুন পরীক্ষা আসছে। নোটিশ বোর্ডে নজর রাখুন।</p>'; return; }
   const order = { live: 0, upcoming: 1, ended: 2 };
@@ -565,7 +589,8 @@ function exRender() {
         ${e.paid && e.fee > 0 ? `<span class="text-xs rounded-full px-3 py-1 font-semibold ${unlocked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gold-500/15 text-amber-800 border border-amber-300"}">${unlocked ? "✔ আনলক" : "🪙 " + bnD(e.fee) + " টোকেন"}</span>` : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">ফ্রি</span>`}
       </div>
       <h3 class="font-semibold text-lg text-brand-800 leading-snug">${esc(e.title)}</h3>
-      ${e.cls ? `<p class="text-xs text-slate-500 mt-0.5">${esc(e.cls)}</p>` : ""}
+      ${e.chapter ? `<p class="text-sm text-brand-700 mt-0.5">📖 ${esc(e.chapter)}</p>` : ""}
+      ${e.classes && e.classes.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${e.classes.map(n => `<span class="text-[11px] rounded-full bg-brand-50 text-brand-800 px-2 py-0.5">${CLS_NAMES_BN[n - 1] || bnD(n)}</span>`).join("")}</div>` : e.cls ? `<p class="text-xs text-slate-500 mt-0.5">${esc(e.cls)}</p>` : ""}
       <ul class="text-sm text-slate-600 mt-3 space-y-1">
         <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
         <li>🗓 ${esc(fmtDT(e.start))} — ${esc(fmtDT(e.end))}</li>

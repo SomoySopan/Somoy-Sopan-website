@@ -1024,7 +1024,7 @@ function exCard(x, i, now) {
   const s = exMs(x.start), e = exMs(x.end);
   const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
   return `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2">
-    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}</p>${x.chapter ? `<p class="text-xs text-brand-700">📖 ${esc(x.chapter)}</p>` : `<p class="text-[11px] text-amber-700">অধ্যায় দেওয়া নেই — ✏ চেপে যোগ করুন</p>`}<p class="text-xs text-slate-500">${x.clsAll ? "সকল শ্রেণি" : (x.clsList || []).map(n => CLS_BN[n - 1]).join(", ") || esc(x.cls)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
     <p class="text-xs text-slate-500 mt-1">প্রশ্ন <b>${bn(x.qcount)}</b> • অংশগ্রহণ <b>${bn(x.attempts)}</b></p>
     <div class="grid grid-cols-3 gap-2 mt-2"><button type="button" data-q="${i}" class="${btnP} !py-2 !px-2 text-sm">প্রশ্ন</button><button type="button" data-e="${i}" class="${btnS}">✏ সম্পাদনা</button>${x.archived ? `<button type="button" data-ar="${i}" class="${btnS} !border-emerald-300 !text-emerald-800">↩ ফেরান</button>` : `<button type="button" data-ar="${i}" class="${btnS}">🗄 আর্কাইভ</button>`}</div></div>`;
 }
@@ -1084,13 +1084,30 @@ async function vExams() {
     }
   };
 }
+const CLS_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ"];
+function clsBoxes(x) {
+  const all = x.clsAll !== false && !(x.clsList && x.clsList.length), sel = new Set(x.clsList || []);
+  const nums = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].concat([1, 2].filter(n => sel.has(n)));
+  const warn = x.clsOk === false && x.cls ? `<p class="text-xs text-amber-700 mb-2">আগের লেখা ("${esc(x.cls)}") পুরোপুরি বোঝা যায়নি — নিচে নতুন করে বাছুন।</p>` : "";
+  return `${warn}<label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 mb-2"><input id="xAll" type="checkbox" class="w-5 h-5" ${all ? "checked" : ""}><span class="font-medium">সকল শ্রেণি</span></label>
+    <div class="grid grid-cols-3 gap-2">${nums.sort((a, b) => a - b).map(n => `<label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 text-sm"><input type="checkbox" class="xcb w-5 h-5" value="${n}" ${sel.has(n) ? "checked" : ""} ${all ? "disabled" : ""}><span>${CLS_BN[n - 1]}</span></label>`).join("")}</div>`;
+}
+function clsPicked() {
+  if ($("#xAll").checked) return "সকল শ্রেণি";
+  const v = [...document.querySelectorAll(".xcb:checked")].map(c => +c.value).sort((a, b) => a - b);
+  if (!v.length) return "";
+  const out = []; let i = 0;
+  while (i < v.length) { let j = i; while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++; out.push(j > i ? CLS_BN[v[i] - 1] + "-" + CLS_BN[v[j] - 1] : CLS_BN[v[i] - 1]); i = j + 1; }
+  return out.join(", ");
+}
 function exForm(x) {
   const n = !x, t = Date.now();
   x = x || { id: "", title: "", cls: "সকল শ্রেণি", start: localDT(t), end: localDT(t + 7 * 86400e3), dur: 20, shuffle: "সব", ans: "সময়সীমা শেষে", show: true, info: "", paid: false, fee: "" };
   sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন পরীক্ষা" : "পরীক্ষা সম্পাদনা"}</p>${clsList}
     <form id="exF" class="grid gap-3" novalidate>
       ${fld("পরীক্ষার নাম", `<input id="xT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত মডেল টেস্ট ১">`)}
-      ${fld("কোন শ্রেণির জন্য", `<input id="xC" list="clsl" class="${inp}" maxlength="80" value="${esc(x.cls)}">`, "তালিকা থেকে বাছুন বা লিখুন। 'সকল শ্রেণি' দিলে সবাই দেখবে।")}
+      ${fld("কোন কোন শ্রেণির জন্য", clsBoxes(x), "একাধিক শ্রেণি টিক দিতে পারেন। 'সকল শ্রেণি' টিক দিলে সবাই দেখবে।")}
+      ${fld("অধ্যায় / বিষয় (ঐচ্ছিক)", `<input id="xCh" class="${inp}" maxlength="200" value="${esc(x.chapter || "")}" placeholder="যেমন: গণিত — অধ্যায় ২, অধ্যায় ৩: ত্রিকোণমিতি">`, "একাধিক অধ্যায় হলে কমা দিয়ে লিখুন। ছাত্ররা এই লেখা দিয়ে সার্চ করে পরীক্ষা খুঁজবে।")}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${fld("শুরু", `<input id="xS" type="datetime-local" class="${inp}" value="${esc(x.start)}">`)}${fld("শেষ", `<input id="xE" type="datetime-local" class="${inp}" value="${esc(x.end)}">`)}</div>
       ${fld("পরীক্ষার সময় (মিনিট)", `<input id="xD" type="number" inputmode="numeric" min="1" max="600" class="${inp}" value="${esc(x.dur)}">`)}
       <div class="grid grid-cols-2 gap-3">${fld("এলোমেলো", sel("xH", ["সব", "শুধু প্রশ্ন", "না"], x.shuffle), "")}${fld("উত্তর কখন দেখাবে", sel("xA", ["সময়সীমা শেষে", "জমার পরপরই"], x.ans))}</div>
@@ -1103,12 +1120,16 @@ function exForm(x) {
     </form>`);
   $("#exF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#xGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
-    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: v$("xC"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
+    if (!clsPicked()) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr("অন্তত একটি শ্রেণি টিক দিন (বা 'সকল শ্রেণি')।"); }
+    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: clsPicked(), chapter: v$("xCh"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
     const ttl = v$("xT");
     toast("সংরক্ষিত ✅"); sheetClose(); if (n) go("qs", { id: r.id, title: ttl }); else vExams();
   };
+  const xa = $("#xAll"), xb = [...document.querySelectorAll(".xcb")];
+  xa.onchange = () => { xb.forEach(c => { c.disabled = xa.checked; if (xa.checked) c.checked = false; }); };
+  xb.forEach(c => c.onchange = () => { if (c.checked) { xa.checked = false; } });
   if (!n) $("#xDel").onclick = async () => {
     if (!confirm(`"${x.title}" এবং এর সব প্রশ্ন মুছে যাবে। নিশ্চিত?`)) return;
     const r = await apiPost({ action: "a_exam_del", id: x.id });
