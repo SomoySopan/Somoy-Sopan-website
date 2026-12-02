@@ -1,7 +1,9 @@
+
 /* =====================================================
    ✏️  এখানে আপনার তথ্য বদলান (Edit your data here)
    ===================================================== */
 const CONFIG = {
+  reviewLink: "",                      // Google রিভিউ লিংক (ফাঁকা থাকলে "রিভিউ দিন" বোতাম দেখাবে না)
   whatsapp: "8801575817019",          // দেশের কোডসহ, + ছাড়া
   phones:   ["01575817019"],          // অফিসিয়াল ফোন নম্বর
   facebook: "https://www.facebook.com/profile.php?id=61578112490169",
@@ -107,6 +109,7 @@ $("#contactPhone").textContent = CONFIG.phones.join(", ");
 $("#contactPhone").href = "tel:" + firstPhone.replace(/[^\d+]/g, "");
 $("#footPhones").textContent = CONFIG.phones.join(", ");
 $("#fbLink").href = CONFIG.facebook;
+if (CONFIG.reviewLink && /^https:\/\//.test(CONFIG.reviewLink)) { const rb = $("#reviewBtn"); if (rb) { rb.href = CONFIG.reviewLink; rb.classList.remove("hidden"); rb.classList.add("inline-flex"); } }
 $("#ytLink").href = CONFIG.youtube;
 $("#fbNotice").href = CONFIG.facebook;
 $("#year").textContent = new Date().getFullYear().toLocaleString("bn-BD", { useGrouping: false });
@@ -320,6 +323,23 @@ function parseCSV(t) {
   }
   if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
   return rows;
+}
+// ভর্তি চলছে ব্যানার (অ্যাডমিন অ্যাপ থেকে চালু/বন্ধ হয়)
+if (CONFIG.examApi) {
+  fetch(CONFIG.examApi + (CONFIG.examApi.includes("?") ? "&" : "?") + "action=banner&_=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
+    .then(r => r.json()).then(d => {
+      if (!d || !d.ok || !d.on || !d.text) return;
+      const key = "ssBanner" + (d.v || ""); try { if (localStorage.getItem(key)) return; } catch (e) {}
+      const main = document.querySelector("main"); if (!main) return;
+      let href = String(d.link || ""); if (href.charAt(0) === "#" && !document.querySelector(href)) href = "index.html" + href;
+      const bar = document.createElement("div");
+      bar.className = "bg-gold-500 text-brand-900 text-sm font-semibold flex items-center justify-center gap-3 px-4 py-2";
+      bar.setAttribute("role", "status");
+      const t = document.createElement(href ? "a" : "span"); t.textContent = d.text; if (href) { t.href = href; t.className = "underline underline-offset-2"; }
+      const x = document.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "বন্ধ করুন"); x.textContent = "✕"; x.className = "shrink-0 px-2";
+      x.onclick = () => { bar.remove(); try { localStorage.setItem(key, "1"); } catch (e) {} };
+      bar.append(t, x); main.insertBefore(bar, main.firstChild);
+    }).catch(() => {});
 }
 if (CONFIG.noticeSheet) {
   $("#noticeGrid").innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">নোটিশ লোড হচ্ছে…</p>';

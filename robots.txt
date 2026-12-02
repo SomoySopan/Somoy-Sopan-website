@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://somoysopan.github.io/Somoy-Sopan-website/sitemap.xml
