@@ -41,7 +41,7 @@
       extend: {
         fontFamily: { sans: ['"Hind Siliguri"', 'system-ui', 'sans-serif'] },
         colors: {
-          brand: { 50:'#eef1fd', 100:'#dde3fa', 500:'#3a4fd0', 600:'#2a3bbd', 700:'#1b2aa6', 800:'#141f85', 900:'#0c1458' },
+          brand: { 50:'rgb(var(--b50) / <alpha-value>)', 100:'rgb(var(--b100) / <alpha-value>)', 500:'rgb(var(--b500) / <alpha-value>)', 600:'rgb(var(--b600) / <alpha-value>)', 700:'rgb(var(--b700) / <alpha-value>)', 800:'rgb(var(--b800) / <alpha-value>)', 900:'rgb(var(--b900) / <alpha-value>)' },
           gold: { 400:'#f9cf3d', 500:'#f0b000' }
         }
       }
@@ -49,6 +49,7 @@
   }
 </script>
 <style>
+  :root { --b50: 238 241 253; --b100: 221 227 250; --b500: 58 79 208; --b600: 42 59 189; --b700: 27 42 166; --b800: 20 31 133; --b900: 12 20 88; }
   html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   .sf-card { background: linear-gradient(135deg, rgba(246,196,69,.28), rgba(255,255,255,.08) 55%, rgba(246,196,69,.22)); box-shadow: 0 0 0 1px rgba(246,196,69,.5), 0 18px 40px -12px rgba(0,0,0,.55), 0 0 36px rgba(246,196,69,.25); }
   .sf-title { color: #ffd66b; text-shadow: 1px 1px 0 #f0b83a, 2px 2px 0 #d99a12, 3px 3px 0 #b67f0a, 4px 4px 0 #946405, 5px 7px 10px rgba(0,0,0,.55); letter-spacing: .5px; }
@@ -62,7 +63,7 @@
   @keyframes icHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px) rotate(-6deg); } 70% { transform: translateY(0) rotate(4deg); } }
   @media (prefers-reduced-motion: reduce) { .ic { animation: none !important; } }
   body { font-family: 'Hind Siliguri', system-ui, sans-serif; }
-  .hero-bg { background: linear-gradient(135deg,#0c1458 0%,#1b2aa6 58%,#2a3bbd 100%); }
+  .hero-bg { background: linear-gradient(135deg,rgb(var(--b900)) 0%,rgb(var(--b700)) 58%,rgb(var(--b600)) 100%); }
   .hero-bg::after { content:""; position:absolute; inset:0; background:
       radial-gradient(circle at 85% 15%, rgba(249,207,61,.28), transparent 40%),
       radial-gradient(circle at 10% 90%, rgba(255,255,255,.08), transparent 45%); pointer-events:none; }
@@ -72,7 +73,7 @@
   details > summary { list-style:none; cursor:pointer; }
   details > summary::-webkit-details-marker { display:none; }
   details[open] .faq-ico { transform:rotate(45deg); }
-  .chip-active { background:#1b2aa6; color:#fff; border-color:#1b2aa6; }
+  .chip-active { background:rgb(var(--b700)); color:#fff; border-color:rgb(var(--b700)); }
   .wa-pulse { animation: pulse 2s infinite; }
   @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)} 70%{box-shadow:0 0 0 16px rgba(37,211,102,0)} 100%{box-shadow:0 0 0 0 rgba(37,211,102,0)} }
 .pg-off{display:none!important}
@@ -165,6 +166,14 @@
 </section>
 
 <!-- ============ ABOUT ============ -->
+<section id="clsPick" class="pg-off bg-white py-10 border-b border-slate-100">
+  <div class="max-w-6xl mx-auto px-4 text-center">
+    <h2 class="text-2xl md:text-3xl font-bold text-brand-800">🎓 তুমি কোন শ্রেণিতে পড়ো?</h2>
+    <p class="text-slate-600 mt-2 text-sm md:text-base">শ্রেণি বেছে নিলে সাইটের রং ও সব বিষয়বস্তু শুধু তোমার শ্রেণির জন্য সাজানো হবে। চাইলে যেকোনো সময় বদলাতে বা সব শ্রেণি দেখতে পারো।</p>
+    <div id="clsGridHome" class="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-3xl mx-auto"></div>
+  </div>
+</section>
+
 <!-- ============ EXPLORE: অন্যান্য পাতার ছোট কার্ড ============ -->
 <section id="explore" class="pg-off bg-slate-50 py-10">
   <div class="max-w-6xl mx-auto px-4">
@@ -544,8 +553,8 @@
   <svg viewBox="0 0 32 32" class="w-8 h-8 fill-white"><path d="M16.04 3C9.4 3 4 8.4 4 15.03c0 2.37.69 4.58 1.88 6.45L4 29l7.7-1.84a12 12 0 0 0 4.34.82C22.68 27.98 28 22.6 28 15.97 28 9.35 22.68 3 16.04 3Zm0 22.04c-1.4 0-2.77-.37-3.97-1.07l-.28-.17-4.57 1.09 1.12-4.45-.19-.3a9.9 9.9 0 0 1-1.5-5.3c0-5.5 4.48-9.97 9.99-9.97 5.5 0 9.96 4.47 9.96 9.97s-4.46 10.2-9.56 10.2Zm5.47-7.46c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.78-1.67-2.08-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
 </a>
 
-<script src="photos.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="photos.js?v=14"></script>
+<script src="app.js?v=14"></script>
 
 <!-- ============ চ্যাট সহায়ক (নিয়মভিত্তিক — কোনো বাইরের সার্ভিস বা খরচ নেই) ============ -->
 <button id="botBtn" type="button" aria-label="সহায়কের সঙ্গে কথা বলুন" aria-expanded="false"
@@ -567,6 +576,6 @@
   </form>
   <p class="shrink-0 text-[11px] text-slate-400 text-center pb-2 bg-white">স্বয়ংক্রিয় সহায়ক — ভুল মনে হলে WhatsApp-এ জানান। ব্যক্তিগত তথ্য এখানে লিখবেন না।</p>
 </section>
-<script src="bot.js?v=12"></script>
-<script src="icons.js?v=12"></script>
+<script src="bot.js?v=14"></script>
+<script src="icons.js?v=14"></script>
 </body></html>

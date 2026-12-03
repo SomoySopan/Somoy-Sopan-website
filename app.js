@@ -36,33 +36,33 @@ const EXAM_YEARS = ["২০২৭", "২০২৮"];                            
 const PROGRAMS = [
   // status: "open" = চলমান ভর্তি, "soon" = শীঘ্রই চালু হবে। fee/admissionFee না দিলে "যোগাযোগ করুন" দেখাবে।
   {
-    id: "c910", status: "open", title: "নবম-দশম শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
+    id: "c910", classes: [9, 10], status: "open", title: "নবম-দশম শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
     groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: SUBJECT_CLASSES,
     info: "মানবিক ও ব্যবসায় শাখার পাশাপাশি বিষয়ভিত্তিক ক্লাসের ব্যবস্থা রয়েছে।",
     schedule: "শনি থেকে বৃহস্পতিবার",
     fee: "৳ ২,০০০ / মাস", admissionFee: "৳ ৫০০ (এককালীন)"
   },
   {
-    id: "c1112", status: "open", title: "একাদশ-দ্বাদশ শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
+    id: "c1112", classes: [11, 12], status: "open", title: "একাদশ-দ্বাদশ শ্রেণি", tag: "একাডেমিক ও বিষয়ভিত্তিক",
     groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: SUBJECT_CLASSES,
     info: "মানবিক ও ব্যবসায় শাখার পাশাপাশি বিষয়ভিত্তিক ক্লাসের ব্যবস্থা রয়েছে।",
     schedule: "শনি থেকে বৃহস্পতিবার",
     fee: "৳ ২,৫০০ / মাস", admissionFee: "৳ ৫০০ (এককালীন)"
   },
   {
-    id: "cnu", status: "open", title: "স্নাতক / অনার্স — NU ভর্তি প্রস্তুতি", tag: "জাতীয় বিশ্ববিদ্যালয়",
+    id: "cnu", classes: [13], status: "open", title: "স্নাতক / অনার্স — NU ভর্তি প্রস্তুতি", tag: "জাতীয় বিশ্ববিদ্যালয়",
     groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: [],
     info: "স্নাতক/অনার্স শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের ভর্তি পরীক্ষার্থীদের জন্য বিশেষ প্রস্তুতি কোর্স।",
     schedule: "", fee: "", admissionFee: ""
   },
   {
-    id: "cssc", status: "soon", title: "এসএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এসএসসি",
+    id: "cssc", classes: [10], status: "soon", title: "এসএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এসএসসি",
     groups: ["শুধুমাত্র পরীক্ষা ব্যাচ", "পরীক্ষা ও ক্লাস ব্যাচ"], subjectClasses: [],
     info: "এসএসসি পরীক্ষার্থীদের জন্য শুধুমাত্র পরীক্ষা ব্যাচ এবং পরীক্ষা ও ক্লাস উভয় ব্যাচ চালু থাকবে।",
     schedule: "", fee: "", admissionFee: ""
   },
   {
-    id: "chsc", status: "soon", title: "এইচএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এইচএসসি",
+    id: "chsc", classes: [12], status: "soon", title: "এইচএসসি ফাইনাল", tag: "পরীক্ষার্থীদের জন্য", examLabel: "এইচএসসি",
     groups: ["শুধুমাত্র পরীক্ষা ব্যাচ", "পরীক্ষা ও ক্লাস ব্যাচ"], subjectClasses: [],
     info: "এইচএসসি পরীক্ষার্থীদের জন্য শুধুমাত্র পরীক্ষা ব্যাচ এবং পরীক্ষা ও ক্লাস উভয় ব্যাচ চালু থাকবে।",
     schedule: "", fee: "", admissionFee: ""
@@ -149,8 +149,13 @@ const programCard = p => {
     <a href="#admission" data-prog="${p.id}" class="applyBtn block text-center mt-5 py-3 rounded-xl font-semibold ${soon ? "border-2 border-brand-700 text-brand-700 hover:bg-brand-50" : "bg-brand-700 hover:bg-brand-800 text-white"}">${soon ? "আগ্রহ জানান" : "এই কোর্সে ভর্তি হোন"}</a>
   </article>`;
 };
-$("#programCards").innerHTML = PROGRAMS.filter(p => p.status !== "soon").map(programCard).join("");
-$("#programSoon").innerHTML = PROGRAMS.filter(p => p.status === "soon").map(programCard).join("");
+function noClsMsg(what) { return `<p class="lg:col-span-2 text-center text-slate-600 py-4">${esc(clsLabel(cf.n))}র জন্য এখন কোনো ${what} নেই। <button type="button" data-cp="0" class="underline text-brand-700 font-medium">সব শ্রেণির ${what} দেখুন</button></p>`; }
+function progRender() {
+  const f = p => clsMatch(p), open = PROGRAMS.filter(p => p.status !== "soon" && f(p)), soon = PROGRAMS.filter(p => p.status === "soon" && f(p));
+  $("#programCards").innerHTML = open.length ? open.map(programCard).join("") : (cf.n ? noClsMsg("চলমান কোর্স") : "");
+  $("#programSoon").innerHTML = soon.length ? soon.map(programCard).join("") : (cf.n ? noClsMsg("আসন্ন কোর্স") : "");
+}
+
 
 // Admission form
 const fClass = $("#fClass"), fBatch = $("#fBatch"), fYear = $("#fYear");
@@ -173,7 +178,7 @@ function fillBatches() {
   } else { $("#yearWrap").classList.add("hidden"); fYear.innerHTML = ""; }
 }
 fClass.addEventListener("change", fillBatches);
-document.querySelectorAll(".applyBtn").forEach(b => b.addEventListener("click", () => { fClass.value = b.dataset.prog; fillBatches(); }));
+document.addEventListener("click", e => { const b = e.target.closest(".applyBtn"); if (b) { fClass.value = b.dataset.prog; fillBatches(); } });
 
 // Google Form pre-filled link → ফর্মের জমা দেওয়ার ঠিকানা ও প্রশ্নের entry আইডি বের করে
 function parseFormLink(link) {
@@ -373,17 +378,64 @@ const EXAM_LETTERS = ["ক", "খ", "গ", "ঘ"];
 const ex = { exams: [], offset: 0, run: null, tick: null, loaded: false };
 // শ্রেণি অনুযায়ী ছাঁকনি (পরীক্ষা ও রিসোর্স দুই জায়গায় একই)। সাইন ইন করা শিক্ষার্থীর শ্রেণি জানা থাকলে নিজে থেকেই সেটি বাছা থাকে।
 const cf = { n: 0, picked: false };
+// ---- শ্রেণিভিত্তিক থিম: প্রতি শ্রেণির আলাদা রং (লোগো, নাম ও সোনালি রং সব শ্রেণিতেই একই থাকে) ----
+const CLS_THEME = {"3": {"50": "#eefcfa", "100": "#d8f8f4", "500": "#2fdac3", "600": "#22bfaa", "700": "#1c9c8b", "800": "#15796c", "900": "#0f5249"}, "4": {"50": "#eefbf4", "100": "#daf6e6", "500": "#39d078", "600": "#2bb665", "700": "#239552", "800": "#1b7440", "900": "#124e2b"}, "5": {"50": "#f3fbef", "100": "#e4f5db", "500": "#6dcc3e", "600": "#5bb12f", "700": "#4a9127", "800": "#3a711e", "900": "#274d14"}, "6": {"50": "#fcf3ee", "100": "#f8e4d8", "500": "#e46b25", "600": "#c85919", "700": "#a34914", "800": "#7f3910", "900": "#56260b"}, "7": {"50": "#fceef0", "100": "#f8d8dd", "500": "#da2f4b", "600": "#bf223c", "700": "#9c1c31", "800": "#791526", "900": "#520f1a"}, "8": {"50": "#fbeef6", "100": "#f6daec", "500": "#d03999", "600": "#b62b83", "700": "#95236b", "800": "#741b53", "900": "#4e1238"}, "9": {"50": "#f9effa", "100": "#f1dbf5", "500": "#b641c8", "600": "#9d32ae", "700": "#81298e", "800": "#64206f", "900": "#44164b"}, "10": {"50": "#f3effb", "100": "#e4daf6", "500": "#713bce", "600": "#5e2db4", "700": "#4d2593", "800": "#3c1d72", "900": "#29134e"}, "11": {"50": "#eef7fc", "100": "#d8edf8", "500": "#23a5e7", "600": "#168eca", "700": "#1274a5", "800": "#0e5a81", "900": "#0a3d57"}, "12": {"50": "#fbf0ee", "100": "#f6deda", "500": "#d04d39", "600": "#b63d2b", "700": "#953223", "800": "#74271b", "900": "#4e1a12"}, "13": {"50": "#f3f5f7", "100": "#e3e8ed", "500": "#6a83a0", "600": "#586f89", "700": "#485a70", "800": "#384657", "900": "#26303b"}};
+const CLS_SHORT = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "NU ভর্তি"];
+const CLS_PICKABLE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const clsLabel = n => n === 13 ? "NU ভর্তি প্রস্তুতি" : (CLS_SHORT[n - 1] || "") + " শ্রেণি";
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(" ");
+function applyTheme(n) {
+  const r = document.documentElement, t = CLS_THEME[n];
+  ["50", "100", "500", "600", "700", "800", "900"].forEach(k => { if (t) r.style.setProperty("--b" + k, hexRgb(t[k])); else r.style.removeProperty("--b" + k); });
+  r.dataset.cls = n ? String(n) : "";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t ? t["700"] : "#1b2aa6");
+}
+const LS_CLS = "ssCls";
+(() => { try { const v = localStorage.getItem(LS_CLS); if (v !== null) { const n = +v; if (n === 0 || CLS_PICKABLE.includes(n)) { cf.n = n; cf.picked = true; } } } catch (e) {} applyTheme(cf.n); })();
+function clsGridHtml() {
+  return '<button type="button" data-cp="0" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold text-sm col-span-3 sm:col-span-1 md:col-span-1' + (!cf.n ? ' ring-4 ring-gold-400' : '') + '">সব শ্রেণি</button>'
+    + CLS_PICKABLE.map(n => `<button type="button" data-cp="${n}" style="background:${CLS_THEME[n]["700"]}" class="py-3 rounded-xl text-white font-semibold text-sm shadow-sm hover:opacity-90${cf.n === n ? " ring-4 ring-gold-400" : ""}">${n === 13 ? "NU ভর্তি" : clsLabel(n)}</button>`).join("");
+}
+function clsUiSync() {
+  const g = $("#clsGridHome"); if (g) g.innerHTML = clsGridHtml();
+  const st = $("#clsStrip");
+  if (st) st.innerHTML = cf.n
+    ? `<span class="font-semibold">🎓 ${clsLabel(cf.n)}</span><span class="hidden sm:inline text-slate-600">— সাইট এখন শুধু এই শ্রেণির জন্য</span><button type="button" data-cstrip="pick" class="underline font-medium">শ্রেণি বদলান</button><button type="button" data-cp="0" class="underline font-medium">সব শ্রেণি দেখুন</button>`
+    : `<span>🎓 নিজের শ্রেণি বেছে নিলে সাইট তোমার জন্য সাজবে</span><button type="button" data-cstrip="pick" class="px-3 py-1 rounded-full bg-brand-700 text-white font-semibold">শ্রেণি বাছুন</button>`;
+}
+function clsStripInit() {
+  const main = document.querySelector("main"); if (!main || $("#clsStrip")) return;
+  const d = document.createElement("div"); d.id = "clsStrip"; d.className = "bg-brand-50 border-b border-brand-100 text-brand-800 text-sm flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2";
+  main.insertBefore(d, main.firstChild);
+}
+function clsModal() {
+  let m = $("#clsModalBox");
+  if (!m) { m = document.createElement("div"); m.id = "clsModalBox"; m.className = "fixed inset-0 z-[80] bg-black/60 flex items-end sm:items-center justify-center p-4 hidden"; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m) m.classList.add("hidden"); }); }
+  m.innerHTML = `<div class="bg-white rounded-2xl p-5 w-full max-w-md" role="dialog" aria-label="শ্রেণি বাছুন"><div class="flex items-center justify-between mb-3"><h3 class="font-bold text-lg text-brand-800">🎓 তুমি কোন শ্রেণিতে পড়ো?</h3><button type="button" data-cm="x" class="px-2 text-xl" aria-label="বন্ধ">✕</button></div><div class="grid grid-cols-3 gap-2">${clsGridHtml()}</div></div>`;
+  m.classList.remove("hidden");
+}
+document.addEventListener("click", e => {
+  const cp = e.target.closest("[data-cp]"); if (cp) { clsPick(+cp.dataset.cp); const m = $("#clsModalBox"); if (m) m.classList.add("hidden"); return; }
+  if (e.target.closest("[data-cstrip]")) { if ($("#clsPick") && !$("#clsPick").classList.contains("pg-off")) { $("#clsPick").scrollIntoView({ behavior: "smooth", block: "center" }); } else clsModal(); return; }
+  if (e.target.closest("[data-cm]")) { $("#clsModalBox").classList.add("hidden"); }
+});
 const clsNum = label => { const i = CLS_FILTER.indexOf(label); return i < 0 ? 0 : i + 1; };
 const clsMatch = it => !cf.n || !it.classes || !it.classes.length || it.classes.includes(cf.n);
 function clsOptions() { return '<option value="0">সব শ্রেণি</option>' + CLS_FILTER.map((c, i) => `<option value="${i + 1}" ${cf.n === i + 1 ? "selected" : ""}>${c}</option>`).join(""); }
-function clsSync() { ["#exFilterCls", "#resCls"].forEach(id => { const s = $(id); if (s) s.innerHTML = clsOptions(); }); }
-function clsPick(n) { cf.n = n; cf.picked = true; clsSync(); if (ex.loaded) exRender(); resRender(); }
+function clsSync() { ["#exFilterCls", "#resCls"].forEach(id => { const s = $(id); if (s) s.innerHTML = clsOptions(); }); clsUiSync(); }
+function clsRefresh() {
+  applyTheme(cf.n); clsSync();
+  if (ex.loaded) exRender();
+  resRender(); if (typeof rtRender === "function" && rt.items) rtRender(); if (typeof crRender === "function") crRender(); progRender();
+  if (cf.n && honor.d) { const l = CLS_FILTER[cf.n - 1]; if (honor.d.classes.some(c => c.cls === l)) honor.cls = l; honorRender(); }
+}
+function clsPick(n) { cf.n = n; cf.picked = true; try { localStorage.setItem(LS_CLS, String(n)); } catch (e) {} clsRefresh(); }
 function clsFromProfile() {
   if (cf.picked) return;
   const n = au.profile ? clsNum(au.profile.cls) : 0;
-  if (n && n !== cf.n) { cf.n = n; clsSync(); if (ex.loaded) exRender(); resRender(); }
+  if (n && n !== cf.n && CLS_PICKABLE.includes(n)) { cf.n = n; clsRefresh(); }
 }
-clsSync();
+clsStripInit(); clsSync(); progRender();
 $("#exFilterCls").addEventListener("change", e => clsPick(+e.target.value));
 $("#exSearch").addEventListener("input", () => exRender());
 
@@ -549,10 +601,10 @@ function exAction(e, st) {
 const EX_SYN = [["গণিত", "অঙ্ক", "math", "maths", "mathematics"], ["ইংরেজি", "english"], ["বিজ্ঞান", "science"], ["পদার্থ", "পদার্থবিজ্ঞান", "physics"], ["রসায়ন", "chemistry"], ["জীব", "জীববিজ্ঞান", "biology"], ["হিসাব", "হিসাববিজ্ঞান", "accounting"], ["ব্যবসায়", "ব্যবসা", "business"], ["অর্থনীতি", "economics"], ["আইসিটি", "ict", "তথ্য ও যোগাযোগ প্রযুক্তি"], ["বাংলা", "bangla", "bengali"], ["উচ্চতর গণিত", "higher math"]];
 const exNorm = t => String(t || "").normalize("NFC").replace(/[\u200c\u200d]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).toLowerCase();
 function exHay(e) {
-  const names = ((e.classes && e.classes.length) ? e.classes : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map(n => (CLS_NAMES_BN[n - 1] || "") + " " + n + " class " + n);
+  const names = ((e.classes && e.classes.length) ? e.classes : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]).map(n => (CLS_NAMES_BN[n - 1] || "") + " " + n + " class " + n);
   return exNorm([e.title, e.kind, e.chapter, e.cls, names.join(" "), "শ্রেণি", "class"].join(" "));
 }
-const CLS_NAMES_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ"];
+const CLS_NAMES_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "NU ভর্তি"];
 function exSearchMatch(e, q) {
   const hay = exHay(e), toks = exNorm(q).split(/[\s,;]+/).filter(Boolean);
   return toks.every(t => {
@@ -1234,7 +1286,7 @@ async function authInit() {
     au.fb = firebase.auth(); au.fb.languageCode = "bn";
     au.fb.onAuthStateChanged(async u => {
       au.user = u; au.ready = true;
-      if (!u) { au.profile = null; au.tokens = undefined; cf.n = 0; cf.picked = false; clsSync(); if ($("#examModal").classList.contains("hidden")) $("#examBody").innerHTML = ""; }
+      if (!u) { au.profile = null; au.tokens = undefined; if (!cf.picked) { cf.n = 0; clsSync(); } if ($("#examModal").classList.contains("hidden")) $("#examBody").innerHTML = ""; }
       authBtnUpdate();
       await exLoad();
       if (lr.tab !== "exams" && !lr.run) exTab(lr.tab);
@@ -1675,9 +1727,14 @@ const bkeyOf = s => String(s || "").replace(/[০-৯]/g, c => "০১২৩৪�
 function crLoad() {
   return exApi({ action: "courses" }).then(d => {
     if (!d.ok) throw new Error("bad");
-    const items = d.items || []; window.CR_ITEMS = items;
-    $("#courses").classList.toggle("hidden", !items.length);
-    document.querySelectorAll(".crNav").forEach(a => a.classList.toggle("hidden", !items.length));
+    window.CR_ALL = d.items || []; crRender();
+  }).catch(() => {});
+}
+function crRender() {
+  if (!window.CR_ALL) return;
+  { const items = CR_ALL.filter(clsMatch); window.CR_ITEMS = items;
+    $("#courses").classList.toggle("hidden", !CR_ALL.length);
+    document.querySelectorAll(".crNav").forEach(a => a.classList.toggle("hidden", !CR_ALL.length));
     const col = { "চালু": "bg-emerald-100 text-emerald-800", "শীঘ্রই": "bg-amber-100 text-amber-800", "ভর্তি বন্ধ": "bg-slate-200 text-slate-600" };
     $("#crGrid").innerHTML = items.map(c => {
       const msg = `আসসালামু আলাইকুম, আমি "${c.title}" অনলাইন কোর্স সম্পর্কে জানতে চাই।`;
@@ -1689,8 +1746,8 @@ function crLoad() {
         ${c.desc ? `<p class="text-sm text-slate-700 mt-3 leading-relaxed">${esc(c.desc)}</p>` : ""}
         <p class="text-sm mt-3">${c.start ? `📅 শুরু: <b>${esc(bnD(c.start))}</b><br>` : ""}${c.fee ? `💰 মাসিক ফি: <b>৳${bnD(c.fee)}</b>` : "💰 ফি: যোগাযোগ করুন"}</p>
         <div class="mt-auto pt-4">${act}</div></article>`;
-    }).join("");
-  }).catch(() => {});
+    }).join("") || (cf.n ? `<p class="md:col-span-2 lg:col-span-3 text-center text-slate-600">${esc(clsLabel(cf.n))}র জন্য এখন কোনো অনলাইন কোর্স নেই। <button type="button" data-cp="0" class="underline text-brand-700 font-medium">সব শ্রেণির কোর্স দেখুন</button></p>` : "");
+  }
 }
 $("#crAsk").addEventListener("click", e => { e.preventDefault(); window.open(waUrl("আসসালামু আলাইকুম, আমি একটি অনলাইন কোর্স সম্পর্কে জানতে চাই।"), "_blank", "noopener"); });
 function rtLoad() {
@@ -1702,7 +1759,8 @@ function rtRender() {
   sec.classList.toggle("hidden", !show);
   document.querySelectorAll(".rtNav").forEach(a => a.classList.toggle("hidden", !show));
   if (!show) return;
-  const batches = Array.from(new Set(rt.items.map(i => i.batch).filter(Boolean)));
+  const rtAll = rt.items, rtF = rtAll.filter(clsMatch);
+  const batches = Array.from(new Set(rtF.map(i => i.batch).filter(Boolean)));
   if (!rt.touched && !rt.pick && au.profile && au.profile.batch) {
     const mine = batches.find(b => bkeyOf(b) === bkeyOf(au.profile.batch)); if (mine) rt.pick = mine;
   }
@@ -1710,9 +1768,9 @@ function rtRender() {
   const sel = $("#rtBatch");
   sel.innerHTML = '<option value="">সব ব্যাচ / শ্রেণি</option>' + batches.map(b => `<option ${b === rt.pick ? "selected" : ""}>${esc(b)}</option>`).join("");
   sel.onchange = () => { rt.pick = sel.value; rt.touched = true; rtRender(); };
-  const list = rt.items.filter(i => !rt.pick || i.batch === rt.pick || !i.batch);
+  const list = rtF.filter(i => !rt.pick || i.batch === rt.pick || !i.batch);
   const groups = {}; list.forEach(i => (groups[i.batch || "সব ব্যাচ"] = groups[i.batch || "সব ব্যাচ"] || []).push(i));
-  $("#rtGrid").innerHTML = Object.keys(groups).map(g => rtTable(groups[g], g)).join("");
+  $("#rtGrid").innerHTML = Object.keys(groups).map(g => rtTable(groups[g], g)).join("") || (cf.n ? `<p class="text-center text-slate-600">${esc(clsLabel(cf.n))}র জন্য রুটিন এখনো যোগ হয়নি। <button type="button" data-cp="0" class="underline text-brand-700 font-medium">সব শ্রেণির রুটিন দেখুন</button></p>` : "");
 }
 
 // ছবির মতো টেবিল: সারিতে বার, কলামে সময়; ঘরে বিষয় (শিক্ষক/স্থান ছোট করে)
@@ -2129,7 +2187,7 @@ window.addEventListener("scroll", () => toTop.classList.toggle("hidden", window.
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 /* ---------- পাতা-ভাগ: অন্য পাতার অংশে যাওয়া ---------- */
-const PAGE_OF = {"home": "index.html", "explore": "index.html", "about": "index.html", "why": "index.html", "programs": "index.html", "admission": "index.html", "notices": "index.html", "testimonials": "index.html", "games": "index.html", "contact": "index.html", "exams": "exams.html", "resources": "resources.html", "honor": "honor.html", "routine": "routine.html", "classes": "courses.html", "courses": "courses.html", "faq": "faq.html"};
+const PAGE_OF = {"home": "index.html", "clsPick": "index.html", "explore": "index.html", "about": "index.html", "why": "index.html", "programs": "index.html", "admission": "index.html", "notices": "index.html", "testimonials": "index.html", "games": "index.html", "contact": "index.html", "exams": "exams.html", "resources": "resources.html", "honor": "honor.html", "routine": "routine.html", "classes": "courses.html", "courses": "courses.html", "faq": "faq.html"};
 document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const id = a.getAttribute("href").slice(1); if (!id) return;
