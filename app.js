@@ -550,7 +550,7 @@ const EX_SYN = [["গণিত", "অঙ্ক", "math", "maths", "mathematics"]
 const exNorm = t => String(t || "").normalize("NFC").replace(/[\u200c\u200d]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).toLowerCase();
 function exHay(e) {
   const names = ((e.classes && e.classes.length) ? e.classes : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map(n => (CLS_NAMES_BN[n - 1] || "") + " " + n + " class " + n);
-  return exNorm([e.title, e.chapter, e.cls, names.join(" "), "শ্রেণি", "class"].join(" "));
+  return exNorm([e.title, e.kind, e.chapter, e.cls, names.join(" "), "শ্রেণি", "class"].join(" "));
 }
 const CLS_NAMES_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ"];
 function exSearchMatch(e, q) {
@@ -589,6 +589,7 @@ function exRender() {
         ${e.paid && e.fee > 0 ? `<span class="text-xs rounded-full px-3 py-1 font-semibold ${unlocked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gold-500/15 text-amber-800 border border-amber-300"}">${unlocked ? "✔ আনলক" : "🪙 " + bnD(e.fee) + " টোকেন"}</span>` : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">ফ্রি</span>`}
       </div>
       <h3 class="font-semibold text-lg text-brand-800 leading-snug">${esc(e.title)}</h3>
+      ${e.kind ? `<p class="mt-1"><span class="text-[11px] rounded-full bg-gold-500/15 text-amber-800 border border-amber-300 px-2 py-0.5 font-medium">${esc(e.kind)}</span></p>` : ""}
       ${e.chapter ? `<p class="text-sm text-brand-700 mt-0.5">📖 ${esc(e.chapter)}</p>` : ""}
       ${e.classes && e.classes.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${e.classes.map(n => `<span class="text-[11px] rounded-full bg-brand-50 text-brand-800 px-2 py-0.5">${CLS_NAMES_BN[n - 1] || bnD(n)}</span>`).join("")}</div>` : e.cls ? `<p class="text-xs text-slate-500 mt-0.5">${esc(e.cls)}</p>` : ""}
       <ul class="text-sm text-slate-600 mt-3 space-y-1">

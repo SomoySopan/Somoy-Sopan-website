@@ -1024,7 +1024,7 @@ function exCard(x, i, now) {
   const s = exMs(x.start), e = exMs(x.end);
   const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
   return `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2">
-    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}</p>${x.chapter ? `<p class="text-xs text-brand-700">📖 ${esc(x.chapter)}</p>` : `<p class="text-[11px] text-amber-700">অধ্যায় দেওয়া নেই — ✏ চেপে যোগ করুন</p>`}<p class="text-xs text-slate-500">${x.clsAll ? "সকল শ্রেণি" : (x.clsList || []).map(n => CLS_BN[n - 1]).join(", ") || esc(x.cls)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}${x.kind ? ` <span class="text-[11px] rounded-full bg-brand-50 text-brand-800 px-2 py-0.5 align-middle">${esc(x.kind)}</span>` : ""}</p>${x.chapter ? `<p class="text-xs text-brand-700">📖 ${esc(x.chapter)}</p>` : `<p class="text-[11px] text-amber-700">অধ্যায় দেওয়া নেই — ✏ চেপে যোগ করুন</p>`}<p class="text-xs text-slate-500">${x.clsAll ? "সকল শ্রেণি" : (x.clsList || []).map(n => CLS_BN[n - 1]).join(", ") || esc(x.cls)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
     <p class="text-xs text-slate-500 mt-1">প্রশ্ন <b>${bn(x.qcount)}</b> • অংশগ্রহণ <b>${bn(x.attempts)}</b></p>
     <div class="grid grid-cols-3 gap-2 mt-2"><button type="button" data-q="${i}" class="${btnP} !py-2 !px-2 text-sm">প্রশ্ন</button><button type="button" data-e="${i}" class="${btnS}">✏ সম্পাদনা</button>${x.archived ? `<button type="button" data-ar="${i}" class="${btnS} !border-emerald-300 !text-emerald-800">↩ ফেরান</button>` : `<button type="button" data-ar="${i}" class="${btnS}">🗄 আর্কাইভ</button>`}</div></div>`;
 }
@@ -1084,6 +1084,7 @@ async function vExams() {
     }
   };
 }
+const EX_KINDS = ["মডেল টেস্ট", "অধ্যায়ভিত্তিক পরীক্ষা", "সাপ্তাহিক পরীক্ষা", "মাসিক পরীক্ষা", "অনুশীলন পরীক্ষা", "চূড়ান্ত পরীক্ষা", "ভর্তি পরীক্ষা"];
 const CLS_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ"];
 function clsBoxes(x) {
   const all = x.clsAll !== false && !(x.clsList && x.clsList.length), sel = new Set(x.clsList || []);
@@ -1107,6 +1108,7 @@ function exForm(x) {
     <form id="exF" class="grid gap-3" novalidate>
       ${fld("পরীক্ষার নাম", `<input id="xT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত মডেল টেস্ট ১">`)}
       ${fld("কোন কোন শ্রেণির জন্য", clsBoxes(x), "একাধিক শ্রেণি টিক দিতে পারেন। 'সকল শ্রেণি' টিক দিলে সবাই দেখবে।")}
+      ${fld("পরীক্ষার ধরন (ঐচ্ছিক)", `<input id="xKd" list="kindl" class="${inp}" maxlength="40" value="${esc(x.kind || "")}" placeholder="তালিকা থেকে বাছুন বা নিজে লিখুন"><datalist id="kindl">${EX_KINDS.map(k => `<option value="${k}">`).join("")}</datalist>`, "যেমন মডেল টেস্ট, সাপ্তাহিক পরীক্ষা। নিজের মতো নতুন ধরনও লিখতে পারেন।")}
       ${fld("অধ্যায় / বিষয় (ঐচ্ছিক)", `<input id="xCh" class="${inp}" maxlength="200" value="${esc(x.chapter || "")}" placeholder="যেমন: গণিত — অধ্যায় ২, অধ্যায় ৩: ত্রিকোণমিতি">`, "একাধিক অধ্যায় হলে কমা দিয়ে লিখুন। ছাত্ররা এই লেখা দিয়ে সার্চ করে পরীক্ষা খুঁজবে।")}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${fld("শুরু", `<input id="xS" type="datetime-local" class="${inp}" value="${esc(x.start)}">`)}${fld("শেষ", `<input id="xE" type="datetime-local" class="${inp}" value="${esc(x.end)}">`)}</div>
       ${fld("পরীক্ষার সময় (মিনিট)", `<input id="xD" type="number" inputmode="numeric" min="1" max="600" class="${inp}" value="${esc(x.dur)}">`)}
@@ -1121,7 +1123,7 @@ function exForm(x) {
   $("#exF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#xGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
     if (!clsPicked()) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr("অন্তত একটি শ্রেণি টিক দিন (বা 'সকল শ্রেণি')।"); }
-    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: clsPicked(), chapter: v$("xCh"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: clsPicked(), kind: v$("xKd"), chapter: v$("xCh"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
     const ttl = v$("xT");
