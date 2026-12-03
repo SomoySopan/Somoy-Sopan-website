@@ -660,6 +660,7 @@ function exEntry(e, msg) {
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
       <ul class="text-sm text-slate-600 space-y-1 mb-4">
         <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
+        <li>🚫 পরীক্ষা চলাকালীন অন্য অ্যাপ বা ট্যাবে সর্বোচ্চ <b>একবার</b> যাওয়া যাবে। দ্বিতীয়বার গেলেই উত্তর নিজে থেকে জমা হয়ে যাবে।</li>
         <li>⚠ "পরীক্ষা শুরু করুন" চাপলেই টাইমার চালু হবে; সময় শেষ হলে উত্তর নিজে থেকেই জমা হবে।</li>
         <li>একই মোবাইল নম্বর${au.user ? "/অ্যাকাউন্ট" : ""} দিয়ে একবারই অংশ নেওয়া যাবে।</li>
         <li>ভুল উত্তরে নম্বর কাটা যাবে না।</li>
@@ -756,14 +757,26 @@ function exPaper() {
   };
   t(); ex.tick = setInterval(t, 250);
 }
+const EX_MAX_LEAVE = 1;   // পরীক্ষা চলাকালীন সর্বোচ্চ কতবার অন্য অ্যাপ/ট্যাবে যাওয়া চলবে
+function exLeaveWarn() {
+  if (document.getElementById("exLeaveBox")) return;
+  const d = document.createElement("div"); d.id = "exLeaveBox"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+  d.className = "fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-5";
+  d.innerHTML = `<div class="bg-white rounded-2xl p-6 max-w-sm text-center"><div class="text-4xl mb-2">⚠️</div><p class="font-bold text-red-700 text-lg">আপনি পরীক্ষা ছেড়ে বাইরে গিয়েছিলেন!</p><p class="text-slate-700 mt-2 text-sm leading-relaxed">এটা আপনার <b>প্রথম ও শেষ সুযোগ</b> ছিল। আর একবার অন্য অ্যাপ বা ট্যাবে গেলে আপনার উত্তর নিজে থেকেই জমা হয়ে যাবে।</p><button type="button" class="mt-4 w-full py-3 rounded-xl bg-brand-700 text-white font-semibold">বুঝেছি, পরীক্ষা চালিয়ে যাই</button></div>`;
+  d.querySelector("button").onclick = () => d.remove(); document.body.appendChild(d);
+}
 function exSwShow() {
   const r = ex.run, el = $("#exSw"); if (!r || !el) return;
-  if (r.sw > 0) { el.textContent = "⚠ অন্য অ্যাপ/ট্যাবে গেছেন " + bnD(r.sw) + " বার"; el.classList.remove("hidden"); } else el.classList.add("hidden");
+  if (r.sw > 0) { el.textContent = "⚠ অন্য অ্যাপ/ট্যাবে গেছেন " + bnD(r.sw) + " বার (আর একবার গেলে উত্তর জমা হয়ে যাবে)"; el.classList.remove("hidden"); } else el.classList.add("hidden");
 }
 document.addEventListener("visibilitychange", () => {
   const r = ex.run; if (!r || r.done || r.submitting) return;
-  if (document.hidden) { if (!r.hideAt) { r.hideAt = Date.now(); r.sw++; } }
-  else if (r.hideAt) { r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; exSwShow(); }
+  if (document.hidden) {
+    if (!r.hideAt) { r.hideAt = Date.now(); r.sw++; if (r.sw > EX_MAX_LEAVE) { r.kicked = true; exSubmit("leave"); } }
+  } else if (r.hideAt) {
+    r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; exSwShow();
+    if (r.sw === EX_MAX_LEAVE) exLeaveWarn();
+  }
 });
 function exMark() {
   const r = ex.run; if (!r) return;
@@ -780,7 +793,7 @@ async function exSubmit(auto) {
   const blanks = r.n - Object.keys(r.ans).length;
   if (!auto && !confirm((blanks ? `${bnD(blanks)}টি প্রশ্নের উত্তর দেননি। ` : "") + "উত্তর জমা দিলে আর বদলানো যাবে না। জমা দেবেন?")) return;
   r.submitting = true; clearInterval(ex.tick);
-  exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
+  exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto === "leave" ? "দ্বিতীয়বার অন্য অ্যাপে যাওয়ায় " : auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
   if (r.hideAt) { r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; }
   const arr = []; for (let i = 0; i < r.n; i++) arr.push(r.ans[i] === undefined ? "" : r.ans[i]);
   let d = null, lastErr = NET_MSG;
