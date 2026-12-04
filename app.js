@@ -967,8 +967,9 @@ const lrImg = q => q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নে�
 /* ---- অনুশীলন ---- */
 async function lrPractice() {
   const d = await lrCall({ action: "practice_info" }); if (!d) return;
+  let fc = null; try { const f = await exApi({ action: "my_focus" }); if (f && f.ok) fc = f; } catch (x) {}
   const opts = ['<option value="">সব বিষয়/অধ্যায়</option>'].concat(d.topics.map(t => `<option value="${esc(t.topic)}">${esc(t.topic)} (${bnD(t.count)}টি)</option>`)).join("");
-  lrP().innerHTML = `<div class="${lrCard}">
+  lrP().innerHTML = lrFocusHtml(fc, d) + `<div class="${lrCard} mt-4">
       <h3 class="font-bold text-brand-800 text-lg">🎯 অনুশীলন মোড</h3>
       <p class="text-sm text-slate-600 mt-1">টাইমার নেই। প্রতিটি উত্তর দেওয়ামাত্র সঠিক/ভুল ও ব্যাখ্যা দেখুন। প্রশ্ন আসে আপনার শ্রেণির শেষ হওয়া পরীক্ষাগুলো থেকে। এটি সবার জন্য বিনামূল্যে।</p>
       ${d.total ? `<div class="grid gap-3 mt-4">
@@ -985,6 +986,35 @@ async function lrPractice() {
     </div>`;
   const go = $("#prGo"); if (go) go.addEventListener("click", () => lrStart({ mode: "topic", topic: $("#prTopic").value, n: $("#prN").value }));
   const w = $("#prWrong"); if (w) w.addEventListener("click", () => lrStart({ mode: "wrong", n: 20 }));
+  lrFocusBind(fc);
+}
+/* ---- আমার ফোকাস: পরের করণীয়, দুর্বল টপিক, ঝালাই, স্ট্রিক ---- */
+function lrHabitLine(h) {
+  if (!h) return "";
+  const a = [`🔥 টানা <b>${bnD(h.streak)}</b> দিন`];
+  if (h.freezes) a.push(`❄️ ফ্রিজ ${bnD(h.freezes)}টি`);
+  if (h.next && h.streak) a.push(`🎯 পরের লক্ষ্য ${bnD(h.next)} দিন (আর ${bnD(h.toNext)})`);
+  return a.join(" &nbsp;•&nbsp; ");
+}
+function lrFocusHtml(f, d) {
+  if (!f) return "";
+  const rec = f.rec || { kind: "none" };
+  const recTxt = rec.kind === "review" ? `🧠 আজ <b>${bnD(rec.n)}টি</b> ভুল-করা প্রশ্ন ঝালাই করার সময় হয়েছে` : rec.kind === "topic" ? `📉 <b>${esc(rec.topic)}</b>-এ আপনি একটু দুর্বল (${lrPct(rec.pc)})। এই টপিকের ১০টি প্রশ্ন করে ফেলুন` : rec.kind === "wrong" ? `🔁 আপনার <b>${bnD(rec.n)}টি</b> ভুল প্রশ্ন বাকি। আগে সেগুলো ঠিক করুন` : rec.kind === "mixed" ? "🎯 আজ ১০টি মিশ্র প্রশ্ন করে হাত চালু রাখুন" : "";
+  const weak = (f.weak || []).map(t => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 first:border-0"><div class="min-w-0"><p class="font-medium truncate">${esc(t.topic)}</p><div class="h-1.5 bg-slate-100 rounded mt-1 w-32"><div class="h-1.5 rounded bg-red-400" style="width:${Math.max(4, Math.round(t.pc))}%"></div></div></div><span class="text-xs text-slate-500 shrink-0">${lrPct(t.pc)}</span>${t.pool ? `<button type="button" data-wt="${esc(t.topic)}" class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-700 text-white text-sm">অনুশীলন</button>` : ""}</div>`).join("");
+  return `<div class="${lrCard}">
+      <h3 class="font-bold text-brand-800 text-lg">🧭 আমার ফোকাস</h3>
+      <p class="text-sm text-amber-800 mt-1">${lrHabitLine(f.habit)}${f.habit && !f.habit.today ? " — আজ একটি কাজ করলেই ধারা থাকবে" : ""}</p>
+      ${recTxt ? `<div class="mt-3 rounded-xl bg-brand-50 border border-brand-100 p-3"><p class="text-sm">${recTxt}</p><button type="button" id="fcGo" class="${lrBtn} mt-2 w-full">এখনই শুরু করি</button></div>` : '<p class="text-sm text-slate-500 mt-3">পরীক্ষা দিলে বা অনুশীলন করলে এখানে আপনার করণীয় ও দুর্বল টপিক দেখা যাবে।</p>'}
+      ${weak ? `<h4 class="font-semibold text-sm mt-4 mb-1">দুর্বল টপিক</h4>${weak}` : ""}
+      ${f.due ? `<p class="text-xs text-slate-500 mt-3">🧠 শিখে ফেলা ভুলগুলো ৭, ১৪, ২১, ৩০ দিন পর আবার আসে — যাতে ভুলে না যান। এখন ঝালাইয়ের অপেক্ষায়: ${bnD(f.due)}টি।</p><button type="button" id="fcRev" class="w-full mt-2 py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">🧠 ঝালাই করি</button>` : ""}
+    </div>`;
+}
+function lrFocusBind(f) {
+  if (!f) return;
+  const rec = f.rec || {};
+  const go = $("#fcGo"); if (go) go.addEventListener("click", () => lrStart(rec.kind === "review" ? { mode: "review", n: Math.min(20, rec.n) } : rec.kind === "topic" ? { mode: "topic", topic: rec.topic, n: 10 } : rec.kind === "wrong" ? { mode: "wrong", n: 20 } : { mode: "topic", topic: "", n: 10 }));
+  const rv = $("#fcRev"); if (rv) rv.addEventListener("click", () => lrStart({ mode: "review", n: Math.min(20, f.due) }));
+  document.querySelectorAll("[data-wt]").forEach(b => b.addEventListener("click", () => lrStart({ mode: "topic", topic: b.dataset.wt, n: 10 })));
 }
 async function lrStart(par) {
   lr.tab = "practice";
@@ -1025,6 +1055,7 @@ async function lrFinish() {
       <p class="text-sm text-brand-100">অনুশীলনের ফল</p>
       <p class="text-5xl font-bold mt-2">${bnD(ok)} <span class="text-2xl text-brand-100">/ ${bnD(r.res.length)}</span></p>
       <p class="mt-2 text-sm">✅ সঠিক ${bnD(ok)} &nbsp;•&nbsp; ❌ ভুল ${bnD(bad)} &nbsp;•&nbsp; ${lrPct(ok * 100 / r.res.length)}</p>
+      ${sv && sv.habit ? `<p class="mt-3 bg-white/15 rounded-xl py-2 text-sm">${sv.habit.hit ? "🏆 " + bnD(sv.habit.hit) + " দিনের মাইলফলক ছুঁয়েছেন! " : ""}${lrHabitLine(sv.habit)}</p>` : ""}
       ${sv && sv.learnedNow && sv.learnedNow.length ? `<p class="mt-3 bg-white/15 rounded-xl py-2 text-sm">🌟 ${bnD(sv.learnedNow.length)}টি ভুল প্রশ্ন আপনি শিখে ফেলেছেন!</p>` : ""}
     </div>
     ${fail ? '<p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">⚠ এই ফল সংরক্ষণ করা যায়নি (ইন্টারনেট সমস্যা)। অগ্রগতিতে যোগ হবে না।</p>' : ""}
@@ -1468,11 +1499,11 @@ async function dailyLoad() {
   let d; try { d = await exApi({ action: "daily" }); } catch (x) { return; }
   if (!d || !d.ok || d.none || !d.q) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  const q = d.q, st = { done: !!d.answered, mine: d.mine || null, streak: d.streak || 0 };
+  const q = d.q, st = { done: !!d.answered, mine: d.mine || null, streak: d.streak || 0, habit: d.habit || null };
   const draw = () => {
     const m = st.mine;
     box.innerHTML = `<div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-5">
-      <div class="flex items-center justify-between gap-2 mb-2"><span class="font-bold text-brand-800">🔥 আজকের প্রশ্ন</span>${st.streak ? `<span class="text-xs font-semibold rounded-full bg-amber-100 text-amber-800 px-3 py-1">🔥 টানা ${bnD(st.streak)} দিন</span>` : ""}</div>
+      <div class="flex items-center justify-between gap-2 mb-2"><span class="font-bold text-brand-800">🔥 আজকের প্রশ্ন</span>${st.streak ? `<span class="text-xs font-semibold rounded-full bg-amber-100 text-amber-800 px-3 py-1">🔥 টানা ${bnD(st.streak)} দিন${st.habit && st.habit.freezes ? " • ❄️" + bnD(st.habit.freezes) : ""}</span>` : ""}</div>
       ${q.topic ? `<p class="text-xs text-slate-500 mb-1">${esc(q.topic)}</p>` : ""}
       <p class="font-medium leading-relaxed" style="white-space:pre-line">${esc(q.q)}</p>
       ${q.img ? `<img src="${esc(q.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-56 mx-auto my-3" onerror="this.style.display='none'">` : ""}
@@ -1481,7 +1512,7 @@ async function dailyLoad() {
         if (m) { if (o.k === m.correct) cls = "border-emerald-500 bg-emerald-50"; else if (o.k === m.chosen) cls = "border-red-400 bg-red-50"; }
         return `<button type="button" data-dk="${o.k}" ${m ? "disabled" : ""} class="text-left flex gap-3 items-start rounded-xl border px-3 py-3 ${cls}"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[j]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`;
       }).join("")}</div>
-      ${m ? `<p class="mt-3 text-sm font-semibold ${m.ok ? "text-emerald-700" : "text-red-700"}">${m.ok ? "✅ সঠিক! চমৎকার।" : "❌ এবার হয়নি, কাল আবার চেষ্টা করুন।"}</p>${m.explain ? `<p class="text-sm text-slate-700 mt-1 bg-slate-50 rounded-lg px-3 py-2" style="white-space:pre-line">${esc(m.explain)}</p>` : ""}<p class="text-xs text-slate-500 mt-2">কাল নতুন প্রশ্ন আসবে। ধারা ধরে রাখতে প্রতিদিন উত্তর দিন।</p>` : `<p id="dqMsg" class="text-xs text-slate-500 mt-3">${au.user ? "একটি উত্তর বেছে নিন।" : "উত্তর দিতে সাইন ইন করতে হবে।"}</p>`}</div>`;
+      ${m ? `<p class="mt-3 text-sm font-semibold ${m.ok ? "text-emerald-700" : "text-red-700"}">${m.ok ? "✅ সঠিক! চমৎকার।" : "❌ এবার হয়নি, কাল আবার চেষ্টা করুন।"}</p>${m.explain ? `<p class="text-sm text-slate-700 mt-1 bg-slate-50 rounded-lg px-3 py-2" style="white-space:pre-line">${esc(m.explain)}</p>` : ""}${st.habit && st.habit.hit ? `<p class="mt-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">🏆 ${bnD(st.habit.hit)} দিনের মাইলফলক! চমৎকার ধারাবাহিকতা।</p>` : ""}${st.habit && st.habit.saved ? '<p class="mt-2 text-xs text-sky-700">❄️ গতকাল বাদ গিয়েছিল — ফ্রিজ ব্যবহার হয়ে আপনার ধারা বেঁচে গেছে।</p>' : ""}<p class="text-xs text-slate-500 mt-2">কাল নতুন প্রশ্ন আসবে।${st.habit && st.habit.next ? ` পরের লক্ষ্য ${bnD(st.habit.next)} দিন (আর ${bnD(st.habit.toNext)})।` : ""} অনুশীলন বা পরীক্ষা দিলেও ধারা চলে — প্রতি ৭ দিনে ১টি ❄️ ফ্রিজ জমে (সর্বোচ্চ ২টি)।</p>` : `<p id="dqMsg" class="text-xs text-slate-500 mt-3">${au.user ? "একটি উত্তর বেছে নিন।" : "উত্তর দিতে সাইন ইন করতে হবে।"}</p>`}</div>`;
     box.querySelectorAll("[data-dk]").forEach(b => b.addEventListener("click", () => pick(+b.dataset.dk)));
   };
   const pick = async k => {
@@ -1492,7 +1523,7 @@ async function dailyLoad() {
       if (r.code === "verify") { exVerify(() => { exClose(true); }); return; }
       if (msg) msg.textContent = r.error || "জমা হয়নি।"; return;
     }
-    st.mine = { chosen: k, ok: r.correct, correct: r.right, explain: r.explain }; st.streak = r.streak || st.streak; st.done = true; draw();
+    st.mine = { chosen: k, ok: r.right, correct: r.correct, explain: r.explain }; st.streak = r.streak || st.streak; st.habit = r.habit || st.habit; st.done = true; draw();
   };
   draw();
 }
@@ -2306,7 +2337,7 @@ document.addEventListener("click", e => {
         <div id="pqErrBtn" class="mt-2"></div>
         <button type="button" id="pqGo" class="w-full mt-4 py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg disabled:opacity-50" ${pq.img ? "" : "disabled"}>✨ প্রশ্ন বানান</button>
         <p class="text-[11px] text-slate-400 mt-3">প্রশ্নগুলো কৃত্রিম বুদ্ধিমত্তা (AI) দিয়ে বানানো, শিক্ষকের যাচাই করা নয় — তাই কোনোটি ভুল মনে হলে 🚩 চেপে জানান এবং বইয়ের সঙ্গে মিলিয়ে নিন। ছবিটি প্রশ্ন বানানোর জন্য Google-এর AI-তে পাঠানো হয়; আমরা ছবি জমা রাখি না। শুধু বানানো প্রশ্নগুলো আপনার নামে জমা থাকে, অন্য কেউ দেখে না।</p>`);
-      html += card(`<h3 class="font-bold text-brand-800 mb-3">📚 আমার অনুশীলন</h3>${(pq.sets || []).length ? pq.sets.map(x => `<div class="flex items-center justify-between gap-2 py-2.5 border-t border-slate-100 first:border-0"><div class="min-w-0"><p class="font-medium truncate">${esc(x.title)}</p><p class="text-xs text-slate-500">${dt(x.at)} • ${bn(x.n)}টি প্রশ্ন • ${LV[x.lvl] || ""}</p></div><div class="shrink-0 flex gap-2"><button type="button" data-pqo="${esc(x.id)}" class="px-3 py-1.5 rounded-lg bg-brand-700 text-white text-sm">শুরু</button><button type="button" data-pqd="${esc(x.id)}" aria-label="মুছুন" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm">🗑</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো সেট নেই। প্রথম ছবিটি দিয়ে শুরু করুন।</p>'}`);
+      html += card(`<h3 class="font-bold text-brand-800 mb-3">📚 আমার অনুশীলন</h3>${(pq.sets || []).length ? pq.sets.map(x => `<div class="flex items-center justify-between gap-2 py-2.5 border-t border-slate-100 first:border-0"><div class="min-w-0"><p class="font-medium truncate">${esc(x.title)}</p><p class="text-xs text-slate-500">${dt(x.at)} • ${bn(x.n)}টি প্রশ্ন • ${LV[x.lvl] || ""}</p>${x.wrong && x.wrong.length ? `<p class="text-xs text-red-600 font-semibold">ভুল ${bn(x.wrong.length)}টি — আবার করুন</p>` : (x.wrong ? '<p class="text-xs text-emerald-700 font-semibold">✅ সব সঠিক</p>' : "")}</div><div class="shrink-0 flex gap-2">${x.wrong && x.wrong.length ? `<button type="button" data-pqw="${esc(x.id)}" class="px-3 py-1.5 rounded-lg bg-gold-500 text-white text-sm">🔁 ভুল</button>` : ""}<button type="button" data-pqo="${esc(x.id)}" class="px-3 py-1.5 rounded-lg bg-brand-700 text-white text-sm">শুরু</button><button type="button" data-pqd="${esc(x.id)}" aria-label="মুছুন" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm">🗑</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো সেট নেই। প্রথম ছবিটি দিয়ে শুরু করুন।</p>'}`);
     }
     root.innerHTML = html;
     if (msg) errButtons(code);
@@ -2318,6 +2349,7 @@ document.addEventListener("click", e => {
     }; });
     const go = $("#pqGo"); if (go) go.onclick = generate;
     root.querySelectorAll("[data-pqo]").forEach(b => b.onclick = () => openSet(b.dataset.pqo));
+    root.querySelectorAll("[data-pqw]").forEach(b => b.onclick = () => openSet(b.dataset.pqw, true));
     root.querySelectorAll("[data-pqd]").forEach(b => b.onclick = async () => {
       if (!confirm("এই সেটটি মুছবেন?")) return;
       try { const d = await exApi({ action: "pq_del", id: b.dataset.pqd }); if (!d.ok) throw 0; pq.sets = pq.sets.filter(x => x.id !== b.dataset.pqd); home(); } catch (e) { showErr("মোছা যায়নি।"); }
@@ -2347,8 +2379,8 @@ document.addEventListener("click", e => {
     if (!d || !d.ok) { await status(); home((d && d.error) || "প্রশ্ন বানানো যায়নি।", d && d.code); return; }
     pq.img = null; await status(); start({ id: d.id, title: d.title, lvl: d.lvl, qs: d.qs });
   }
-  async function openSet(id) {
-    try { const d = await exApi({ action: "pq_get", id }); if (!d.ok) throw new Error(d.error); start(d); }
+  async function openSet(id, wrongOnly) {
+    try { const d = await exApi({ action: "pq_get", id }); if (!d.ok) throw new Error(d.error); start(d, wrongOnly && d.wrong && d.wrong.length ? d.wrong : undefined); }
     catch (e) { showErr((e && e.message) || "সেটটি খোলা যায়নি।"); }
   }
   function start(set, only) {
@@ -2379,7 +2411,11 @@ document.addEventListener("click", e => {
   function result() {
     const r = pq.run, tot = r.qs.length, right = r.qs.filter((q, i) => r.ans[i] === q.a), wrong = r.qs.filter((q, i) => r.ans[i] !== q.a);
     const pct = Math.round(right.length / tot * 100);
-    root.innerHTML = card(`<div class="text-center"><p class="text-5xl">${pct >= 80 ? "🏆" : pct >= 50 ? "👍" : "💪"}</p><p class="text-2xl font-bold text-brand-800 mt-2">${bn(right.length)} / ${bn(tot)}</p><p class="text-slate-600 text-sm mt-1">${pct >= 80 ? "দারুণ হয়েছে!" : pct >= 50 ? "ভালো চেষ্টা, আরেকবার করলে আরও ভালো হবে।" : "চিন্তা নেই — পৃষ্ঠাটি আবার পড়ে আবার চেষ্টা করো।"}</p></div>
+    exApi({ action: "pq_done", id: r.set.id, wi: wrong.map(q => q.i).join(",") }).then(d => {
+      const x = (pq.sets || []).filter(z => z.id === r.set.id)[0]; if (x && d && d.ok) x.wrong = wrong.map(q => q.i);
+      const b = $("#pqHabit"); if (b && d && d.ok && d.habit) b.innerHTML = (d.habit.hit ? "🏆 " + bn(d.habit.hit) + " দিনের মাইলফলক! " : "") + "🔥 টানা " + bn(d.habit.streak) + " দিন";
+    }).catch(() => {});
+    root.innerHTML = card(`<div class="text-center"><p class="text-5xl">${pct >= 80 ? "🏆" : pct >= 50 ? "👍" : "💪"}</p><p class="text-2xl font-bold text-brand-800 mt-2">${bn(right.length)} / ${bn(tot)}</p><p id="pqHabit" class="text-sm font-semibold text-amber-800 mt-1"></p><p class="text-slate-600 text-sm mt-1">${pct >= 80 ? "দারুণ হয়েছে!" : pct >= 50 ? "ভালো চেষ্টা, আরেকবার করলে আরও ভালো হবে।" : "চিন্তা নেই — পৃষ্ঠাটি আবার পড়ে আবার চেষ্টা করো।"}</p></div>
       <div class="grid gap-2 mt-5">${wrong.length ? '<button type="button" id="pqW" class="py-3 rounded-xl bg-gold-500 text-white font-semibold">🔁 শুধু ভুলগুলো আবার করুন (' + bn(wrong.length) + 'টি)</button>' : ""}<button type="button" id="pqA" class="py-3 rounded-xl bg-brand-700 text-white font-semibold">↻ সব প্রশ্ন আবার করুন</button><button type="button" id="pqH" class="py-3 rounded-xl border border-slate-300 font-semibold">📸 নতুন ছবি / আমার অনুশীলন</button></div>`)
       + (wrong.length ? card(`<h3 class="font-bold text-brand-800 mb-2">যেগুলো ভুল হয়েছে</h3>${wrong.map(q => `<div class="py-2.5 border-t border-slate-100 first:border-0 text-sm"><p class="font-medium">${esc(q.q)}</p><p class="text-emerald-700 mt-0.5">✔ ${esc(q.o[q.a])}</p>${q.e ? `<p class="text-slate-600 mt-0.5">${esc(q.e)}</p>` : ""}</div>`).join("")}`) : "");
     const w = $("#pqW"); if (w) w.onclick = () => start(r.set, wrong.map(q => q.i));

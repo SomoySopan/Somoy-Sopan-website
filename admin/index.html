@@ -185,7 +185,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, wk: vWeekly, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go("more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -512,6 +512,49 @@ function absentFlow(r) {
     $("#abNx").onclick = () => { if (i + 1 < r.list.length) { i++; draw(); } else sheetClose(); };
   };
   draw();
+}
+
+
+/* ===================== সাপ্তাহিক অভিভাবক সারাংশ ===================== */
+const WK = { e: "", b: "", due: true, note: "", d: null, sent: {} };
+async function vWeekly() {
+  if (!WK.e) WK.e = todayISO();
+  const ov = S.ov || { batches: [] };
+  $("#view").innerHTML = card(`${h3("👪 সাপ্তাহিক অভিভাবক সারাংশ")}<p class="text-sm text-slate-600 mb-3">শেষ ৭ দিনের উপস্থিতি, পরীক্ষার ফল ও বকেয়া নিয়ে প্রতিজনের জন্য WhatsApp বার্তা তৈরি হবে। আপনি "WhatsApp" চাপলে বার্তা সাজানো অবস্থায় খুলবে — পাঠানোর বোতাম আপনাকেই চাপতে হবে (নিজে নিজে যায় না)।</p>
+      <div class="grid grid-cols-2 gap-3"><label class="text-xs text-slate-500">সপ্তাহের শেষ দিন<input id="wkE" type="date" class="${inp} mt-1" value="${esc(WK.e)}"></label><label class="text-xs text-slate-500">ব্যাচ<select id="wkB" class="${inp} mt-1"><option value="">সব ব্যাচ</option>${ov.batches.map(b => `<option ${b.name === WK.b ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label></div>
+      <textarea id="wkN" rows="2" maxlength="200" class="${inp} mt-3" placeholder="সবার বার্তার শেষে যোগ হবে — শিক্ষকের মন্তব্য (ঐচ্ছিক)">${esc(WK.note)}</textarea>
+      <label class="flex items-center gap-2 text-sm mt-2"><input id="wkD" type="checkbox" ${WK.due ? "checked" : ""}> ফি বকেয়া থাকলে বার্তায় জানান</label>`) + '<div id="wkL"></div>';
+  const fmt = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { day: "numeric", month: "long" });
+  const msg = x => {
+    const d = WK.d, L = [`আসসালামু আলাইকুম। ${x.name}-এর এ সপ্তাহের (${fmt(d.from)} – ${fmt(d.to)}) অগ্রগতি:`];
+    if (x.att.total) L.push(`📅 উপস্থিতি: ${bn(x.att.present)}/${bn(x.att.total)} দিন${x.att.absent.length ? " (অনুপস্থিত: " + x.att.absent.map(fmt).join(", ") + ")" : ""}`);
+    else L.push("📅 এ সপ্তাহে ক্লাসের হাজিরা রেকর্ড নেই।");
+    if (x.exams.length) L.push("📝 অফলাইন পরীক্ষা: " + x.exams.slice(0, 4).map(e => (e.subject ? e.subject + " " : "") + bn(e.got) + "/" + bn(e.total)).join(", ") + (x.avg !== null ? " (গড় " + bn(x.avg) + "%)" : ""));
+    if (x.online.length) L.push("💻 অনলাইন পরীক্ষা: " + x.online.slice(0, 4).map(e => bn(e.pct) + "%").join(", "));
+    if (WK.due && x.balance > 0) L.push("💰 ফি বকেয়া: ৳" + bn(Math.round(x.balance)));
+    if (WK.note.trim()) L.push("✍️ " + WK.note.trim());
+    L.push("— সময় সোপান");
+    return L.join("\n");
+  };
+  const draw = () => {
+    const d = WK.d; WK.note = $("#wkN").value; WK.due = $("#wkD").checked;
+    $("#wkL").innerHTML = d.list.length ? d.list.map((x, i) => {
+      const to = x.gphone || x.phone, sum = `${x.att.total ? "উপস্থিতি " + bn(x.att.present) + "/" + bn(x.att.total) : "হাজিরা নেই"}${x.avg !== null ? " • অফলাইন গড় " + bn(x.avg) + "%" : ""}${x.online.length ? " • অনলাইন " + bn(x.online.length) + "টি" : ""}${x.balance > 0 ? " • বকেয়া " + money(x.balance) : ""}`;
+      return `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-2 ${WK.sent[x.roll] ? "opacity-60" : ""}"><div class="flex justify-between gap-2 items-start"><div class="min-w-0"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)} • ${esc(x.batch || "")}</span></p><p class="text-xs text-slate-500 mt-1">${sum}</p><p class="text-[11px] text-slate-400 mt-0.5">${x.gphone ? "অভিভাবকের নম্বরে যাবে" : (x.phone ? "অভিভাবকের নম্বর নেই — শিক্ষার্থীর নম্বরে" : "নম্বর নেই")}</p></div>${to ? `<a data-wk="${i}" target="_blank" rel="noopener" href="${waLink(to, msg(x))}" class="${btnP} shrink-0 text-sm">${WK.sent[x.roll] ? "✔ পাঠানো" : "WhatsApp"}</a>` : '<span class="text-xs text-red-600 shrink-0">নম্বর নেই</span>'}</div></div>`;
+    }).join("") : '<p class="text-center text-slate-500 py-10">এই ব্যাচে ভর্তিকৃত শিক্ষার্থী নেই।</p>';
+  };
+  const load = async () => {
+    WK.e = $("#wkE").value || WK.e; WK.b = $("#wkB").value; WK.note = $("#wkN").value;
+    $("#wkL").innerHTML = loading();
+    const d = await api({ action: "a_weekly", date: WK.e, batch: WK.b });
+    if (!d.ok) { $("#wkL").innerHTML = card(`<p class="text-red-700 text-sm">${esc(d.error)}</p>`); return; }
+    WK.d = d; WK.sent = {}; draw();
+  };
+  $("#wkE").onchange = load; $("#wkB").onchange = load;
+  $("#wkN").oninput = () => { if (WK.d) { WK.note = $("#wkN").value; draw(); } };
+  $("#wkD").onchange = () => { if (WK.d) draw(); };
+  $("#view").onclick = e => { const a = e.target.closest("[data-wk]"); if (a) { const x = WK.d.list[+a.dataset.wk]; WK.sent[x.roll] = 1; setTimeout(draw, 300); } };
+  load();
 }
 
 /* ===================== মাসিক রিপোর্ট কার্ড ===================== */
@@ -1081,11 +1124,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["rt", "pq", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["rt", "pq", "wk", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+    + item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
     + item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
     + item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
     + item("res", "📚", "রিসোর্স (PDF)", "PDF আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
