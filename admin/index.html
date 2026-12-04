@@ -369,18 +369,25 @@ async function vAtt() {
     const d = await api({ action: "a_att_get", date: attState.date, batch: attState.batch });
     if (!d.ok) { $("#al").innerHTML = card(`<p class="text-red-700 text-sm">${esc(d.error)}</p>`); return; }
     if (!d.students.length) { $("#al").innerHTML = card('<p class="text-sm text-slate-600">এই ব্যাচে কোনো ভর্তিকৃত শিক্ষার্থী নেই (রোল ও ব্যাচ বসাতে হবে)।</p>'); return; }
-    const absent = new Set(d.absent.map(x => x.toUpperCase())); let held = d.held;
+    const S4 = {}; let held = d.held;
+    d.students.forEach(x => { S4[x.roll.toUpperCase()] = "P"; });
+    d.late.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "L"; });
+    d.absent.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "A"; });
+    d.none.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "N"; });
+    const OPT = [["P", "উপস্থিত", "bg-emerald-600 text-white border-emerald-600"], ["A", "অনুপস্থিত", "bg-red-600 text-white border-red-600"], ["L", "দেরি", "bg-amber-500 text-white border-amber-500"], ["N", "ক্লাস ছিল না", "bg-slate-500 text-white border-slate-500"]];
+    const cnt = k => d.students.filter(x => S4[x.roll.toUpperCase()] === k).length;
     const paint = () => {
-      const a = d.students.filter(s => absent.has(s.roll.toUpperCase())).length;
       $("#al").innerHTML = `${d.exists ? '<p class="text-xs text-amber-700 mb-2">ℹ এই তারিখের উপস্থিতি আগেই নেওয়া হয়েছে — বদলে সংরক্ষণ করলে হালনাগাদ হবে।</p>' : ""}
-        <label class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-slate-200 bg-white"><input id="hd" type="checkbox" class="w-5 h-5" ${held ? "" : "checked"}><span>আজ ক্লাস হয়নি (ছুটি)</span></label>
-        <div class="${held ? "" : "opacity-40 pointer-events-none"}"><p class="text-sm text-slate-600 mb-2">অনুপস্থিতদের নামে চাপ দিন — বাকিরা উপস্থিত। <b class="text-emerald-700">উপস্থিত ${bn(d.students.length - a)}</b> • <b class="text-red-700">অনুপস্থিত ${bn(a)}</b></p>
-        ${d.students.map(s => `<button type="button" data-r="${esc(s.roll)}" class="w-full flex items-center justify-between gap-2 rounded-xl border p-3 mb-2 text-left ${absent.has(s.roll.toUpperCase()) ? "bg-red-50 border-red-300" : "bg-white border-slate-200"}"><span class="min-w-0"><b class="truncate">${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.roll)}</span></span><span class="shrink-0 text-sm ${absent.has(s.roll.toUpperCase()) ? "text-red-700 font-bold" : "text-emerald-700"}">${absent.has(s.roll.toUpperCase()) ? "অনুপস্থিত" : "উপস্থিত"}</span></button>`).join("")}</div>
+        <label class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-slate-200 bg-white"><input id="hd" type="checkbox" class="w-5 h-5" ${held ? "" : "checked"}><span>আজ ক্লাস হয়নি (পুরো ব্যাচের ছুটি)</span></label>
+        <div class="${held ? "" : "opacity-40 pointer-events-none"}"><p class="text-sm text-slate-600 mb-1">সবাই শুরুতে উপস্থিত। যার যা অবস্থা, তার নামের নিচে সেটি চাপুন।</p>
+        <p class="text-xs mb-2"><b class="text-emerald-700">উপস্থিত ${bn(cnt("P"))}</b> • <b class="text-red-700">অনুপস্থিত ${bn(cnt("A"))}</b> • <b class="text-amber-600">দেরি ${bn(cnt("L"))}</b> • <b class="text-slate-600">ক্লাস ছিল না ${bn(cnt("N"))}</b></p>
+        ${d.students.map(x => { const k = x.roll.toUpperCase(), cur = S4[k]; return `<div class="rounded-xl border p-3 mb-2 ${cur === "A" ? "bg-red-50 border-red-300" : cur === "L" ? "bg-amber-50 border-amber-300" : cur === "N" ? "bg-slate-100 border-slate-300" : "bg-white border-slate-200"}"><p class="mb-2"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><div class="grid grid-cols-4 gap-1">${OPT.map(o => `<button type="button" data-r="${esc(x.roll)}" data-s="${o[0]}" class="rounded-lg border py-1.5 text-[12px] leading-tight ${cur === o[0] ? o[2] + " font-bold" : "bg-white text-slate-600 border-slate-200"}">${o[1]}</button>`).join("")}</div></div>`; }).join("")}</div>
         <button id="aS" type="button" class="${btnP} w-full mt-2">সংরক্ষণ করুন</button>`;
       $("#hd").onchange = e => { held = !e.target.checked; paint(); };
-      document.querySelectorAll("#al [data-r]").forEach(b => b.onclick = () => { const k = b.dataset.r.toUpperCase(); absent.has(k) ? absent.delete(k) : absent.add(k); paint(); });
+      document.querySelectorAll("#al [data-s]").forEach(b => b.onclick = () => { S4[b.dataset.r.toUpperCase()] = b.dataset.s; paint(); });
       $("#aS").onclick = async () => {
-        const r = await api({ action: "a_att_save", date: attState.date, batch: attState.batch, held: held ? "1" : "0", absent: d.students.filter(s => absent.has(s.roll.toUpperCase())).map(s => s.roll).join(", ") });
+        const by = k => d.students.filter(x => S4[x.roll.toUpperCase()] === k).map(x => x.roll).join(", ");
+        const r = await api({ action: "a_att_save", date: attState.date, batch: attState.batch, held: held ? "1" : "0", absent: by("A"), late: by("L"), none: by("N") });
         if (!r.ok) return toast(r.error || "হয়নি।", true);
         toast(r.updated ? "হালনাগাদ হয়েছে ✅" : "সংরক্ষণ হয়েছে ✅"); d.exists = true;
       };
@@ -527,7 +534,7 @@ async function vWeekly() {
   const fmt = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { day: "numeric", month: "long" });
   const msg = x => {
     const d = WK.d, L = [`আসসালামু আলাইকুম। ${x.name}-এর এ সপ্তাহের (${fmt(d.from)} – ${fmt(d.to)}) অগ্রগতি:`];
-    if (x.att.total) L.push(`📅 উপস্থিতি: ${bn(x.att.present)}/${bn(x.att.total)} দিন${x.att.absent.length ? " (অনুপস্থিত: " + x.att.absent.map(fmt).join(", ") + ")" : ""}`);
+    if (x.att.total) L.push(`📅 উপস্থিতি: ${bn(x.att.present)}/${bn(x.att.total)} দিন${x.att.late ? " (দেরি " + bn(x.att.late) + " দিন)" : ""}${x.att.absent.length ? " (অনুপস্থিত: " + x.att.absent.map(fmt).join(", ") + ")" : ""}`);
     else L.push("📅 এ সপ্তাহে ক্লাসের হাজিরা রেকর্ড নেই।");
     if (x.exams.length) L.push("📝 অফলাইন পরীক্ষা: " + x.exams.slice(0, 4).map(e => (e.subject ? e.subject + " " : "") + bn(e.got) + "/" + bn(e.total)).join(", ") + (x.avg !== null ? " (গড় " + bn(x.avg) + "%)" : ""));
     if (x.online.length) L.push("💻 অনলাইন পরীক্ষা: " + x.online.slice(0, 4).map(e => bn(e.pct) + "%").join(", "));
@@ -570,7 +577,7 @@ async function vRep() {
     const d = await api({ action: "a_report", month: REP.m, batch: REP.b });
     if (!d.ok) { $("#rpL").innerHTML = card(`<p class="text-red-700 text-sm">${esc(d.error)}</p>`); return; }
     REP.d = d;
-    $("#rpL").innerHTML = d.list.length ? d.list.map((x, i) => `<button type="button" data-rp="${i}" class="block w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-2"><div class="flex justify-between gap-2"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)} • ${esc(x.batch || "")}</span></p><span class="text-brand-700 text-sm shrink-0">📄 কার্ড</span></div><p class="text-xs text-slate-500 mt-1">উপস্থিতি ${x.att.pct === null ? "—" : bn(x.att.pct) + "%"} (${bn(x.att.present)}/${bn(x.att.total)}) • পরীক্ষার গড় ${x.avg === null ? "—" : bn(x.avg) + "%"}${x.step ? " • ধাপ " + esc(x.step.name) : ""}${x.balance > 0 ? " • বকেয়া " + money(x.balance) : ""}</p></button>`).join("") : '<p class="text-center text-slate-500 py-10">এই ব্যাচে ভর্তিকৃত শিক্ষার্থী নেই।</p>';
+    $("#rpL").innerHTML = d.list.length ? d.list.map((x, i) => `<button type="button" data-rp="${i}" class="block w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-2"><div class="flex justify-between gap-2"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)} • ${esc(x.batch || "")}</span></p><span class="text-brand-700 text-sm shrink-0">📄 কার্ড</span></div><p class="text-xs text-slate-500 mt-1">উপস্থিতি ${x.att.pct === null ? "—" : bn(x.att.pct) + "%"} (${bn(x.att.present)}/${bn(x.att.total)}${x.att.late ? ", দেরি " + bn(x.att.late) : ""}) • পরীক্ষার গড় ${x.avg === null ? "—" : bn(x.avg) + "%"}${x.step ? " • ধাপ " + esc(x.step.name) : ""}${x.balance > 0 ? " • বকেয়া " + money(x.balance) : ""}</p></button>`).join("") : '<p class="text-center text-slate-500 py-10">এই ব্যাচে ভর্তিকৃত শিক্ষার্থী নেই।</p>';
   };
   $("#rpM").onchange = load; $("#rpB").onchange = load;
   $("#view").onclick = e => { const b = e.target.closest("[data-rp]"); if (b) repOne(+b.dataset.rp); };
@@ -608,7 +615,7 @@ async function repOne(i) {
   try { await document.fonts.load('700 40px "Hind Siliguri"'); await document.fonts.load('500 30px "Hind Siliguri"'); } catch (e) {}
   const draw = () => {
     const c = repDraw(x, d, comment, showDue), url = c.toDataURL("image/png");
-    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন)"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
+    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
     sheet(`<p class="font-bold text-brand-800 mb-2">📄 ${esc(x.name)} (${bn(i + 1)}/${bn(d.list.length)})</p><img src="${url}" alt="কার্ড" class="w-full rounded-xl border border-slate-200">
       <input id="rpC" class="${inp} mt-3" maxlength="160" placeholder="শিক্ষকের মন্তব্য (ঐচ্ছিক)" value="${esc(comment)}">
       <label class="flex items-center gap-2 text-sm mt-2"><input id="rpD" type="checkbox" ${showDue ? "checked" : ""}> ফি বকেয়া কার্ডে দেখান</label>

@@ -1934,8 +1934,8 @@ async function privLoad(pf) {
     </div>
     <h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার উপস্থিতি</h3>
     <div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3">
-      ${a.total ? `<div class="flex items-center justify-between gap-3"><p class="font-bold text-lg ${a.pct >= 75 ? "text-emerald-700" : "text-amber-700"}">${bnD(a.pct)}% উপস্থিতি</p><p class="text-xs text-slate-500 text-right">${bnD(a.total)}টি ক্লাস • উপস্থিত ${bnD(a.present)} • অনুপস্থিত ${bnD(a.absent)}</p></div>
-      ${a.months.map(m => `<div class="py-2 border-t border-slate-100 text-sm"><div class="flex items-center justify-between gap-3"><p class="font-medium">${esc(bnD(m.label))}</p><p class="text-slate-600">${bnD(m.present)}/${bnD(m.total)}</p></div>${m.absentDays.length ? `<p class="text-xs text-red-700 mt-0.5">অনুপস্থিত: ${m.absentDays.map(fmtDay).join(", ")}</p>` : ""}</div>`).join("")}
+      ${a.total ? `<div class="flex items-center justify-between gap-3"><p class="font-bold text-lg ${a.pct >= 75 ? "text-emerald-700" : "text-amber-700"}">${bnD(a.pct)}% উপস্থিতি</p><p class="text-xs text-slate-500 text-right">${bnD(a.total)}টি ক্লাস • উপস্থিত ${bnD(a.present)}${a.late ? " (দেরি " + bnD(a.late) + ")" : ""} • অনুপস্থিত ${bnD(a.absent)}</p></div>
+      ${a.months.map(m => `<div class="py-2 border-t border-slate-100 text-sm"><div class="flex items-center justify-between gap-3"><p class="font-medium">${esc(bnD(m.label))}</p><p class="text-slate-600">${bnD(m.present)}/${bnD(m.total)}</p></div>${m.absentDays.length ? `<p class="text-xs text-red-700 mt-0.5">অনুপস্থিত: ${m.absentDays.map(fmtDay).join(", ")}</p>` : ""}${m.lateDays && m.lateDays.length ? `<p class="text-xs text-amber-700 mt-0.5">দেরি (উপস্থিত গণ্য): ${m.lateDays.map(fmtDay).join(", ")}</p>` : ""}${m.noneDays && m.noneDays.length ? `<p class="text-xs text-slate-500 mt-0.5">ক্লাস ছিল না (গণনার বাইরে): ${m.noneDays.map(fmtDay).join(", ")}</p>` : ""}</div>`).join("")}
       ${waBtn(g, attText)}` : '<p class="text-sm text-slate-500">এখনো উপস্থিতির হিসাব যোগ হয়নি।</p>'}
     </div>
     <h3 class="font-semibold text-brand-800 mt-6 mb-3">📝 অফলাইন পরীক্ষার ফল</h3>
