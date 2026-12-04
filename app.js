@@ -1751,7 +1751,7 @@ function crRender() {
 }
 $("#crAsk").addEventListener("click", e => { e.preventDefault(); window.open(waUrl("আসসালামু আলাইকুম, আমি একটি অনলাইন কোর্স সম্পর্কে জানতে চাই।"), "_blank", "noopener"); });
 function rtLoad() {
-  return exApi({ action: "routine" }).then(d => { if (!d.ok) throw new Error("bad"); rt.items = d.items || []; rtRender(); }).catch(() => {});
+  return exApi({ action: "routine" }).then(d => { if (!d.ok) throw new Error("bad"); rt.items = d.items || []; rt.notes = d.notes || []; rt.today = d.today || ""; rtRender(); }).catch(() => {});
 }
 const placeHtml = t => /^https:\/\//i.test(t) ? `<a class="text-brand-700 underline break-all" href="${esc(t)}" target="_blank" rel="noopener">ক্লাসের লিংক</a>` : esc(t);
 function rtRender() {
@@ -1769,13 +1769,67 @@ function rtRender() {
   sel.innerHTML = '<option value="">সব ব্যাচ / শ্রেণি</option>' + batches.map(b => `<option ${b === rt.pick ? "selected" : ""}>${esc(b)}</option>`).join("");
   sel.onchange = () => { rt.pick = sel.value; rt.touched = true; rtRender(); };
   const list = rtF.filter(i => !rt.pick || i.batch === rt.pick || !i.batch);
-  const groups = {}; list.forEach(i => (groups[i.batch || "সব ব্যাচ"] = groups[i.batch || "সব ব্যাচ"] || []).push(i));
-  $("#rtGrid").innerHTML = Object.keys(groups).map(g => rtTable(groups[g], g)).join("") || (cf.n ? `<p class="text-center text-slate-600">${esc(clsLabel(cf.n))}র জন্য রুটিন এখনো যোগ হয়নি। <button type="button" data-cp="0" class="underline text-brand-700 font-medium">সব শ্রেণির রুটিন দেখুন</button></p>` : "");
+  const box = $("#rtGrid"); box.className = "max-w-3xl mx-auto";
+  if (!list.length) { box.innerHTML = cf.n ? `<p class="text-center text-slate-600">${esc(clsLabel(cf.n))}র জন্য রুটিন এখনো যোগ হয়নি। <button type="button" data-cp="0" class="underline text-brand-700 font-medium">সব শ্রেণির রুটিন দেখুন</button></p>` : ""; return; }
+  rtBox(box, list, { id: "main", batch: rt.pick });
 }
 
-// ছবির মতো টেবিল: সারিতে বার, কলামে সময়; ঘরে বিষয় (শিক্ষক/স্থান ছোট করে)
+// ---- দিনের ট্যাবসহ রুটিন (শনি → শুক্র); দিনের নামে চাপলে সেই দিনের ক্লাস ----
+const RT_ORDER = [6, 0, 1, 2, 3, 4, 5];
+const RT_SHORT = { 6: "শনি", 0: "রবি", 1: "সোম", 2: "মঙ্গল", 3: "বুধ", 4: "বৃহঃ", 5: "শুক্র" };
+const RT_FULL = { 6: "শনিবার", 0: "রবিবার", 1: "সোমবার", 2: "মঙ্গলবার", 3: "বুধবার", 4: "বৃহস্পতিবার", 5: "শুক্রবার" };
+const RT_NK = { "বাতিল": "bg-rose-100 text-rose-800 border-rose-400", "সময় বদল": "bg-amber-100 text-amber-800 border-amber-400", "অতিরিক্ত ক্লাস": "bg-sky-100 text-sky-800 border-sky-400", "অন্যান্য": "bg-slate-100 text-slate-700 border-slate-400" };
+rt.state = {};
+const rtTodayDow = () => ({ Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 })[new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Dhaka" }).format(new Date())];
+const rtDow = iso => new Date(iso + "T00:00:00Z").getUTCDay();
+const rtTodayIso = () => rt.today || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+function rtNoteOk(n, batch, bcls) {
+  if (!n.batch) return true;
+  if (batch) return bkeyOf(batch) === n.bkey || (n.classes || []).some(c => bcls.includes(c));
+  return clsMatch(n);
+}
+function rtNoteHtml(n) {
+  return `<div class="rounded-xl border-l-4 px-3 py-2 text-sm ${RT_NK[n.kind] || RT_NK["অন্যান্য"]}"><p class="font-semibold">${esc(n.kind)} • ${esc(RT_FULL[rtDow(n.date)])}, ${bnD(fmtDay(n.date))}${n.batch ? " • " + esc(n.batch) : ""}</p><p class="mt-0.5 text-slate-800">${esc(n.msg)}</p></div>`;
+}
+function rtCard(i, showBatch) {
+  const free = i.kind === "free";
+  return `<article class="rounded-2xl p-4 ${free ? "bg-emerald-50 border-2 border-dashed border-emerald-400" : "bg-white border border-slate-200 border-l-4 border-l-brand-700 shadow-sm"}">
+    <div class="flex items-start justify-between gap-2"><p class="font-bold text-lg ${free ? "text-emerald-800" : "text-brand-800"}">${esc(i.subject || "—")}</p>${free ? '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-emerald-600 text-white font-semibold">🎁 ফ্রি ক্লাস</span>' : ""}</div>
+    <p class="text-sm font-semibold text-slate-700 mt-1">🕒 ${esc(i.time || "সময় জানানো হবে")}</p>
+    ${i.teacher ? `<p class="text-sm text-slate-600 mt-0.5">👤 ${esc(i.teacher)}</p>` : ""}
+    ${i.place ? `<p class="text-sm text-slate-600 mt-0.5">📍 ${placeHtml(i.place)}</p>` : ""}
+    ${showBatch && i.batch ? `<p class="text-xs text-slate-400 mt-1">${esc(i.batch)}</p>` : ""}</article>`;
+}
+function rtBox(el, items, o) {
+  const st = rt.state[o.id] = rt.state[o.id] || { day: rtTodayDow() };
+  const today = rtTodayDow(), tIso = rtTodayIso();
+  const bcls = Array.from(new Set(items.flatMap(i => i.classes || [])));
+  const notes = (rt.notes || []).filter(n => rtNoteOk(n, o.batch, bcls));
+  const byDay = d => items.filter(i => (i.days || []).includes(d)).sort((a, b) => rtTimeKey(a.time) - rtTimeKey(b.time));
+  const loose = items.filter(i => !(i.days || []).length);
+  const anyFree = items.some(i => i.kind === "free");
+  const tabs = RT_ORDER.map(d => {
+    const c = byDay(d), on = st.day === d, hasNote = notes.some(n => rtDow(n.date) === d);
+    return `<button type="button" data-rtd="${d}" aria-pressed="${on}" class="relative rounded-xl px-1 py-2 text-xs sm:text-sm font-semibold border ${on ? "bg-brand-700 text-white border-brand-700 shadow" : "bg-white text-slate-700 border-slate-200"} ${d === today && !on ? "ring-2 ring-gold-400" : ""}">
+      ${RT_SHORT[d]}${d === today ? '<span class="block text-[9px] font-medium leading-none mt-0.5">আজ</span>' : '<span class="block text-[9px] leading-none mt-0.5">&nbsp;</span>'}
+      <span class="flex justify-center gap-0.5 mt-1 h-1.5">${c.some(x => x.kind !== "free") ? `<i class="w-1.5 h-1.5 rounded-full ${on ? "bg-white" : "bg-brand-700"}"></i>` : ""}${c.some(x => x.kind === "free") ? '<i class="w-1.5 h-1.5 rounded-full bg-emerald-500"></i>' : ""}</span>
+      ${hasNote ? '<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] leading-4">!</span>' : ""}</button>`;
+  }).join("");
+  const soon = notes.filter(n => n.date === tIso || n.date === new Date(Date.parse(tIso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10));
+  const dayNotes = notes.filter(n => rtDow(n.date) === st.day);
+  const cards = byDay(st.day);
+  el.innerHTML = `${o.title ? `<p class="font-bold text-brand-800 mb-2 text-lg">📅 ${esc(o.title)}</p>` : ""}
+    ${soon.length ? `<div class="mb-4 space-y-2"><p class="font-semibold text-sm text-rose-700">📢 ক্লাসের পরিবর্তন (আজ / আগামীকাল)</p>${soon.map(rtNoteHtml).join("")}</div>` : ""}
+    <div class="grid grid-cols-7 gap-1 sm:gap-2" role="group" aria-label="বার বেছে নিন">${tabs}</div>
+    ${anyFree ? '<p class="text-xs text-slate-500 mt-2 flex flex-wrap gap-x-4"><span><i class="inline-block w-2.5 h-2.5 rounded-sm bg-brand-700 align-middle"></i> মূল ক্লাস</span><span><i class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500 align-middle"></i> ফ্রি ক্লাস</span></p>' : ""}
+    <h3 class="font-bold text-brand-800 text-xl mt-5 mb-3">${RT_FULL[st.day]}${st.day === today ? ' <span class="text-xs align-middle px-2 py-0.5 rounded-full bg-gold-400 text-brand-900 font-semibold">আজ</span>' : ""}</h3>
+    ${dayNotes.length ? `<div class="mb-3 space-y-2">${dayNotes.map(rtNoteHtml).join("")}</div>` : ""}
+    <div class="space-y-3">${cards.map(i => rtCard(i, !o.batch)).join("") || '<p class="text-center text-slate-500 bg-white border border-dashed border-slate-300 rounded-2xl py-8">এই দিনে কোনো ক্লাস নেই।</p>'}</div>
+    ${loose.length ? `<div class="mt-5"><p class="font-semibold text-slate-700 text-sm mb-2">দিন জানানো হবে</p><div class="space-y-3">${loose.map(i => rtCard(i, !o.batch)).join("")}</div></div>` : ""}
+    <p class="text-xs text-slate-500 mt-4">${o.note || "ক্লাস শুরুর ১০ মিনিট আগে উপস্থিত হবেন।"} বারের নামে চেপে সেই দিনের রুটিন দেখুন।</p>`;
+  el.onclick = e => { const b = e.target.closest("[data-rtd]"); if (b && el.contains(b)) { st.day = +b.dataset.rtd; rtBox(el, items, o); } };
+}
 const RT_DAYS = [["শনি", "শনিবার"], ["রবি", "রবিবার"], ["সোম", "সোমবার"], ["মঙ্গল", "মঙ্গলবার"], ["বুধ", "বুধবার"], ["বৃহ", "বৃহস্পতিবার"], ["শুক্র", "শুক্রবার"]];
-const rtDayIdx = d => { const t = String(d || "").trim(); return RT_DAYS.findIndex(x => t.startsWith(x[0])); };
 const rtEn = t => String(t || "").replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c));
 function rtTimeKey(t) {
   const m = rtEn(t).match(/(\d{1,2})(?:\s*[:.]\s*(\d{2}))?\s*(am|pm|এএম|পিএম)?/i);
@@ -1784,28 +1838,10 @@ function rtTimeKey(t) {
   if (/pm|পিএম/.test(ap)) { if (h < 12) h += 12; } else if (/am|এএম/.test(ap)) { if (h === 12) h = 0; } else if (h < 7) h += 12;
   return h * 60 + mi;
 }
-const RT_HEAD = ["bg-sky-600", "bg-emerald-600", "bg-orange-500", "bg-amber-500", "bg-purple-600", "bg-rose-600", "bg-teal-600"];
-const RT_CELL = ["bg-sky-50", "bg-emerald-50", "bg-orange-50", "bg-amber-50", "bg-purple-50", "bg-rose-50", "bg-teal-50"];
-function rtTable(items, title, note) {
-  const slots = Array.from(new Set(items.map(i => (i.time || "").trim()))).sort((a, b) => rtTimeKey(a) - rtTimeKey(b));
-  const dayKeys = Array.from(new Set(items.map(i => rtDayIdx(i.day)))).filter(k => k >= 0).sort((a, b) => a - b);
-  const loose = items.filter(i => rtDayIdx(i.day) < 0);
-  const todayName = new Intl.DateTimeFormat("bn-BD", { weekday: "long", timeZone: "Asia/Dhaka" }).format(new Date());
-  const todayIdx = rtDayIdx(todayName);
-  const cell = (day, slot) => {
-    const c = items.filter(i => rtDayIdx(i.day) === day && (i.time || "").trim() === slot);
-    return c.length ? c.map(i => `<div class="leading-snug"><p class="font-semibold text-slate-800">${esc(i.subject || "—")}</p>${i.teacher ? `<p class="text-[11px] text-slate-500">${esc(i.teacher)}</p>` : ""}${i.place ? `<p class="text-[11px]">${placeHtml(i.place)}</p>` : ""}${i.batch && !title ? `<p class="text-[11px] text-slate-400">${esc(i.batch)}</p>` : ""}</div>`).join('<hr class="my-1 border-white/70">') : '<span class="text-slate-300">—</span>';
-  };
-  const table = dayKeys.length && slots.length ? `<div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm"><table class="w-full text-center text-sm border-separate border-spacing-[3px] bg-amber-50/40" style="min-width:${120 + slots.length * 120}px">
-    <thead><tr><th class="sticky left-0 z-10 bg-brand-700 text-white rounded-lg px-2 py-3 text-base">বার</th>${slots.map((t, k) => `<th class="${RT_HEAD[k % RT_HEAD.length]} text-white rounded-lg px-2 py-3 font-semibold">${esc(t || "সময় নেই")}</th>`).join("")}</tr></thead>
-    <tbody>${dayKeys.map(d => `<tr><th class="sticky left-0 z-10 rounded-lg px-2 py-3 ${d === todayIdx ? "bg-gold-500 text-brand-900" : "bg-slate-200 text-slate-800"} font-semibold">${RT_DAYS[d][1]}${d === todayIdx ? '<span class="block text-[10px] font-medium">আজ</span>' : ""}</th>${slots.map((t, k) => `<td class="${RT_CELL[k % RT_CELL.length]} rounded-lg px-2 py-3 align-middle">${cell(d, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
-  const extra = loose.length ? `<div class="mt-3 text-sm">${loose.map(i => `<p class="py-1"><b>${esc(i.subject || "—")}</b> • ${esc(i.day)}${i.time ? " • " + esc(i.time) : ""}${i.teacher ? " • " + esc(i.teacher) : ""}${i.place ? " • " + placeHtml(i.place) : ""}</p>`).join("")}</div>` : "";
-  return `<div class="mb-8">${title ? `<p class="font-bold text-brand-800 mb-2 text-lg">📅 ${esc(title)}</p>` : ""}${table}${extra}<p class="text-xs text-slate-500 mt-2">${note || "ক্লাস শুরুর ১০ মিনিট আগে উপস্থিত হবেন।"} ${table ? "← → সরিয়ে পুরো টেবিল দেখুন।" : ""}</p></div>`;
-}
 // "আমার পাতা"-য় নিজের ক্লাস/ব্যাচের রুটিন
 async function rtMine(pf) {
   const box = $("#myRt"); if (!box) return;
-  if (!rt.items.length) { try { const d = await exApi({ action: "routine" }); if (d.ok) rt.items = d.items || []; } catch (x) {} }
+  if (!rt.items.length) { try { const d = await exApi({ action: "routine" }); if (d.ok) { rt.items = d.items || []; rt.notes = d.notes || []; rt.today = d.today || ""; } } catch (x) {} }
   if (!$("#myRt")) return;
   const n = (typeof clsNum === "function" ? clsNum(pf.cls) : 0);
   let mine = [], label = "";
@@ -1815,7 +1851,7 @@ async function rtMine(pf) {
     box.innerHTML = `<h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার ক্লাস রুটিন</h3><p class="text-sm text-slate-500 bg-white border border-slate-100 rounded-xl p-4">${n || pf.batch ? "আপনার ক্লাসের রুটিন এখনো দেওয়া হয়নি।" : "প্রোফাইলে (✏ বদলান) নিজের শ্রেণি দিলে এখানে আপনার ক্লাসের রুটিন দেখা যাবে।"}</p>`;
     return;
   }
-  box.innerHTML = `<h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার ক্লাস রুটিন</h3>${rtTable(mine, label)}`;
+  box.innerHTML = `<h3 class="font-semibold text-brand-800 mt-6 mb-3">📅 আমার ক্লাস রুটিন</h3><div id="myRtBox"></div>`; rtBox($("#myRtBox"), mine, { id: "mine", batch: pf.enrolled && pf.batch ? pf.batch : "", note: "" });
 }
 
 /* ----- ভর্তিকৃত শিক্ষার্থীর ব্যক্তিগত তথ্য: ফি, উপস্থিতি, অফলাইন ফল ----- */

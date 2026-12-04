@@ -185,7 +185,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go("more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -652,6 +652,96 @@ async function vExp() {
   };
 }
 
+/* ===================== ক্লাস রুটিন ও পরিবর্তনের নোটিশ ===================== */
+const RT_ORDER = [6, 0, 1, 2, 3, 4, 5];
+const RT_SHORT = { 6: "শনি", 0: "রবি", 1: "সোম", 2: "মঙ্গল", 3: "বুধ", 4: "বৃহঃ", 5: "শুক্র" };
+const RT_FULL = { 6: "শনিবার", 0: "রবিবার", 1: "সোমবার", 2: "মঙ্গলবার", 3: "বুধবার", 4: "বৃহস্পতিবার", 5: "শুক্রবার" };
+let RTS = { day: null, d: null, edit: null, draft: null };
+const rtDowIso = iso => new Date(iso + "T00:00:00Z").getUTCDay();
+const rtTK = t => { const m = String(t || "").replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).match(/(\d{1,2})(?:\s*[:.]\s*(\d{2}))?/); if (!m) return 99999; let h = +m[1]; if (h < 7 && !/সকাল|am/i.test(t)) h += 12; return h * 60 + +(m[2] || 0); };
+async function vRt() {
+  const d = await api({ action: "a_rt_list" });
+  if (!d.ok) return failView(d);
+  RTS.d = d; if (RTS.day === null) RTS.day = rtDowIso(d.today);
+  rtDraw();
+}
+function rtBatchList() {
+  const set = new Set(["নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি"]);
+  CLS_BN.forEach(c => set.add(c)); (RTS.d.items || []).forEach(i => i.batch && set.add(i.batch)); (RTS.d.notes || []).forEach(i => i.batch && set.add(i.batch));
+  return `<datalist id="rtBL">${[...set].map(b => `<option value="${esc(b)}">`).join("")}</datalist>`;
+}
+function rtDraw() {
+  const d = RTS.d, today = rtDowIso(d.today);
+  const byDay = x => d.items.filter(i => i.days.includes(x)).sort((a, b) => rtTK(a.time) - rtTK(b.time));
+  const tabs = RT_ORDER.map(x => { const c = byDay(x), on = RTS.day === x; return `<button type="button" data-rd="${x}" class="rounded-xl px-1 py-2 text-xs font-semibold border ${on ? "bg-brand-700 text-white border-brand-700" : "bg-white text-slate-700 border-slate-200"} ${x === today && !on ? "ring-2 ring-amber-400" : ""}">${RT_SHORT[x]}<span class="block text-[10px] font-normal">${c.length ? bn(c.length) + "টি" : "—"}</span></button>`; }).join("");
+  const rows = byDay(RTS.day).map(i => `<div class="rounded-xl border p-3 mb-2 ${i.kind === "free" ? "border-2 border-dashed border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"} ${i.show ? "" : "opacity-60"}">
+      <div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(i.subject)} ${i.kind === "free" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-600 text-white">🎁 ফ্রি</span>' : ""}${i.show ? "" : ' <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-300">লুকানো</span>'}</p><span class="text-sm font-medium shrink-0">${esc(i.time)}</span></div>
+      <p class="text-xs text-slate-600 mt-0.5">${esc(i.batch || "সব ব্যাচ")}${i.teacher ? " • " + esc(i.teacher) : ""}${i.place ? " • " + esc(i.place) : ""}</p>
+      <p class="text-[11px] text-slate-400">দিন: ${esc(i.day)}</p>
+      <div class="flex gap-2 mt-2"><button type="button" data-re="${esc(i.id)}" class="${btnS}">✏ বদলান</button><button type="button" data-rc="${esc(i.id)}" class="${btnS}">📋 কপি</button><button type="button" data-rx="${esc(i.id)}" class="${btnS} text-red-700 border-red-300">🗑 মুছুন</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-3 text-center">এই দিনে কোনো ক্লাস যোগ করা নেই।</p>';
+  const nowIso = d.today;
+  const notes = (d.notes || []).map(n => `<div class="rounded-xl border-l-4 p-3 mb-2 ${n.kind === "বাতিল" ? "border-rose-500 bg-rose-50" : n.kind === "সময় বদল" ? "border-amber-500 bg-amber-50" : n.kind === "অতিরিক্ত ক্লাস" ? "border-sky-500 bg-sky-50" : "border-slate-400 bg-slate-50"} ${n.date < nowIso ? "opacity-50" : ""}">
+      <p class="text-sm font-semibold">${esc(n.kind)} • ${RT_FULL[rtDowIso(n.date)]}, ${bn(n.date.slice(8))}/${bn(n.date.slice(5, 7))}${n.date < nowIso ? " (শেষ)" : ""}</p><p class="text-xs text-slate-600">${esc(n.batch || "সবার জন্য")}</p><p class="text-sm mt-1">${esc(n.msg)}</p>
+      <div class="flex gap-2 mt-2"><button type="button" data-ne="${esc(n.id)}" class="${btnS}">✏ বদলান</button><button type="button" data-nx="${esc(n.id)}" class="${btnS} text-red-700 border-red-300">🗑 মুছুন</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-2">কোনো নোটিশ নেই।</p>';
+  $("#view").innerHTML = card(`${h3("🗓️ ক্লাস রুটিন")}<p class="text-xs text-slate-500 mb-3">বারের নামে চেপে সেই দিনের ক্লাস দেখুন। সাইটের রুটিন পাতায় একই রকম দেখাবে। ফ্রি ক্লাস সবুজ রঙে চিহ্নিত থাকে।</p>
+      <div class="grid grid-cols-7 gap-1 mb-3">${tabs}</div>
+      <p class="font-semibold mb-2">${RT_FULL[RTS.day]}</p>${rows}
+      <button type="button" id="rtNew" class="${btnP} w-full mt-2">＋ ${RT_FULL[RTS.day]}ে নতুন ক্লাস যোগ করুন</button>`)
+    + `<div id="rtFormBox"></div>`
+    + card(`${h3("📢 ক্লাসের পরিবর্তনের নোটিশ")}<p class="text-xs text-slate-500 mb-3">ক্লাস বাতিল, সময় বদল বা অতিরিক্ত ক্লাসের খবর একবার লিখলে সাইটের রুটিনে (আজ/আগামীকাল ওপরে, ওই বারেও) দেখাবে।</p>
+      <form id="rnF" class="grid gap-3" novalidate>
+        ${fld("তারিখ", `<input id="rnD" type="date" class="${inp}" value="${esc((RTS.nEdit && RTS.nEdit.date) || nowIso)}">`)}
+        ${fld("কোন ব্যাচ/শ্রেণি (ফাঁকা = সবার)", `<input id="rnB" list="rtBL" class="${inp}" maxlength="60" value="${esc((RTS.nEdit && RTS.nEdit.batch) || "")}" placeholder="যেমন: নবম অথবা একাদশ-দ্বাদশ">${rtBatchList()}`)}
+        ${fld("ধরন", `<select id="rnK" class="${inp}">${d.kinds.map(k => `<option ${RTS.nEdit && RTS.nEdit.kind === k ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>`)}
+        ${fld("বার্তা", `<textarea id="rnM" rows="2" maxlength="300" class="${inp}" placeholder="যেমন: আজ গণিত ক্লাস হবে না। / কাল ক্লাস ৫টায়।">${esc((RTS.nEdit && RTS.nEdit.msg) || "")}</textarea>`)}
+        ${RTS.nEdit ? "" : `<label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="rnP" type="checkbox" class="w-5 h-5" checked><span class="text-sm">ফোনে নোটিফিকেশনও পাঠান (ওই ব্যাচের ডিভাইসে)</span></label>`}
+        ${errBox()}<button class="${btnP}" type="submit">${RTS.nEdit ? "বদল সংরক্ষণ" : "নোটিশ যোগ করুন"}</button>${RTS.nEdit ? `<button type="button" id="rnCancel" class="${btnS}">বাতিল</button>` : ""}</form>`)
+    + card(`${h3("সাম্প্রতিক নোটিশ")}${notes}`);
+  if (RTS.draft) rtForm(RTS.draft);
+  $("#rnF").onsubmit = async ev => {
+    ev.preventDefault();
+    const r = await api({ action: "a_rtn_save", id: RTS.nEdit ? RTS.nEdit.id : "", date: $("#rnD").value, batch: $("#rnB").value, kind: $("#rnK").value, msg: $("#rnM").value, push: $("#rnP") && $("#rnP").checked ? "1" : "0" });
+    if (!r.ok) return showErr(r.error || "হয়নি।");
+    toast(r.sent != null ? `যোগ হয়েছে ✅ (${bn(r.sent)} ডিভাইসে গেছে)` : "সংরক্ষিত ✅"); RTS.nEdit = null; vRt();
+  };
+  if ($("#rnCancel")) $("#rnCancel").onclick = () => { RTS.nEdit = null; rtDraw(); };
+  $("#rtNew").onclick = () => rtForm({ id: "", batch: "", days: [RTS.day], time: "", subject: "", teacher: "", place: "", kind: "main", show: true });
+  $("#view").onclick = async e => {
+    const q = a => e.target.closest("[" + a + "]"), find = id => d.items.find(i => i.id === id);
+    let b;
+    if ((b = q("data-rd"))) { RTS.day = +b.dataset.rd; RTS.draft = null; return rtDraw(); }
+    if ((b = q("data-re"))) return rtForm(Object.assign({}, find(b.dataset.re)));
+    if ((b = q("data-rc"))) { const x = Object.assign({}, find(b.dataset.rc), { id: "" }); toast("কপি তৈরি — ব্যাচ/দিন বদলে সংরক্ষণ করুন"); return rtForm(x); }
+    if ((b = q("data-rx"))) { if (!confirm("এই ক্লাসটি রুটিন থেকে মুছবেন?")) return; const r = await api({ action: "a_rt_del", id: b.dataset.rx }); if (!r.ok) return toast(r.error || "হয়নি।", true); toast("মোছা হয়েছে"); return vRt(); }
+    if ((b = q("data-ne"))) { RTS.nEdit = d.notes.find(n => n.id === b.dataset.ne) || null; return rtDraw(); }
+    if ((b = q("data-nx"))) { if (!confirm("এই নোটিশটি মুছবেন?")) return; const r = await api({ action: "a_rtn_del", id: b.dataset.nx }); if (!r.ok) return toast(r.error || "হয়নি।", true); toast("মোছা হয়েছে"); return vRt(); }
+  };
+}
+function rtForm(x) {
+  RTS.draft = x;
+  $("#rtFormBox").innerHTML = card(`${h3(x.id ? "✏ ক্লাস বদলান" : "＋ নতুন ক্লাস")}
+    <form id="rtF" class="grid gap-3" novalidate>
+      ${fld("ব্যাচ / শ্রেণি (ফাঁকা = সবার জন্য)", `<input id="rfB" list="rtBL" class="${inp}" maxlength="60" value="${esc(x.batch)}" placeholder="যেমন: নবম অথবা একাদশ-দ্বাদশ">${rtBatchList()}`, "শ্রেণি অনুযায়ী ফিল্টারের জন্য শ্রেণির নাম লিখুন (নবম, দশম-একাদশ ইত্যাদি)।")}
+      <div><label class="block text-sm font-medium mb-1">কোন কোন দিন</label><div class="grid grid-cols-4 gap-2">${RT_ORDER.map(k => `<label class="flex items-center gap-1.5 p-2 rounded-lg border border-slate-200 text-sm"><input type="checkbox" class="rfDay w-4 h-4" value="${k}" ${x.days.includes(k) ? "checked" : ""}>${RT_SHORT[k]}</label>`).join("")}</div></div>
+      ${fld("সময়", `<input id="rfT" class="${inp}" maxlength="40" value="${esc(x.time)}" placeholder="বিকাল ৪:০০ - ৫:৩০">`, "সকাল/বিকাল লিখে দিন। না লিখলে ১–৬টা বিকাল ধরা হয়।")}
+      ${fld("বিষয়", `<input id="rfS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}
+      ${fld("শিক্ষক (ঐচ্ছিক)", `<input id="rfH" class="${inp}" maxlength="60" value="${esc(x.teacher)}">`)}
+      ${fld("স্থান বা ক্লাসের লিংক (ঐচ্ছিক)", `<input id="rfP" class="${inp}" maxlength="200" value="${esc(x.place)}" placeholder="রুম ১ অথবা https://…">`)}
+      <div class="grid grid-cols-2 gap-2"><label class="flex items-center gap-2 p-3 rounded-xl border ${x.kind === "free" ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}"><input type="radio" name="rfK" value="main" ${x.kind !== "free" ? "checked" : ""}>মূল ক্লাস</label><label class="flex items-center gap-2 p-3 rounded-xl border ${x.kind === "free" ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}"><input type="radio" name="rfK" value="free" ${x.kind === "free" ? "checked" : ""}>🎁 ফ্রি ক্লাস</label></div>
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="rfV" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span class="text-sm">সাইটে দেখান</span></label>
+      ${errBox()}<div class="flex gap-2"><button class="${btnP} flex-1" type="submit">সংরক্ষণ করুন</button><button type="button" id="rfC" class="${btnS}">বাতিল</button></div></form>`);
+  $("#rfC").onclick = () => { RTS.draft = null; $("#rtFormBox").innerHTML = ""; };
+  $("#rtF").onsubmit = async ev => {
+    ev.preventDefault();
+    const days = [...document.querySelectorAll(".rfDay:checked")].map(c => c.value).join(",");
+    if (!days) return showErr("কমপক্ষে একটি দিন বেছে নিন।");
+    const r = await api({ action: "a_rt_save", id: x.id, batch: $("#rfB").value, days, time: $("#rfT").value, subject: $("#rfS").value, teacher: $("#rfH").value, place: $("#rfP").value, kind: document.querySelector("input[name=rfK]:checked").value, show: $("#rfV").checked ? "1" : "0" });
+    if (!r.ok) return showErr(r.error || "হয়নি।");
+    toast("সংরক্ষিত ✅"); RTS.draft = null; vRt();
+  };
+  $("#rtFormBox").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 /* ===================== ভর্তি ব্যানার ===================== */
 async function vBnr() {
   const d = await api({ action: "a_banner_get" });
@@ -963,11 +1053,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["rt", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
-  $("#view").innerHTML = item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
+  $("#view").innerHTML = item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+    + item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
     + item("res", "📚", "রিসোর্স (PDF)", "PDF আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
     + item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
     + item("step", "🪜", "সোপান ধাপ", "শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে")
