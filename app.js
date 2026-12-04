@@ -2223,7 +2223,7 @@ window.addEventListener("scroll", () => toTop.classList.toggle("hidden", window.
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 /* ---------- পাতা-ভাগ: অন্য পাতার অংশে যাওয়া ---------- */
-const PAGE_OF = {"home": "index.html", "clsPick": "index.html", "explore": "index.html", "about": "index.html", "why": "index.html", "programs": "index.html", "admission": "index.html", "notices": "index.html", "testimonials": "index.html", "games": "index.html", "contact": "index.html", "exams": "exams.html", "resources": "resources.html", "honor": "honor.html", "routine": "routine.html", "classes": "courses.html", "courses": "courses.html", "faq": "faq.html"};
+const PAGE_OF = {"home": "index.html", "clsPick": "index.html", "explore": "index.html", "about": "index.html", "why": "index.html", "programs": "index.html", "admission": "index.html", "notices": "index.html", "testimonials": "index.html", "games": "index.html", "contact": "index.html", "exams": "exams.html", "resources": "resources.html", "honor": "honor.html", "routine": "routine.html", "pq": "practice.html", "classes": "courses.html", "courses": "courses.html", "faq": "faq.html"};
 document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const id = a.getAttribute("href").slice(1); if (!id) return;
@@ -2238,4 +2238,157 @@ document.addEventListener("click", e => {
   const chk = () => { if (vis()) pe.classList.add("hidden"); };
   ids.forEach(i => { const e = document.getElementById(i); if (e) new MutationObserver(chk).observe(e, { attributes: true, attributeFilter: ["class"] }); });
   chk(); setTimeout(() => { if (!vis()) pe.textContent = pe.dataset.empty; }, 8000);
+})();
+
+/* ============ ছবি থেকে MCQ প্র্যাকটিস (practice.html) ============ */
+(function () {
+  const root = document.getElementById("pqRoot"); if (!root) return;
+  const pq = { st: null, sets: null, img: null, run: null, busy: false, prevN: 5, prevL: "mid" };
+  const LV = { easy: "সহজ", mid: "মাঝারি", hard: "কঠিন" };
+  const LBL = ["ক", "খ", "গ", "ঘ"];
+  const bn = n => bnD(n);
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  const card = (inner, cls = "") => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 mb-4 ${cls}">${inner}</div>`;
+  const dt = ms => { const d = new Date(ms + 6 * 36e5); return bn(d.getUTCDate()) + "/" + bn(d.getUTCMonth() + 1); };
+
+  // ছবি ছোট করা: লম্বা দিক সর্বোচ্চ ১৪০০px, JPEG
+  async function shrink(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error("type");
+    let src, w, h;
+    try { const bm = await createImageBitmap(file, { imageOrientation: "from-image" }); src = bm; w = bm.width; h = bm.height; }
+    catch (e) {
+      src = await new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("load")); }; im.src = u; });
+      w = src.naturalWidth; h = src.naturalHeight;
+    }
+    let scale = Math.min(1, 1400 / Math.max(w, h)), q = 0.82, d = "";
+    for (let i = 0; i < 6; i++) {
+      const c = document.createElement("canvas"); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      d = c.toDataURL("image/jpeg", q);
+      if (d.length < 1500000) break;
+      q -= 0.08; scale *= 0.85;
+    }
+    return { url: d, b64: d.slice(d.indexOf(",") + 1) };
+  }
+
+  async function status() {
+    try { const d = await exApi({ action: "pq_cfg" }); if (d.ok) pq.st = d; } catch (e) {}
+    if (au.user && pq.st && pq.st.login) { try { const l = await exApi({ action: "pq_list" }); pq.sets = l.ok ? l.list : []; } catch (e) { pq.sets = []; } } else pq.sets = [];
+  }
+  const quotaLine = () => {
+    const s = pq.st; if (!s || !s.login) return "";
+    return s.enrolled
+      ? `আজ বাকি: <b>${bn(s.left)}</b> / ${bn(s.limit)}টি সেট • ভর্তিকৃত শিক্ষার্থী হিসেবে <b>বিনামূল্যে</b>`
+      : `আজ বাকি: <b>${bn(s.left)}</b> / ${bn(s.limit)}টি সেট • প্রতি সেটে <b>${bn(s.cost)} টোকেন</b> (আপনার আছে ${bn(s.tokens)}টি)`;
+  };
+
+  function home(msg, code) {
+    pq.run = null; const s = pq.st;
+    if (!s) { root.innerHTML = card('<p class="text-center text-slate-500 py-6">লোড হচ্ছে…</p>'); return; }
+    if (!s.on) { root.innerHTML = card('<p class="text-center text-slate-600 py-6">এই সুবিধাটি এখন বন্ধ আছে। পরে আবার দেখুন।</p>'); return; }
+    let html = card(`<h2 class="text-xl font-bold text-brand-800">📸 বইয়ের পৃষ্ঠার ছবি তোলো, MCQ প্র্যাকটিস করো</h2>
+      <p class="text-sm text-slate-600 mt-2">পড়ার পৃষ্ঠার ছবি দিলে সেই পৃষ্ঠা থেকেই কিছু বহুনির্বাচনী প্রশ্ন বানিয়ে দেওয়া হবে। নিজের মতো করে অনুশীলন করো — প্রতিটি প্রশ্নের পরই সঠিক উত্তর ও ব্যাখ্যা দেখতে পাবে।</p>`);
+    if (!s.login) {
+      html += card(`<p class="text-center text-slate-700 mb-3">এটি ব্যবহার করতে সাইন ইন করতে হবে।</p><button type="button" id="pqIn" class="w-full py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন / সাইন আপ</button>`);
+    } else {
+      html += card(`<p class="text-sm text-slate-600 mb-3">${quotaLine()}</p>
+        <div id="pqPrev" class="${pq.img ? "" : "hidden "}mb-3"><img id="pqImg" alt="নির্বাচিত পৃষ্ঠা" class="w-full max-h-72 object-contain rounded-xl border border-slate-200 bg-slate-50" ${pq.img ? `src="${pq.img.url}"` : ""}></div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-center py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold cursor-pointer">📷 ছবি তুলুন<input id="pqCam" type="file" accept="image/*" capture="environment" class="hidden"></label>
+          <label class="text-center py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold cursor-pointer">🖼️ গ্যালারি থেকে<input id="pqGal" type="file" accept="image/*" class="hidden"></label>
+        </div>
+        <ul class="text-xs text-slate-500 mt-3 list-disc pl-5 space-y-0.5"><li>একটি পৃষ্ঠা সোজা করে, ভালো আলোয়, লেখা স্পষ্ট দেখা যায় এমন ছবি দিন।</li><li>শুধু বইয়ের বা নোটের পৃষ্ঠার ছবি দিন। নিজের বা অন্য কারও ছবি নয়।</li></ul>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <div><label class="block text-sm font-medium mb-1" for="pqN">কয়টি প্রশ্ন</label><select id="pqN" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white"><option value="5" ${pq.prevN === 5 ? "selected" : ""}>৫টি</option><option value="10" ${pq.prevN === 10 ? "selected" : ""}>১০টি</option></select></div>
+          <div><label class="block text-sm font-medium mb-1" for="pqL">কঠিনতা</label><select id="pqL" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white">${["easy", "mid", "hard"].map(k => `<option value="${k}" ${pq.prevL === k ? "selected" : ""}>${LV[k]}</option>`).join("")}</select></div>
+        </div>
+        <p id="pqErr" class="${msg ? "" : "hidden "}mt-3 text-sm rounded-lg px-3 py-2 text-red-700 bg-red-50 border border-red-200">${esc(msg || "")}</p>
+        <div id="pqErrBtn" class="mt-2"></div>
+        <button type="button" id="pqGo" class="w-full mt-4 py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg disabled:opacity-50" ${pq.img ? "" : "disabled"}>✨ প্রশ্ন বানান</button>
+        <p class="text-[11px] text-slate-400 mt-3">প্রশ্নগুলো কৃত্রিম বুদ্ধিমত্তা (AI) দিয়ে বানানো, শিক্ষকের যাচাই করা নয় — তাই কোনোটি ভুল মনে হলে 🚩 চেপে জানান এবং বইয়ের সঙ্গে মিলিয়ে নিন। ছবিটি প্রশ্ন বানানোর জন্য Google-এর AI-তে পাঠানো হয়; আমরা ছবি জমা রাখি না। শুধু বানানো প্রশ্নগুলো আপনার নামে জমা থাকে, অন্য কেউ দেখে না।</p>`);
+      html += card(`<h3 class="font-bold text-brand-800 mb-3">📚 আমার অনুশীলন</h3>${(pq.sets || []).length ? pq.sets.map(x => `<div class="flex items-center justify-between gap-2 py-2.5 border-t border-slate-100 first:border-0"><div class="min-w-0"><p class="font-medium truncate">${esc(x.title)}</p><p class="text-xs text-slate-500">${dt(x.at)} • ${bn(x.n)}টি প্রশ্ন • ${LV[x.lvl] || ""}</p></div><div class="shrink-0 flex gap-2"><button type="button" data-pqo="${esc(x.id)}" class="px-3 py-1.5 rounded-lg bg-brand-700 text-white text-sm">শুরু</button><button type="button" data-pqd="${esc(x.id)}" aria-label="মুছুন" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm">🗑</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কোনো সেট নেই। প্রথম ছবিটি দিয়ে শুরু করুন।</p>'}`);
+    }
+    root.innerHTML = html;
+    if (msg) errButtons(code);
+    const inB = $("#pqIn"); if (inB) inB.onclick = () => exAuth("in", "", () => { exClose(true); refresh(); });
+    ["pqCam", "pqGal"].forEach(id => { const el = $("#" + id); if (el) el.onchange = async () => {
+      const f = el.files && el.files[0]; if (!f) return;
+      try { pq.img = await shrink(f); $("#pqPrev").classList.remove("hidden"); $("#pqImg").src = pq.img.url; $("#pqGo").disabled = false; $("#pqErr").classList.add("hidden"); $("#pqErrBtn").innerHTML = ""; }
+      catch (e) { showErr("ছবিটি পড়া যায়নি। অন্য একটি ছবি বেছে নিন।"); }
+    }; });
+    const go = $("#pqGo"); if (go) go.onclick = generate;
+    root.querySelectorAll("[data-pqo]").forEach(b => b.onclick = () => openSet(b.dataset.pqo));
+    root.querySelectorAll("[data-pqd]").forEach(b => b.onclick = async () => {
+      if (!confirm("এই সেটটি মুছবেন?")) return;
+      try { const d = await exApi({ action: "pq_del", id: b.dataset.pqd }); if (!d.ok) throw 0; pq.sets = pq.sets.filter(x => x.id !== b.dataset.pqd); home(); } catch (e) { showErr("মোছা যায়নি।"); }
+    });
+  }
+  function errButtons(code) {
+    const b = $("#pqErrBtn"); if (!b) return; b.innerHTML = "";
+    const add = (t, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "w-full py-2.5 rounded-xl border border-brand-700 text-brand-700 font-semibold"; x.textContent = t; x.onclick = fn; b.appendChild(x); };
+    if (code === "tokens") add("🪙 টোকেন কিনুন", () => exPay(null));
+    else if (code === "verify") add("📱 মোবাইল যাচাই করুন", () => exVerify(() => { exClose(true); refresh(); }));
+    else if (code === "login") add("সাইন ইন", () => exAuth("in", "", () => { exClose(true); refresh(); }));
+  }
+  function showErr(m, code) {
+    const e = $("#pqErr"); if (!e) return alert(m); e.textContent = m; e.classList.remove("hidden"); errButtons(code);
+  }
+  async function generate() {
+    if (pq.busy || !pq.img) return;
+    pq.busy = true;
+    const tips = ["ছবি পড়া হচ্ছে…", "গুরুত্বপূর্ণ অংশ খোঁজা হচ্ছে…", "প্রশ্ন ও অপশন বানানো হচ্ছে…", "ব্যাখ্যা লেখা হচ্ছে…"];
+    root.innerHTML = card(`<div class="text-center py-10"><div class="mx-auto w-12 h-12 border-4 border-brand-100 border-t-brand-700 rounded-full animate-spin"></div><p id="pqTip" class="mt-5 font-semibold text-brand-800">${tips[0]}</p><p class="text-xs text-slate-500 mt-1">প্রায় ১০–৩০ সেকেন্ড লাগতে পারে। পাতাটি বন্ধ করবেন না।</p></div>`);
+    let ti = 0; const tm = setInterval(() => { const t = $("#pqTip"); ti = (ti + 1) % tips.length; if (t) t.textContent = tips[ti]; }, 5000);
+    let d;
+    try { d = await exPost({ action: "pq_gen", img: pq.img.b64, mime: "image/jpeg", count: pq.prevN, level: pq.prevL }); }
+    catch (e) { d = { ok: false, error: "ইন্টারনেট সংযোগে সমস্যা হচ্ছে। সংযোগ দেখে আবার চেষ্টা করুন।", code: "net" }; }
+    clearInterval(tm); pq.busy = false;
+    if (d && d.code === "auth" && au.fb) { au.fb.signOut().catch(() => {}); }
+    if (!d || !d.ok) { await status(); home((d && d.error) || "প্রশ্ন বানানো যায়নি।", d && d.code); return; }
+    pq.img = null; await status(); start({ id: d.id, title: d.title, lvl: d.lvl, qs: d.qs });
+  }
+  async function openSet(id) {
+    try { const d = await exApi({ action: "pq_get", id }); if (!d.ok) throw new Error(d.error); start(d); }
+    catch (e) { showErr((e && e.message) || "সেটটি খোলা যায়নি।"); }
+  }
+  function start(set, only) {
+    const qs = (only || set.qs.map((_, i) => i)).map(i => { const q = set.qs[i]; const ord = shuf([0, 1, 2, 3]); return { i, q: q.q, o: ord.map(k => q.o[k]), a: ord.indexOf(q.a), e: q.e, r: q.r }; });
+    pq.run = { set, qs: shuf(qs), at: 0, ans: [], picked: -1 }; view(); window.scrollTo({ top: Math.max(0, root.offsetTop - 70), behavior: "smooth" });
+  }
+  function view() {
+    const r = pq.run, q = r.qs[r.at], tot = r.qs.length, done = r.picked >= 0;
+    const opts = q.o.map((t, k) => {
+      let cls = "border-slate-300 bg-white";
+      if (done) { if (k === q.a) cls = "border-emerald-500 bg-emerald-50"; else if (k === r.picked) cls = "border-red-500 bg-red-50"; else cls = "border-slate-200 bg-white opacity-70"; }
+      return `<button type="button" data-pqk="${k}" ${done ? "disabled" : ""} class="w-full text-left rounded-xl border-2 px-4 py-3 flex gap-3 items-start ${cls}"><span class="font-bold text-brand-700 shrink-0">${LBL[k]}.</span><span>${esc(t)}</span></button>`;
+    }).join("");
+    root.innerHTML = card(`<div class="flex items-center justify-between text-sm text-slate-500 mb-2"><span class="truncate pr-2">${esc(r.set.title)}</span><span class="shrink-0">${bn(r.at + 1)} / ${bn(tot)}</span></div>
+      <div class="h-1.5 bg-slate-100 rounded-full mb-4"><div class="h-1.5 bg-brand-700 rounded-full" style="width:${Math.round((r.at + (done ? 1 : 0)) / tot * 100)}%"></div></div>
+      <p class="font-semibold text-lg leading-snug mb-4">${esc(q.q)}</p><div class="grid gap-2.5">${opts}</div>
+      ${done ? `<div class="mt-4 rounded-xl p-3 text-sm ${r.picked === q.a ? "bg-emerald-50 border border-emerald-200" : "bg-amber-50 border border-amber-200"}"><p class="font-semibold">${r.picked === q.a ? "✅ সঠিক!" : "❌ ভুল — সঠিক উত্তর: " + LBL[q.a] + ". " + esc(q.o[q.a])}</p>${q.e ? `<p class="mt-1 text-slate-700">${esc(q.e)}</p>` : ""}${q.r ? `<p class="mt-1 text-xs text-slate-500">📖 পৃষ্ঠায়: “${esc(q.r)}”</p>` : ""}</div>
+        <div class="flex gap-2 mt-4"><button type="button" id="pqNext" class="flex-1 py-3 rounded-xl bg-brand-700 text-white font-semibold">${r.at + 1 < tot ? "পরের প্রশ্ন →" : "ফল দেখুন"}</button><button type="button" id="pqRep" class="px-3 rounded-xl border border-slate-300 text-sm" title="ভুল মনে হলে জানান">🚩</button></div>` : ""}
+      <button type="button" id="pqQuit" class="mt-4 text-xs text-slate-400 underline">অনুশীলন বন্ধ করুন</button>`);
+    root.querySelectorAll("[data-pqk]").forEach(b => b.onclick = () => { r.picked = +b.dataset.pqk; r.ans[r.at] = r.picked; view(); });
+    const nx = $("#pqNext"); if (nx) nx.onclick = () => { if (r.at + 1 < tot) { r.at++; r.picked = -1; view(); window.scrollTo({ top: Math.max(0, root.offsetTop - 70) }); } else result(); };
+    const rp = $("#pqRep"); if (rp) rp.onclick = async () => {
+      const note = prompt("প্রশ্ন বা উত্তরে কী ভুল মনে হচ্ছে? (ঐচ্ছিক)", ""); if (note === null) return;
+      try { const d = await exApi({ action: "pq_report", id: r.set.id, qi: q.i, note }); alert(d.ok ? "জানানোর জন্য ধন্যবাদ। শিক্ষক দেখবেন।" : (d.error || "জানানো যায়নি।")); } catch (e) { alert("ইন্টারনেট সংযোগে সমস্যা।"); }
+    };
+    $("#pqQuit").onclick = () => { if (confirm("অনুশীলন বন্ধ করবেন?")) home(); };
+  }
+  function result() {
+    const r = pq.run, tot = r.qs.length, right = r.qs.filter((q, i) => r.ans[i] === q.a), wrong = r.qs.filter((q, i) => r.ans[i] !== q.a);
+    const pct = Math.round(right.length / tot * 100);
+    root.innerHTML = card(`<div class="text-center"><p class="text-5xl">${pct >= 80 ? "🏆" : pct >= 50 ? "👍" : "💪"}</p><p class="text-2xl font-bold text-brand-800 mt-2">${bn(right.length)} / ${bn(tot)}</p><p class="text-slate-600 text-sm mt-1">${pct >= 80 ? "দারুণ হয়েছে!" : pct >= 50 ? "ভালো চেষ্টা, আরেকবার করলে আরও ভালো হবে।" : "চিন্তা নেই — পৃষ্ঠাটি আবার পড়ে আবার চেষ্টা করো।"}</p></div>
+      <div class="grid gap-2 mt-5">${wrong.length ? '<button type="button" id="pqW" class="py-3 rounded-xl bg-gold-500 text-white font-semibold">🔁 শুধু ভুলগুলো আবার করুন (' + bn(wrong.length) + 'টি)</button>' : ""}<button type="button" id="pqA" class="py-3 rounded-xl bg-brand-700 text-white font-semibold">↻ সব প্রশ্ন আবার করুন</button><button type="button" id="pqH" class="py-3 rounded-xl border border-slate-300 font-semibold">📸 নতুন ছবি / আমার অনুশীলন</button></div>`)
+      + (wrong.length ? card(`<h3 class="font-bold text-brand-800 mb-2">যেগুলো ভুল হয়েছে</h3>${wrong.map(q => `<div class="py-2.5 border-t border-slate-100 first:border-0 text-sm"><p class="font-medium">${esc(q.q)}</p><p class="text-emerald-700 mt-0.5">✔ ${esc(q.o[q.a])}</p>${q.e ? `<p class="text-slate-600 mt-0.5">${esc(q.e)}</p>` : ""}</div>`).join("")}`) : "");
+    const w = $("#pqW"); if (w) w.onclick = () => start(r.set, wrong.map(q => q.i));
+    $("#pqA").onclick = () => start(r.set); $("#pqH").onclick = () => home();
+  }
+  async function refresh() { await status(); if (!pq.run && !pq.busy) home(); }
+  root.addEventListener("change", e => { if (e.target.id === "pqN") pq.prevN = Number(e.target.value) === 10 ? 10 : 5; if (e.target.id === "pqL") pq.prevL = e.target.value; });
+  home();
+  let tries = 0; const iv = setInterval(() => { if (au.ready || ++tries > 16) { clearInterval(iv); refresh(); } }, 500);
+  const ab = document.getElementById("authBtn"); let last = ab ? ab.textContent : "";
+  if (ab) new MutationObserver(() => { if (ab.textContent !== last && !pq.run && !pq.busy) { last = ab.textContent; refresh(); } }).observe(ab, { childList: true, characterData: true, subtree: true });
 })();

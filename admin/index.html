@@ -185,7 +185,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go("more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -652,6 +652,34 @@ async function vExp() {
   };
 }
 
+/* ===================== ছবি থেকে প্র্যাকটিস (AI) ===================== */
+async function vPq() {
+  const [c, rp] = await Promise.all([api({ action: "a_pq_cfg_get" }), api({ action: "a_pq_reports" })]);
+  if (!c.ok) return failView(c);
+  const list = rp.ok ? rp.list : [], L = ["ক", "খ", "গ", "ঘ"];
+  $("#view").innerHTML = card(`${h3("📸 ছবি থেকে প্র্যাকটিস")}<p class="text-sm text-slate-600">শিক্ষার্থী বইয়ের পৃষ্ঠার ছবি দিলে AI (Gemini) MCQ বানায়। ছবি জমা থাকে না; এখন পর্যন্ত বানানো সেট: <b>${bn(c.sets)}</b>টি।</p>
+      ${c.keySet ? '<p class="text-sm mt-2 text-emerald-700">✅ Gemini key বসানো আছে।</p>' : '<p class="text-sm mt-2 text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">⚠ Gemini key নেই। Apps Script → Project Settings → Script Properties-এ <b>GEMINI_KEY</b> বসান।</p>'}
+      <form id="pqF" class="grid gap-3 mt-3" novalidate>
+        <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="pqOn" type="checkbox" class="w-5 h-5" ${c.on ? "checked" : ""}><span>সুবিধাটি চালু</span></label>
+        <div class="grid grid-cols-3 gap-2">${fld("ভর্তিকৃত: দিনে সেট", `<input id="pqE" type="number" min="0" max="50" class="${inp}" value="${c.limE}">`)}${fld("অন্যদের: দিনে সেট", `<input id="pqO" type="number" min="0" max="50" class="${inp}" value="${c.limO}">`)}${fld("অন্যদের টোকেন/সেট", `<input id="pqC" type="number" min="0" max="50" class="${inp}" value="${c.cost}">`)}</div>
+        <p class="text-xs text-slate-500">ভর্তিকৃতরা বিনামূল্যে পায়। অন্যদের প্রতি সেটে ওপরের টোকেন কাটা হয় (০ দিলে তারাও বিনামূল্যে)। সীমা ০ দিলে ওই দলের জন্য বন্ধ।</p>
+        ${errBox()}<button class="${btnP}" type="submit">সংরক্ষণ করুন</button></form>`)
+    + card(`${h3("🚩 ভুল রিপোর্ট" + (c.pending ? ` <span class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(c.pending)}</span>` : ""))}<p class="text-xs text-slate-500 mb-2">শিক্ষার্থী যে প্রশ্নকে ভুল মনে করেছে। দেখে নিলে "দেখা হয়েছে" চিহ্ন দিন।</p>${list.length ? list.map(x => `<div class="rounded-xl border p-3 mb-2 ${x.status === "নতুন" ? "border-amber-300 bg-amber-50" : "border-slate-200 opacity-70"}">
+        <p class="text-xs text-slate-500">${esc(x.name)} • প্রশ্ন ${bn(x.qn)}${x.note ? ` • “${esc(x.note)}”` : ""}</p><p class="text-sm font-medium mt-1">${esc(x.q)}</p>
+        ${x.opts.length ? `<ul class="text-sm mt-1">${x.opts.map((o, i) => `<li class="${i === x.a ? "text-emerald-700 font-semibold" : ""}">${L[i]}. ${esc(o)}${i === x.a ? " ✔ (AI-র উত্তর)" : ""}</li>`).join("")}</ul>` : '<p class="text-xs text-slate-400">সেটটি মুছে ফেলা হয়েছে।</p>'}
+        ${x.e ? `<p class="text-xs text-slate-600 mt-1">ব্যাখ্যা: ${esc(x.e)}</p>` : ""}${x.ref ? `<p class="text-xs text-slate-500">পৃষ্ঠায়: “${esc(x.ref)}”</p>` : ""}
+        <button type="button" data-ps="${x.row}|${x.status === "নতুন" ? "দেখা হয়েছে" : "নতুন"}" class="${btnS} mt-2">${x.status === "নতুন" ? "✅ দেখা হয়েছে" : "↩ আবার নতুন করুন"}</button></div>`).join("") : '<p class="text-sm text-slate-500">কোনো রিপোর্ট নেই।</p>'}`);
+  $("#pqF").onsubmit = async ev => {
+    ev.preventDefault();
+    const r = await api({ action: "a_pq_cfg_set", on: $("#pqOn").checked ? "1" : "0", limE: $("#pqE").value, limO: $("#pqO").value, cost: $("#pqC").value });
+    if (!r.ok) return showErr(r.error || "হয়নি।"); toast("সংরক্ষিত ✅");
+  };
+  $("#view").onclick = async e => {
+    const b = e.target.closest("[data-ps]"); if (!b) return; const [row, st] = b.dataset.ps.split("|");
+    const r = await api({ action: "a_pq_report_set", row, status: st }); if (!r.ok) return toast(r.error || "হয়নি।", true); vPq();
+  };
+}
+
 /* ===================== ক্লাস রুটিন ও পরিবর্তনের নোটিশ ===================== */
 const RT_ORDER = [6, 0, 1, 2, 3, 4, 5];
 const RT_SHORT = { 6: "শনি", 0: "রবি", 1: "সোম", 2: "মঙ্গল", 3: "বুধ", 4: "বৃহঃ", 5: "শুক্র" };
@@ -1053,11 +1081,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["rt", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["rt", "pq", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+    + item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
     + item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
     + item("res", "📚", "রিসোর্স (PDF)", "PDF আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
     + item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
