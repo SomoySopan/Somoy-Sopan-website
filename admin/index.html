@@ -13,13 +13,13 @@
 <meta name="apple-mobile-web-app-title" content="সোপান অ্যাডমিন">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
     theme: {
       extend: {
-        fontFamily: { sans: ['"Hind Siliguri"', 'system-ui', 'sans-serif'] },
+        fontFamily: { sans: ['"Tiro Bangla"', 'system-ui', 'sans-serif'] },
         colors: {
           brand: { 50:'#eef1fd', 100:'#dde3fa', 500:'#3a4fd0', 600:'#2a3bbd', 700:'#1b2aa6', 800:'#141f85', 900:'#0c1458' },
           gold: { 400:'#f9cf3d', 500:'#f0b000' }
@@ -613,7 +613,7 @@ async function vRep() {
 }
 function repDraw(x, d, comment, showDue) {
   const W = 1080, H = 1100, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-  const F = (w, px) => `${w} ${px}px "Hind Siliguri", sans-serif`;
+  const F = (w, px) => `${w} ${px}px "Tiro Bangla", sans-serif`;
   g.fillStyle = "#f4f6ff"; g.fillRect(0, 0, W, H);
   const hd = g.createLinearGradient(0, 0, W, 260); hd.addColorStop(0, "#1b2aa6"); hd.addColorStop(1, "#0c1458"); g.fillStyle = hd; g.fillRect(0, 0, W, 260);
   g.textAlign = "left"; g.fillStyle = "#f0b000"; g.font = F(700, 58); g.fillText("সময় সোপান", 60, 105);
@@ -640,7 +640,7 @@ function repDraw(x, d, comment, showDue) {
 const bnD = bn;
 async function repOne(i) {
   const d = REP.d, x = d.list[i]; let showDue = true, comment = "";
-  try { await document.fonts.load('700 40px "Hind Siliguri"'); await document.fonts.load('500 30px "Hind Siliguri"'); } catch (e) {}
+  try { await document.fonts.load('700 40px "Tiro Bangla"'); await document.fonts.load('500 30px "Tiro Bangla"'); } catch (e) {}
   const draw = () => {
     const c = repDraw(x, d, comment, showDue), url = c.toDataURL("image/png");
     const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
@@ -666,7 +666,7 @@ async function repOne(i) {
 /* ===================== ফি রসিদ ===================== */
 function receiptDraw(st, r, l) {
   const W = 900, H = 1000, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-  const F = (w, px) => `${w} ${px}px "Hind Siliguri", sans-serif`;
+  const F = (w, px) => `${w} ${px}px "Tiro Bangla", sans-serif`;
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
   const hd = g.createLinearGradient(0, 0, W, 220); hd.addColorStop(0, "#1b2aa6"); hd.addColorStop(1, "#0c1458"); g.fillStyle = hd; g.fillRect(0, 0, W, 220);
   g.textAlign = "left"; g.fillStyle = "#f0b000"; g.font = F(700, 60); g.fillText("সময় সোপান", 60, 100);
@@ -683,7 +683,7 @@ function receiptDraw(st, r, l) {
   return c;
 }
 async function receiptShow(st, r, l) {
-  try { await document.fonts.load('700 40px "Hind Siliguri"'); await document.fonts.load('500 30px "Hind Siliguri"'); } catch (e) {}
+  try { await document.fonts.load('700 40px "Tiro Bangla"'); await document.fonts.load('500 30px "Tiro Bangla"'); } catch (e) {}
   const c = receiptDraw(st, r, l), url = c.toDataURL("image/png"), bal = l.balance;
   const txt = `আসসালামু আলাইকুম। ${st.name}-এর (রোল ${st.roll}) ${r.month} মাসের ফি বাবদ ${money(r.paid)} জমা পাওয়া গেছে।` + (bal > 0 ? ` মোট বকেয়া ${money(bal)}।` : bal < 0 ? ` অগ্রিম জমা ${money(-bal)}।` : " কোনো বকেয়া নেই।") + ` রসিদ নং SS-${r.row}। ধন্যবাদ — সময় সোপান`;
   sheet(`<p class="font-bold text-brand-800 mb-2">🧾 রসিদ তৈরি হয়েছে</p><img src="${url}" alt="রসিদ" class="w-full rounded-xl border border-slate-200">

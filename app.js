@@ -1599,30 +1599,30 @@ async function doubtOpen(msg) {
 
 /* ----- সম্মাননা কার্ড (ছবি) ----- */
 async function honorCard(x) {
-  try { await document.fonts.load('700 60px "Hind Siliguri"'); await document.fonts.load('500 40px "Hind Siliguri"'); } catch (e) {}
+  try { await document.fonts.load('700 60px "Tiro Bangla"'); await document.fonts.load('500 40px "Tiro Bangla"'); } catch (e) {}
   const W = 1080, c = document.createElement("canvas"); c.width = c.height = W;
   const g = c.getContext("2d");
   const bg = g.createLinearGradient(0, 0, W, W); bg.addColorStop(0, "#1b2aa6"); bg.addColorStop(1, "#0c1458");
   g.fillStyle = bg; g.fillRect(0, 0, W, W);
   g.strokeStyle = "#f0b000"; g.lineWidth = 8; g.strokeRect(36, 36, W - 72, W - 72);
   g.lineWidth = 2; g.strokeRect(56, 56, W - 112, W - 112);
-  g.textAlign = "center"; g.fillStyle = "#f0b000"; g.font = '700 54px "Hind Siliguri", sans-serif';
+  g.textAlign = "center"; g.fillStyle = "#f0b000"; g.font = '700 54px "Tiro Bangla", sans-serif';
   g.fillText("সময় সোপান", W / 2, 150);
-  g.fillStyle = "#cbd5ff"; g.font = '500 32px "Hind Siliguri", sans-serif'; g.fillText("সম্মাননা", W / 2, 200);
+  g.fillStyle = "#cbd5ff"; g.font = '500 32px "Tiro Bangla", sans-serif'; g.fillText("সম্মাননা", W / 2, 200);
   // ছবি বা আদ্যক্ষর
   const cx = W / 2, cy = 400, R = 130, ph = honor.photos && honor.photos[x.pk];
   const finish = () => {
-    g.fillStyle = "#ffffff"; g.font = '700 72px "Hind Siliguri", sans-serif';
+    g.fillStyle = "#ffffff"; g.font = '700 72px "Tiro Bangla", sans-serif';
     let nm = x.name || ""; while (g.measureText(nm).width > W - 200 && nm.length > 3) nm = nm.slice(0, -1);
     g.fillText(nm, W / 2, 640);
-    g.fillStyle = "#f0b000"; g.font = '500 40px "Hind Siliguri", sans-serif'; g.fillText(x.cls || "", W / 2, 700);
-    g.fillStyle = "#ffffff"; g.font = '700 110px "Hind Siliguri", sans-serif'; g.fillText(bnD(x.pct) + "%", W / 2, 840);
-    g.fillStyle = "#cbd5ff"; g.font = '500 36px "Hind Siliguri", sans-serif';
+    g.fillStyle = "#f0b000"; g.font = '500 40px "Tiro Bangla", sans-serif'; g.fillText(x.cls || "", W / 2, 700);
+    g.fillStyle = "#ffffff"; g.font = '700 110px "Tiro Bangla", sans-serif'; g.fillText(bnD(x.pct) + "%", W / 2, 840);
+    g.fillStyle = "#cbd5ff"; g.font = '500 36px "Tiro Bangla", sans-serif';
     const why = String(x.why || ""); const words = why.split(" "); let line = "", y = 910; const lines = [];
     words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > W - 240 && line) { lines.push(line); line = w; } else line = t; });
     if (line) lines.push(line);
     lines.slice(0, 2).forEach(l => { g.fillText(l, W / 2, y); y += 48; });
-    g.fillStyle = "#f0b000"; g.font = '500 28px "Hind Siliguri", sans-serif'; g.fillText("★ ★ ★  অভিনন্দন!  ★ ★ ★", W / 2, 1010);
+    g.fillStyle = "#f0b000"; g.font = '500 28px "Tiro Bangla", sans-serif'; g.fillText("★ ★ ★  অভিনন্দন!  ★ ★ ★", W / 2, 1010);
     c.toBlob(async blob => {
       if (!blob) return;
       const file = new File([blob], "somoy-sopan-sommanona.png", { type: "image/png" });
@@ -1631,7 +1631,7 @@ async function honorCard(x) {
     }, "image/png");
   };
   g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.closePath(); g.fillStyle = "#f0b000"; g.fill(); g.restore();
-  const initial = () => { g.fillStyle = "#0c1458"; g.font = '700 130px "Hind Siliguri", sans-serif'; let ini = "★"; try { ini = Array.from(new Intl.Segmenter("bn", { granularity: "grapheme" }).segment((x.name || "").trim()))[0].segment; } catch (e) { ini = ((x.name || "").trim()[0]) || "★"; }
+  const initial = () => { g.fillStyle = "#0c1458"; g.font = '700 130px "Tiro Bangla", sans-serif'; let ini = "★"; try { ini = Array.from(new Intl.Segmenter("bn", { granularity: "grapheme" }).segment((x.name || "").trim()))[0].segment; } catch (e) { ini = ((x.name || "").trim()[0]) || "★"; }
     g.fillText(ini, cx, cy + 45); finish(); };
   if (ph && /^data:image\/jpeg;base64,/.test(ph)) {
     const im = new Image(); im.onload = () => { g.save(); g.beginPath(); g.arc(cx, cy, R - 6, 0, Math.PI * 2); g.clip(); const s = Math.max((R * 2) / im.width, (R * 2) / im.height); g.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s); g.restore(); finish(); };
@@ -1703,9 +1703,9 @@ function fbForm(msg) {
 
 /* ----- সনদ (সোপান ধাপ অর্জন) ----- */
 async function certCard(r, name, roll) {
-  try { await document.fonts.load('700 60px "Hind Siliguri"'); await document.fonts.load('500 40px "Hind Siliguri"'); } catch (e) {}
+  try { await document.fonts.load('700 60px "Tiro Bangla"'); await document.fonts.load('500 40px "Tiro Bangla"'); } catch (e) {}
   const W = 1600, H = 1130, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-  const F = (w, px) => `${w} ${px}px "Hind Siliguri", sans-serif`, col = STEP_COL[r.step - 1];
+  const F = (w, px) => `${w} ${px}px "Tiro Bangla", sans-serif`, col = STEP_COL[r.step - 1];
   g.fillStyle = "#fffdf5"; g.fillRect(0, 0, W, H);
   g.strokeStyle = "#1b2aa6"; g.lineWidth = 14; g.strokeRect(40, 40, W - 80, H - 80);
   g.strokeStyle = "#f0b000"; g.lineWidth = 4; g.strokeRect(68, 68, W - 136, H - 136);
