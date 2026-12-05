@@ -185,7 +185,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, wk: vWeekly, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go("more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -562,6 +562,34 @@ async function vWeekly() {
   $("#wkD").onchange = () => { if (WK.d) draw(); };
   $("#view").onclick = e => { const a = e.target.closest("[data-wk]"); if (a) { const x = WK.d.list[+a.dataset.wk]; WK.sent[x.roll] = 1; setTimeout(draw, 300); } };
   load();
+}
+
+
+/* ===================== পাসওয়ার্ড রিসেট (শিক্ষার্থীর) ===================== */
+async function vPw() {
+  $("#view").innerHTML = card(`${h3("🔑 পাসওয়ার্ড রিসেট")}<p class="text-sm text-slate-600 mb-3">শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে এখান থেকে নতুন পাসওয়ার্ড বসিয়ে WhatsApp-এ জানান। শিক্ষার্থী ঢুকে "আমার পাতা" থেকে নিজের পছন্দের পাসওয়ার্ড বদলে নিতে পারবে।</p>
+    <div class="flex gap-2"><input id="pwQ" class="${inp}" placeholder="রোল, মোবাইল নম্বর বা নাম"><button id="pwF" type="button" class="${btnP} shrink-0">খুঁজুন</button></div>`) + '<div id="pwL"></div>';
+  const find = async () => {
+    const q = $("#pwQ").value.trim(); if (q.length < 2) return toast("রোল, মোবাইল বা নাম লিখুন।", true);
+    $("#pwL").innerHTML = loading();
+    const d = await api({ action: "a_pw_find", q });
+    if (!d.ok) { $("#pwL").innerHTML = card(`<p class="text-red-700 text-sm">${esc(d.error)}</p>`); return; }
+    $("#pwL").innerHTML = d.list.length ? d.list.map((x, i) => card(`<p class="font-semibold">${esc(x.name || "নাম নেই")} <span class="text-xs text-slate-500">${esc(x.roll || "")} ${esc(x.batch || "")}</span></p><p class="text-xs text-slate-500">📱 ${esc(x.phone || "—")}${x.email ? " • ✉ " + esc(x.email) : ""}</p>
+      <div class="flex gap-2 mt-3"><input data-pw="${i}" class="${inp}" placeholder="নতুন পাসওয়ার্ড (৬+ অক্ষর)" value="${String(Math.floor(100000 + Math.random() * 900000))}"><button type="button" data-go="${i}" class="${btnP} shrink-0">বসান</button></div><p data-out="${i}" class="mt-2 text-sm"></p>`)).join("") : '<p class="text-center text-slate-500 py-8">কাউকে পাওয়া যায়নি।</p>';
+    document.querySelectorAll("[data-go]").forEach(b => b.onclick = async () => {
+      const i = +b.dataset.go, x = d.list[i], pw = document.querySelector(`[data-pw="${i}"]`).value.trim(), out = document.querySelector(`[data-out="${i}"]`);
+      if (pw.length < 6) return toast("পাসওয়ার্ড কমপক্ষে ৬ অক্ষর।", true);
+      if (!confirm((x.name || "শিক্ষার্থী") + "-এর পাসওয়ার্ড বদলাবেন?")) return;
+      b.disabled = true;
+      const r = await api({ action: "a_pw_reset", uid: x.uid, pass: pw });
+      b.disabled = false;
+      if (!r.ok) { out.className = "mt-2 text-sm text-red-700"; out.textContent = r.error || "হয়নি।"; return; }
+      const to = x.phone, msg = `আসসালামু আলাইকুম ${x.name || ""}। সময় সোপান সাইটে আপনার নতুন পাসওয়ার্ড: ${pw}\nমোবাইল নম্বর দিয়ে সাইন ইন করুন। ঢুকে "আমার পাতা" থেকে পাসওয়ার্ড নিজের মতো বদলে নিন।`;
+      out.className = "mt-2 text-sm text-emerald-700";
+      out.innerHTML = `✅ বদলানো হয়েছে। ${to ? `<a target="_blank" rel="noopener" class="underline font-semibold" href="${waLink(to, msg)}">WhatsApp-এ পাঠান</a>` : "নম্বর নেই — পাসওয়ার্ডটি নিজে জানান: <b>" + esc(pw) + "</b>"}`;
+    });
+  };
+  $("#pwF").onclick = find; $("#pwQ").onkeydown = e => { if (e.key === "Enter") find(); };
 }
 
 /* ===================== মাসিক রিপোর্ট কার্ড ===================== */
@@ -1131,11 +1159,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["rt", "pq", "wk", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+    + item("pw", "🔑", "পাসওয়ার্ড রিসেট", "শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড বসান")
     + item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
     + item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
     + item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")

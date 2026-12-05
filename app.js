@@ -1298,7 +1298,7 @@ const authMsg = e => AUTH_ERR[e && e.code] || "সাইন ইন করা য
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 function authBtnUpdate() {
   const b = $("#authBtn"); if (!b) return;
-  const nm = au.user ? ((au.profile && au.profile.name) || au.user.displayName || au.user.email || "আমি").split(" ")[0] : "";
+  const nm = au.user ? ((au.profile && au.profile.name) || au.user.displayName || (/\.invalid$/.test(au.user.email || "") ? "" : au.user.email) || "আমি").split(" ")[0] : "";
   if (!au.user) { b.textContent = "সাইন ইন"; return; }
   const ph = au.profile && au.profile.photo;
   b.innerHTML = `<span class="inline-flex items-center gap-1.5">${ph ? avatarHtml(ph, nm, 22) : "👤"} ${esc(nm)}${typeof au.tokens === "number" ? " · 🪙" + bnD(au.tokens) : ""}</span>`;
@@ -1327,6 +1327,13 @@ async function authInit() {
   return true;
 }
 
+const PH_DOM = "@phone.somoysopan.invalid";
+function phNorm(v) {
+  let t = toEn(String(v || "")).replace(/[\s-]/g, "");
+  if (/^\+?88/.test(t) && !/^01/.test(t)) t = t.replace(/^\+?88/, "");
+  return /^01[3-9]\d{8}$/.test(t) ? t : "";
+}
+function lsGetSafe(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
 function exAuth(mode, msg, then) {
   if (then !== undefined) au.then = then;
   const up = mode === "up";
@@ -1339,10 +1346,11 @@ function exAuth(mode, msg, then) {
       <button type="button" id="auGoogle" class="w-full py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold flex items-center justify-center gap-2">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
         Google দিয়ে চালিয়ে যান</button>
-      <div class="flex items-center gap-3 text-xs text-slate-400"><span class="h-px bg-slate-200 flex-1"></span>অথবা ইমেইল দিয়ে<span class="h-px bg-slate-200 flex-1"></span></div>
+      <div class="flex items-center gap-3 text-xs text-slate-400"><span class="h-px bg-slate-200 flex-1"></span>অথবা মোবাইল নম্বর দিয়ে<span class="h-px bg-slate-200 flex-1"></span></div>
       <form id="auForm" class="grid gap-3" novalidate>
         ${up ? `<div><label class="block text-sm font-medium mb-1" for="auName">নাম *</label><input id="auName" type="text" maxlength="60" autocomplete="name" class="${exInput}"></div>` : ""}
-        <div><label class="block text-sm font-medium mb-1" for="auEmail">ইমেইল *</label><input id="auEmail" type="email" autocomplete="email" class="${exInput}"></div>
+        ${up ? `<div><label class="block text-sm font-medium mb-1" for="auPhone">মোবাইল নম্বর *</label><input id="auPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" autocomplete="tel" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="auEmail">ইমেইল <span class="text-slate-400 font-normal">(ঐচ্ছিক)</span></label><input id="auEmail" type="email" autocomplete="email" class="${exInput}"><p class="text-xs text-amber-800 mt-1">💡 ইমেইল দিলে পাসওয়ার্ড ভুলে গেলে নিজেই রিসেট করতে পারবেন। না দিলে আমাদের জানাতে হবে। ইমেইল দিলে পরে সেই ইমেইল দিয়েই সাইন ইন করবেন।</p></div>` : `<div><label class="block text-sm font-medium mb-1" for="auEmail">মোবাইল নম্বর বা ইমেইল *</label><input id="auEmail" type="text" autocomplete="username" class="${exInput}"></div>`}
         <div><label class="block text-sm font-medium mb-1" for="auPass">পাসওয়ার্ড *</label><input id="auPass" type="password" autocomplete="${up ? "new-password" : "current-password"}" placeholder="${up ? "কমপক্ষে ৬ অক্ষর" : ""}" class="${exInput}"></div>
         <p id="auErr" class="${msg ? "" : "hidden "}text-sm rounded-lg px-3 py-2 ${/^✅/.test(msg || "") ? "text-emerald-800 bg-emerald-50 border border-emerald-200" : "text-red-700 bg-red-50 border border-red-200"}">${esc(msg || "")}</p>
         <button id="auGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">${up ? "সাইন আপ করুন" : "সাইন ইন করুন"}</button>
@@ -1362,21 +1370,34 @@ function exAuth(mode, msg, then) {
   });
   const fg = $("#auForgot");
   if (fg) fg.addEventListener("click", async () => {
-    const em = $("#auEmail").value.trim(); if (!em) return err("আগে ওপরে আপনার ইমেইল লিখুন।");
+    const em = $("#auEmail").value.trim(); if (!em) return err("আগে ওপরে আপনার মোবাইল নম্বর বা ইমেইল লিখুন।");
+    if (!/@/.test(em)) {
+      const p = $("#auErr"); p.className = "text-sm rounded-lg px-3 py-2 text-amber-900 bg-amber-50 border border-amber-200";
+      p.innerHTML = `মোবাইল নম্বর দিয়ে খোলা অ্যাকাউন্টের পাসওয়ার্ড আমরাই রিসেট করে দিই। <a class="underline font-semibold" target="_blank" rel="noopener" href="https://wa.me/88${CONFIG.phones[0]}?text=${encodeURIComponent("আসসালামু আলাইকুম। আমার সাইট-অ্যাকাউন্টের পাসওয়ার্ড ভুলে গেছি, রিসেট করে দিন। মোবাইল: " + (phNorm(em) || em))}">WhatsApp-এ জানান</a>।`;
+      return;
+    }
     try { await au.fb.sendPasswordResetEmail(em); err("✅ পাসওয়ার্ড বদলানোর লিংক ইমেইলে পাঠানো হয়েছে (Spam ফোল্ডারও দেখুন)।", true); } catch (e) { err(authMsg(e)); }
   });
   $("#auForm").addEventListener("submit", async ev => {
     ev.preventDefault();
-    const em = $("#auEmail").value.trim(), pw = $("#auPass").value, nm = up ? $("#auName").value.trim() : "";
+    let em = $("#auEmail").value.trim(); const pw = $("#auPass").value, nm = up ? $("#auName").value.trim() : "";
+    let ph = "";
     if (up && nm.length < 2) return err("আপনার নাম লিখুন।");
-    if (!em) return err("ইমেইল লিখুন।");
+    if (up) {
+      ph = phNorm($("#auPhone").value); if (!ph) return err("সঠিক মোবাইল নম্বর দিন (যেমন 01712345678)।");
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err("ইমেইল ঠিক নেই। না দিতে চাইলে ঘরটি ফাঁকা রাখুন।");
+      if (!em) em = ph + PH_DOM; else try { localStorage.setItem("ss_signup_phone", ph); } catch (x) {}
+    } else {
+      if (!em) return err("মোবাইল নম্বর বা ইমেইল লিখুন।");
+      if (!/@/.test(em)) { ph = phNorm(em); if (!ph) return err("সঠিক মোবাইল নম্বর দিন (যেমন 01712345678)।"); em = ph + PH_DOM; }
+    }
     if (!pw) return err("পাসওয়ার্ড দিন।");
     busy(true);
     try {
       if (up) { const c = await au.fb.createUserWithEmailAndPassword(em, pw); try { await c.user.updateProfile({ displayName: nm }); } catch (x) {} }
       else await au.fb.signInWithEmailAndPassword(em, pw);
       await exAfterAuth();
-    } catch (e) { busy(false); err(authMsg(e)); }
+    } catch (e) { busy(false); err(authMsg(e) + (!up && /\.invalid$/.test(em) ? " (ইমেইল দিয়ে সাইন আপ করে থাকলে সেই ইমেইল দিয়ে সাইন ইন করুন।)" : "")); }
   });
 }
 
@@ -1405,7 +1426,7 @@ function exProfileForm(then, first, msg) {
       <p class="text-sm text-slate-600 mb-4">${first ? "একবার তথ্য দিলেই হবে — পরের বার পরীক্ষার ফরমে এগুলো নিজে থেকে বসে যাবে।" : ""}</p>
       <form id="pfForm" class="grid gap-4" novalidate>
         <div><label class="block text-sm font-medium mb-1" for="pfName">নাম *</label><input id="pfName" type="text" maxlength="60" value="${esc(pf.name || (au.user && au.user.displayName) || "")}" class="${exInput}"></div>
-        <div><label class="block text-sm font-medium mb-1" for="pfPhone">মোবাইল নম্বর *</label><input id="pfPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || "")}" class="${exInput}"></div>
+        <div><label class="block text-sm font-medium mb-1" for="pfPhone">মোবাইল নম্বর *</label><input id="pfPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || lsGetSafe("ss_signup_phone"))}" class="${exInput}"></div>
         <div><label class="block text-sm font-medium mb-1" for="pfG">অভিভাবকের মোবাইল নম্বর <span class="text-slate-400 font-normal">(ঐচ্ছিক)</span></label><input id="pfG" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.gphone || "")}" class="${exInput}"></div>
         <div><label class="block text-sm font-medium mb-1" for="pfCls">শ্রেণি *</label><select id="pfCls" class="${exInput}"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${EXAM_CLASSES.map(c => `<option ${pf.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
         <div><p class="block text-sm font-medium mb-1">আপনার ছবি <span class="text-slate-400 font-normal">(ঐচ্ছিক — না দিলেও কোনো সমস্যা নেই)</span></p>
@@ -1735,9 +1756,25 @@ async function exMyPage(pre) {
     ${d.payments.length ? `<h3 class="font-semibold text-brand-800 mt-6 mb-3">💳 টোকেন কেনার আবেদন</h3>${d.payments.map(p => `<div class="bg-white rounded-xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center justify-between gap-3">
         <div class="min-w-0"><p class="font-medium truncate">${esc(p.title)}</p><p class="text-xs text-slate-500">৳${bnD(p.amount)} • ${esc(p.method)}</p></div>
         <span class="shrink-0 text-xs rounded-full px-3 py-1 font-medium ${stCls(p.status)}">${esc(p.status)}</span></div>`).join("")}` : ""}
-    <button type="button" id="myOut" class="w-full mt-6 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold">সাইন আউট</button>
+    ${au.user && (au.user.providerData || []).some(x => x.providerId === "password") ? `<details class="mt-6 bg-white rounded-2xl border border-slate-200 p-4"><summary class="cursor-pointer text-sm font-semibold text-slate-700">🔑 পাসওয়ার্ড বদলান</summary>
+      <div class="grid gap-3 mt-3"><input id="pwOld" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড" class="${exInput}"><input id="pwNew" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" class="${exInput}"><p id="pwMsg" class="text-sm hidden"></p><button type="button" id="pwGo" class="py-3 rounded-xl bg-brand-700 text-white font-semibold">পাসওয়ার্ড বদলান</button></div></details>` : ""}
+    <button type="button" id="myOut" class="w-full mt-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold">সাইন আউট</button>
     <div class="h-10"></div>`);
   $("#myEdit").addEventListener("click", () => exProfileForm(null, false));
+  const pwGo = $("#pwGo");
+  if (pwGo) pwGo.addEventListener("click", async () => {
+    const m = $("#pwMsg"), say = (t, ok) => { m.textContent = t; m.className = "text-sm " + (ok ? "text-emerald-700" : "text-red-700"); };
+    const o = $("#pwOld").value, n = $("#pwNew").value;
+    if (!o) return say("বর্তমান পাসওয়ার্ড দিন।");
+    if (n.length < 6) return say("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
+    pwGo.disabled = true;
+    try {
+      await au.user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(au.user.email, o));
+      await au.user.updatePassword(n);
+      $("#pwOld").value = ""; $("#pwNew").value = ""; say("✅ পাসওয়ার্ড বদলানো হয়েছে।", true);
+    } catch (e) { say(e && /wrong-password|invalid-credential|invalid-login/.test(e.code || "") ? "বর্তমান পাসওয়ার্ড ঠিক নয়।" : authMsg(e)); }
+    pwGo.disabled = false;
+  });
   document.querySelectorAll("[data-lt]").forEach(b => b.addEventListener("click", () => exGoTab(b.dataset.lt)));
   $("#myBuy").addEventListener("click", () => exPay(null));
   const md = $("#myDbt"); if (md) md.addEventListener("click", () => doubtOpen());
