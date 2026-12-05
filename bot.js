@@ -42,9 +42,10 @@ const R = {
   course: key => {
     const p = progs().find(x => x.id === key);
     if (!p) return R.courses();
-    const lines = [p.title + (p.tag ? " — " + p.tag : ""), p.info || ""].filter(Boolean);
+    const lines = [p.title + (p.tag && !String(p.info || "").startsWith(p.tag) ? " — " + p.tag : ""), p.info || ""].filter(Boolean);
     if (p.schedule) lines.push("ক্লাস: " + p.schedule);
     if (p.fee) lines.push("মাসিক ফি: " + p.fee + (p.admissionFee ? " • ভর্তি ফি: " + p.admissionFee : ""));
+    if (!p.fee && p.status === "open") lines.push("ফি, ভর্তি ফি ও ক্লাসের দিন জানতে যোগাযোগ করুন: " + phone());
     if (p.status === "soon") lines.push("এটি শীঘ্রই চালু হবে — আগ্রহ থাকলে আগে জানিয়ে রাখুন।");
     return { t: lines.join("\n"), a: [A.go("admission", "📝 ভর্তির ফরম"), WA("💬 এই কোর্স নিয়ে জিজ্ঞেস করুন", `আসসালামু আলাইকুম, "${p.title}" সম্পর্কে জানতে চাই।`)] };
   },
@@ -71,7 +72,14 @@ const R = {
   resource: () => ({ t: "রিসোর্স অংশে প্রথম থেকে দ্বাদশ ও NU-র PDF নোট, শিট ও প্রশ্নব্যাংক আছে। শ্রেণি ও বিষয় বেছে খুঁজুন। কিছু রিসোর্স সাইন ইন করলেই পাবেন, কিছু ভর্তিকৃতদের জন্য, আর কিছুতে টোকেন লাগে।", a: [A.go("resources", "📚 রিসোর্স দেখুন"), A.fn("signin", "🔑 সাইন ইন")] }),
   token: () => ({ t: "🪙 টোকেন দিয়ে পেইড পরীক্ষা ও রিসোর্স খোলা যায়। ১ টোকেন = ৳৫।\nকেনার নিয়ম: সাইন ইন → আমার পাতা → \"টোকেন কিনুন\" → বিকাশ/নগদে টাকা পাঠিয়ে TrxID ও নম্বর দিন → মালিক অনুমোদন দিলে টোকেন যোগ হবে।\nপেইড পরীক্ষা শুরুর সময় একবার টোকেন কাটে, পরে ফেরত হয় না। মোবাইল নম্বর যাচাই হলে কিছু উপহার টোকেন পাওয়া যায়। ভর্তিকৃতদের পেইড পরীক্ষা ও রিসোর্স ফ্রি।", a: [A.fn("mypage", "👤 আমার পাতা / টোকেন কিনুন"), A.say("কীভাবে সাইন ইন করব?")] }),
   signin: () => ({ t: "সাইট একদম ফ্রি দেখা যায়। পরীক্ষা দেওয়া, টোকেন, নিজের ফল ও রুটিনের জন্য সাইন ইন লাগে (পরীক্ষা, টোকেন ও রিসোর্সের আগে একবার বিনামূল্যে মোবাইল নম্বর যাচাইও লাগে): ওপরের \"সাইন ইন\" বোতাম → Google দিয়ে ঢুকুন → প্রথমবার নাম, মোবাইল ও শ্রেণি দিন (ছবি দেওয়া ঐচ্ছিক)।" + (signedIn() ? "\n\nআপনি এখন সাইন ইন করা আছেন।" : ""), a: [A.fn("signin", "🔑 এখনই সাইন ইন করুন"), A.fn("legal:help", "📘 ব্যবহারের নিয়ম")] }),
-  mypage: () => ({ t: "আপনার ফি, বকেয়া, উপস্থিতি, অফলাইন পরীক্ষার ফল ও সোপান ধাপ শুধু আপনার নিজের \"আমার পাতা\"-য় দেখা যায় (ভর্তিকৃত শিক্ষার্থীদের জন্য)। গোপনীয়তার জন্য আমি এসব তথ্য দেখতে পারি না। রোল বা তথ্য ভুল থাকলে WhatsApp-এ জানান।", a: [A.fn("mypage", "👤 আমার পাতা খুলুন"), WA("💬 তথ্য ঠিক করতে জানান", "আসসালামু আলাইকুম, আমার তথ্য নিয়ে একটি বিষয় জানতে চাই।")] }),
+  mypage: () => ({ t: "আপনার ফি, বকেয়া, উপস্থিতি, অফলাইন পরীক্ষার ফল ও সোপান ধাপ শুধু আপনার নিজের \"আমার পাতা\"-য় দেখা যায় (ভর্তিকৃত শিক্ষার্থীদের জন্য)। উপস্থিতিতে \"দেরি\" উপস্থিত হিসেবেই গোনা হয়, আর যেদিন ক্লাস হয়নি সেদিন গণনায় আসে না। গোপনীয়তার জন্য আমি এসব তথ্য দেখতে পারি না। রোল বা তথ্য ভুল থাকলে WhatsApp-এ জানান।", a: [A.fn("mypage", "👤 আমার পাতা খুলুন"), WA("💬 তথ্য ঠিক করতে জানান", "আসসালামু আলাইকুম, আমার তথ্য নিয়ে একটি বিষয় জানতে চাই।")] }),
+  photo: () => ({ t: "📸 ছবি থেকে MCQ প্র্যাকটিস: বইয়ের যেকোনো পৃষ্ঠার ছবি তুলে দিন (বা গ্যালারি থেকে বাছুন)। AI সেই পৃষ্ঠা পড়ে MCQ প্রশ্ন বানিয়ে দেবে, আপনি নিজে নিজে অনুশীলন করবেন।\nকীভাবে করবেন: ১) সাইন ইন করুন → ২) মেনু থেকে \"📸 ছবি থেকে প্র্যাকটিস\" খুলুন → ৩) শ্রেণি ও কঠিনতা বেছে পৃষ্ঠার পরিষ্কার ছবি দিন → ৪) প্রশ্নের সংখ্যা ঠিক করে সেট বানান → ৫) উত্তর দিন, শেষে সঠিক উত্তর ও ফল দেখুন।\n• প্রতিটি সেট আপনার নিজের নামে জমা থাকে, অন্য কেউ দেখতে পায় না। ছবি কোথাও জমা রাখা হয় না।\n• ভুল হওয়া প্রশ্নগুলো আবার অনুশীলনের জন্য \"🔁 ভুল\" বোতাম আছে।\n• দৈনিক সীমা আছে এবং ভর্তিকৃত নয় এমনদের টোকেন লাগতে পারে; কত বাকি তা পাতাতেই দেখায়।\n• পরিষ্কার আলোয়, কাত না করে এক পৃষ্ঠার ছবি তুললে সবচেয়ে ভালো প্রশ্ন হয়।", a: [A.link("📸 ছবি থেকে প্র্যাকটিস খুলুন", "practice.html"), A.fn("signin", "🔑 সাইন ইন"), A.say("টোকেন কীভাবে কিনব?")] }),
+  focus: () => ({ t: "🧭 আমার ফোকাস: সাইন ইন করে \"আমার পাতা\" ও অনুশীলন অংশে নিজের জন্য পরের করণীয় দেখায় — কোন টপিকে দুর্বল, কোন প্রশ্ন আজ আবার ঝালাই করার সময় হয়েছে, আর আপনার টানা অনুশীলনের ধারা।\n• ঝালাই (স্পেসড রিভিউ): ভুল প্রশ্ন কয়েক দিন পরপর আবার সামনে আসে; ঠিক হতে থাকলে ব্যবধান বাড়ে (সর্বোচ্চ ৩০ দিন)।\n• ছবি থেকে বানানো সেটেও ভুল প্রশ্নগুলো আবার দিতে পারবেন।\nএসব তথ্য শুধু আপনিই দেখতে পান।", a: [A.fn("mypage", "👤 আমার পাতা"), A.link("📸 ছবি থেকে প্র্যাকটিস", "practice.html")] }),
+  streak: () => ({ t: "🔥 টানা অনুশীলনের ধারা (স্ট্রিক): প্রতিদিন \"আজকের প্রশ্ন\" ঠিক-ভুল যাই হোক উত্তর দিলে, অনুশীলন করলে বা পরীক্ষা দিলে সেদিন গোনা হয়।\n• প্রতি ৭ দিন সক্রিয় থাকলে ১টি ❄️ ফ্রিজ জমে (সর্বোচ্চ ২টি); কোনো দিন বাদ গেলে ফ্রিজ ব্যবহার হয়ে ধারা বেঁচে যায়।\n• ৩, ৭, ১৪, ৩০, ৫০ ও ১০০ দিনে মাইলফলক দেখানো হয়।\n• সাইন ইন করে আজকের প্রশ্ন খুলুন, না হলে উত্তর দেওয়া যাবে না।", a: [A.go("exams", "📝 পরীক্ষা ও আজকের প্রশ্ন"), A.fn("signin", "🔑 সাইন ইন")] }),
+  doubt: () => ({ t: "❓ ডাউট বক্স শুধু কোচিংয়ে ভর্তিকৃতদের জন্য। সাইন ইন করে \"আমার পাতা\" → \"ডাউট বক্স — শিক্ষককে প্রশ্ন করুন\" থেকে প্রশ্ন লিখুন; শিক্ষক উত্তর দিলে সেখানেই দেখবেন। অন্যরা WhatsApp-এ জিজ্ঞেস করতে পারেন।", a: [A.fn("mypage", "👤 আমার পাতা"), WA("💬 WhatsApp-এ প্রশ্ন", "আসসালামু আলাইকুম, একটি পড়ার বিষয়ে জানতে চাই।")] }),
+  password: () => ({ t: "🔑 পাসওয়ার্ড:\n• ভুলে গেলে ও ইমেইল দিয়ে সাইন আপ করা থাকলে: সাইন ইন পাতায় \"পাসওয়ার্ড ভুলে গেছি\" চাপুন, ইমেইলে লিংক যাবে (Spam ফোল্ডারও দেখুন)।\n• শুধু মোবাইল নম্বর দিয়ে সাইন আপ করলে: WhatsApp-এ আমাদের জানান, আমরা নতুন পাসওয়ার্ড বসিয়ে দেব।\n• মনে থাকলে বদলাতে: সাইন ইন → আমার পাতা → \"পাসওয়ার্ড বদলান\"।\nতাই ভবিষ্যতের সুবিধার জন্য সাইন আপে ইমেইল দেওয়া ভালো।", a: [A.fn("signin", "🔑 সাইন ইন"), WA("💬 পাসওয়ার্ড রিসেটের জন্য জানান", "আসসালামু আলাইকুম, আমি পাসওয়ার্ড ভুলে গেছি। আমার নাম ও মোবাইল নম্বর: ")] }),
+  noemail: () => ({ t: "সাইন আপে মোবাইল নম্বর বাধ্যতামূলক, ইমেইল ঐচ্ছিক — ইমেইল ছাড়াও মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে সাইন ইন করা যায়। তবে পাসওয়ার্ড ভুলে গেলে নিজে রিসেট করতে ইমেইল লাগে; ইমেইল না দিলে WhatsApp-এ জানাতে হবে।", a: [A.fn("signin", "🔑 সাইন আপ / সাইন ইন"), A.say("পাসওয়ার্ড ভুলে গেলে কী করব?")] }),
+  notif: () => ({ t: "🔔 নোটিফিকেশন চালু করলে নতুন পরীক্ষা, নোটিশ ও আপডেটের খবর সরাসরি ফোনে আসে। সাইন ইন করে আমার পাতা থেকে \"নোটিফিকেশন চালু করুন\" চাপুন ও ব্রাউজারের অনুমতি দিন। বার্তায় কোনো ব্যক্তিগত তথ্য থাকে না; যেকোনো সময় বন্ধ করা যায়।", a: [A.fn("mypage", "👤 আমার পাতা"), A.fn("legal:install", "📲 ফোনে ইনস্টল")] }),
   step: () => ({ t: "🪜 সোপান ধাপ: নিজের শুরুর নম্বরের সঙ্গে প্রতি মাসের নম্বর মিলিয়ে ধাপ ঠিক হয় — শুরু → গতি → দৃঢ়তা → দক্ষ → শিখর। উন্নতি ১০%, ২০%, ৩০%, ৪০% হলে একেক ধাপ ওপরে ওঠা যায়, উপস্থিতি ৮০%-এর বেশি হলে বাড়তি ৫%। ভর্তিকৃতরা নিজের ধাপ \"আমার পাতা\"-য় দেখতে পান; ধাপ ওঠার জন্য ব্যাজ ও সনদ আছে।", a: [A.fn("mypage", "👤 আমার ধাপ দেখুন"), A.go("admission", "📝 ভর্তি হতে চাই")] }),
   notice: () => {
     const l = (typeof NOTICES !== "undefined" ? NOTICES : []).slice(0, 3);
@@ -95,6 +103,9 @@ const RE = {
   exam: () => ({ t: "Pick your class in the Exams section, choose an exam and start — you get your own timer. After submitting you can see correct answers and the leaderboard. Every exam needs sign-in and a one-time free mobile verification; paid exams also need tokens (1 token = ৳5; enrolled students are free).", a: [A.go("exams", "📝 Exams")] }),
   token: () => ({ t: "1 token = ৳5. Sign in → My Page → Buy tokens → send money by bKash/Nagad and enter the TrxID → tokens are added once approved. A paid exam uses tokens once at the start (no refund); enrolled students are free.", a: [A.fn("mypage", "👤 My Page")] }),
   signin: () => ({ t: "Use the Sign in button at the top (Google). On first sign-in add your name, mobile and class — a photo is optional.", a: [A.fn("signin", "🔑 Sign in")] }),
+  photo: () => ({ t: "📸 Practice from a photo: take a photo of any book page (or pick one from the gallery) and AI makes MCQs from it for you to practise.\nSteps: sign in → open \"Practice from photo\" from the menu → pick class and difficulty, add a clear photo → choose how many questions → answer and review the correct answers.\nYour sets stay private to you and the photo is not stored. There is a daily limit, and non-enrolled students may need tokens. Wrong answers can be retried with the \"Wrong\" button.", a: [A.link("📸 Practice from photo", "practice.html"), A.fn("signin", "🔑 Sign in")] }),
+  password: () => ({ t: "Forgot your password? If you signed up with an email, use \"Forgot password\" on the sign-in screen. If you signed up with only a mobile number, message us on WhatsApp and we will reset it. To change it, go to My Page → Change password.", a: [A.fn("signin", "🔑 Sign in"), WA("💬 WhatsApp", "Hello, I forgot my password. My name and mobile: ")] }),
+  streak: () => ({ t: "🔥 Streak: answering the daily question, practising or taking an exam counts as an active day. Every 7 active days earns a ❄️ freeze (max 2) that saves your streak if you miss a day. Milestones at 3, 7, 14, 30, 50 and 100 days.", a: [A.go("exams", "📝 Exams")] }),
   friday: () => ({ t: "Sopan Friday — a free class for everyone every Friday, enrolled or not.", a: [A.go("notices", "📢 Notices")] }),
   human: () => ({ t: "Sure — message or call us directly.", a: [WA("💬 WhatsApp", "Hello."), A.tel()] }),
   fallback: q => ({ t: "Sorry, I couldn't understand that. Try one of these, or ask us directly on WhatsApp (your question will be included).", a: [A.say("How do I apply?"), A.say("What are the fees?"), WA("💬 Send this to WhatsApp", "Hello, the website assistant couldn't answer: " + q)] })
@@ -104,6 +115,13 @@ const RE = {
 const INTENTS = [
   ["human", ["মানুষের সাথে", "মানুষের সঙ্গে", "সরাসরি কথা", "কথা বলতে চাই", "অভিযোগ", "সমস্যা হচ্ছে", "কাস্টমার", "অপারেটর"], ["human", "agent", "complain", "speak to", "talk to"]],
   ["thanks", ["ধন্যবাদ", "থ্যাংক", "শুকরিয়া"], ["thanks", "thank you", "thx"]],
+  ["password", ["পাসওয়ার্ড ভুল", "পাসওয়ার্ড রিসেট", "পাসওয়ার্ড বদল", "পাসওয়ার্ড হারি", "পাসওয়ার্ড মনে নেই", "পাসওয়ার্ড জানি না", "পাসওয়ার্ড ভুলে"], ["forgot password", "reset password", "change password", "lost password", "forgot my password"]],
+  ["noemail", ["ইমেইল ছাড়া", "ইমেইল লাগ", "ইমেইল নেই", "জিমেইল নেই", "ইমেইল ছাড়াই", "মোবাইল নম্বর দিয়ে সাইন", "মোবাইল দিয়ে সাইন"], ["without email", "no email", "without an email", "only mobile"]],
+  ["photo", ["ছবি থেকে", "ছবি তুল", "বইয়ের ছবি", "পৃষ্ঠার ছবি", "পাতার ছবি", "ছবি দিয়ে প্রশ্ন", "ছবি দিলে", "প্র্যাকটিস", "প্র্যাকটিস", "অনুশীলন কর", "এআই", "জেমিনি", "নিজে প্রশ্ন বানা"], ["photo", "picture", "image", "practice from", "ai question", "ai mcq", "gemini"]],
+  ["focus", ["ফোকাস", "দুর্বল", "ঝালাই", "রিভিউ", "স্পেসড", "আবার দেখা", "কোথায় দুর্বল"], ["focus", "weak topic", "weak area", "spaced", "review mistakes"]],
+  ["streak", ["স্ট্রিক", "টানা", "ফ্রিজ", "মাইলফলক", "আজকের প্রশ্ন", "দৈনিক প্রশ্ন", "প্রতিদিনের প্রশ্ন", "প্রতিদিন প্রশ্ন"], ["streak", "freeze", "daily question", "milestone"]],
+  ["doubt", ["ডাউট", "শিক্ষককে প্রশ্ন", "প্রশ্ন করতে চাই", "সন্দেহ"], ["doubt box", "ask teacher", "ask a doubt"]],
+  ["notif", ["নোটিফিকেশন", "বিজ্ঞপ্তি", "ফোনে খবর", "পুশ"], ["notification", "notifications", "push"]],
   ["token", ["টোকেন", "বিকাশ", "নগদ", "trx", "পেমেন্ট", "টাকা পাঠ", "কিনব", "কিনতে"], ["token", "bkash", "nagad", "payment", "buy"]],
   ["mypage", ["আমার পাতা", "বকেয়া", "উপস্থিতি", "আমার ফি", "আমার ফল", "আমার রোল", "রোল নম্বর", "প্রোফাইল", "আমার তথ্য", "ছবি দিত", "ছবি বদল"], ["my page", "attendance", "my fee", "my result", "profile", "dues"]],
   ["step", ["ধাপ", "ব্যাজ", "সনদ", "সার্টিফিকেট", "শিখর"], ["badge", "certificate", "step system"]],
@@ -128,7 +146,7 @@ const INTENTS = [
   ["about", ["সম্পর্কে", "পরিচয়", "কোচিং কেমন", "কী করে", "কি করে", "কেমন কোচিং"], ["about", "who are you", "what is this", "what do you"]],
   ["greet", ["হ্যালো", "হাই", "আসসালামু", "আসসালামুআলাইকুম", "সালাম", "নমস্কার", "শুভ"], ["hello", "hi", "hey", "salam", "assalam", "good morning", "good evening"]]
 ];
-const PROG_KEY = [["c1112", ["একাদশ", "দ্বাদশ", "১১", "১২", "11", "12", "এইচএসসি", "hsc"]], ["c910", ["নবম", "দশম", "9", "10", "এসএসসি", "ssc"]], ["cnu", ["nu", "এনইউ", "অনার্স", "স্নাতক", "honours", "honors"]]];
+const PROG_KEY = [["cmowts", ["mowts", "মাউটস", "কারিগরি", "এমওডব্লিউটিএস"]], ["chec", ["অনার্স অর্থনীতি", "honors economics", "honor's economics", "honours economics", "অর্থনীতি বিভাগ"]], ["chce", ["কম্পালসারি", "compulsory"]], ["c1112", ["একাদশ", "দ্বাদশ", "১১", "১২", "11", "12", "এইচএসসি", "hsc"]], ["c910", ["নবম", "দশম", "9", "10", "এসএসসি", "ssc"]], ["cnu", ["nu", "এনইউ", "অনার্স", "স্নাতক", "honours", "honors"]]];
 const STUDY = /(সমাধান|ব্যাখ্যা|অংক|অঙ্ক|প্রমাণ|সূত্র|solve|equation|grammar|translate|essay|অনুবাদ|রচনা|প্যারাগ্রাফ|[0-9]\s*[+\-*/×÷=^]\s*[0-9]|করে দাও|বুঝিয়ে দাও)/i;
 const hit = (t, kw) => t.includes(kw) || (/^[a-z ]+$/.test(kw) && new RegExp("(^| )" + kw.replace(/ /g, " ") + "( |$)").test(t));
 
@@ -151,7 +169,7 @@ function answer(raw) {
     let pk = null;
     if (fin && /(এসএসসি|ssc)/.test(t)) pk = "cssc"; else if (fin && /(এইচএসসি|hsc)/.test(t)) pk = "chsc";
     else { const m = PROG_KEY.find(([, ks]) => ks.some(k => hit(t, k))); if (m) pk = m[0]; }
-    if (pk && progs().some(x => x.id === pk) && (!best || ["courses", "admission", "fee"].includes(best.id))) {
+    if (pk && progs().some(x => x.id === pk) && (!best || ["courses", "admission", "fee", "about"].includes(best.id) || (["cmowts", "chce", "chec"].includes(pk) && !["human", "thanks", "token", "mypage"].includes(best.id)))) {
       const r = R.course(pk);
       if (best && best.id === "admission") r.a.unshift(A.go("admission", "📝 ভর্তির ফরমে যান"));
       return r;

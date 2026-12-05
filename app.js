@@ -70,7 +70,7 @@ const PROGRAMS = [
   {
     id: "chec", classes: [16], status: "open", title: "Honor's (Economics)", tag: "অনার্স",
     groups: [], subjectClasses: [],
-    info: "অনার্সের অর্থনীতি বিভাগের ক্লাস।",
+    info: "অর্থনীতি বিভাগের ক্লাস।",
     schedule: "", fee: "", admissionFee: ""
   },
   {

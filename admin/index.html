@@ -61,6 +61,7 @@
   </header>
   <div id="back" class="hidden max-w-2xl mx-auto px-4 pt-3"><button id="backBtn" type="button" class="text-sm text-brand-700 font-medium">← আরও</button></div>
   <main id="view" class="max-w-2xl mx-auto px-4 pt-4 pb-28"></main>
+  <button type="button" id="acFab" class="fixed right-3 bottom-20 z-30 w-14 h-14 rounded-full bg-brand-700 text-white text-2xl shadow-lg" aria-label="অ্যাডমিন সহায়ক">🤖</button>
   <nav id="tabs" class="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 safe-b"><div class="max-w-2xl mx-auto grid grid-cols-5"></div></nav>
 </div>
 
@@ -1791,6 +1792,283 @@ async function tokUser(u) {
     const d = await api({ action: "a_tokens" }); if (d.ok) { TKD = d; const el = $("#tkl"); if (el) $("#tkq").dispatchEvent(new Event("input")); }
   };
 }
+
+/* ===================== অ্যাডমিন সহায়ক (চ্যাট + ভয়েস) =====================
+   শুধু মালিকের লগইন-করা ফোনে চলে। শিক্ষার্থীর তথ্য ফোনের ভেতরেই খোঁজা হয় (a_students-এর তালিকা থেকে),
+   কোনো তথ্য বাইরের AI বা অন্য সার্ভারে যায় না। */
+const AC = { open: false, hist: [], auto: false, rec: null, listening: false, last: null };
+try { AC.auto = localStorage.getItem("ss_ac_auto") === "1"; } catch (e) {}
+const acN = t => String(t == null ? "" : t).normalize("NFC").toLowerCase().replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/[‌‍]/g, "");
+const acTok = t => acN(t).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+const AC_ORD = { "প্রথম": 1, "দ্বিতীয়": 2, "তৃতীয়": 3, "চতুর্থ": 4, "পঞ্চম": 5, "ষষ্ঠ": 6, "সপ্তম": 7, "অষ্টম": 8, "নবম": 9, "দশম": 10, "একাদশ": 11, "দ্বাদশ": 12,
+  "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12 };
+const AC_ORD_N = {}; Object.keys(AC_ORD).forEach(k => { AC_ORD_N[acN(k)] = AC_ORD[k]; });
+const AC_CLSW = { has: w => /^(ক্লাস|class|শ্রেণি|শ্রেণী|শ্রেনি)/.test(w) };
+/* লেখা থেকে শ্রেণির সংখ্যাগুলো (সেট) */
+function acClasses(text, strictDigits) {
+  const raw = String(text || ""), tk = acTok(raw), out = new Set(), has = tk.some(w => AC_CLSW.has(w));
+  const nraw = acN(raw);
+  if (/(^|[^a-z])nu([^a-z]|$)|এনইউ|অনার্স ভর্তি|ন্যাশনাল/.test(nraw) && !/honou?r'?s?\s*\(?\s*(compulsory|econ)/.test(nraw)) out.add(13);
+  if (/mowts|মাউটস|এমওডব্লিউটিএস/.test(nraw)) out.add(14);
+  if (/honou?r'?s?\s*\(?\s*compuls|অনার্স\s*\(?\s*কম্পালসারি/.test(nraw)) out.add(15);
+  if (/honou?r'?s?\s*\(?\s*econom|অনার্স\s*\(?\s*অর্থনীতি/.test(nraw)) out.add(16);
+  tk.forEach(w => {
+    if (AC_ORD_N[w]) { out.add(AC_ORD_N[w]); return; }
+    const m = w.match(/^(\d{1,2})(ম|th|st|nd|rd|তম|ই)?$/);
+    if (m) { const n = +m[1], suf = !!m[2]; if (n >= 1 && n <= 12 && (suf || has || strictDigits)) out.add(n); }
+  });
+  return out;
+}
+const acCls = new Set();
+const AC_STOP = new Set(("কয়জন কীভাবে মোবাইল মোবাইলের নম্বর নাম্বার নাম্বর নম্বরটা ফোন ফোনের কত কি কী দাও দিন দেখাও দেখান বল বলো বলুন আছে এর এই ওই তার তাদের শিক্ষার্থী শিক্ষার্থীর শিক্ষার্থীদের ছাত্র ছাত্রী ছাত্রের একজন একটা একটি তালিকা লিস্ট list সব সকল সবার সবাই অভিভাবক অভিভাবকের গার্জিয়ান গার্জিয়ানের guardian parent parents number phone mobile of the for show give me what is whats student students class রোল roll ব্যাচ batch আইডি id কতজন কত জন সংখ্যা how many ভর্তিকৃত ভর্তিকৃতদের নতুন বাবার মায়ের বাবা মা ও এবং আর থেকে জন কার কে কোন কোনটি জানাও জানতে চাই চাই দরকার প্লিজ please")
+  .split(/\s+/).map(acN));
+function acLev1(a, b) {
+  if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+const AC_SUF = ["দের", "ের", "কে", "র", "টা", "টি", "ে", "ও"];
+function acVariants(t) { const v = [t]; AC_SUF.forEach(s => { if (t.length > s.length + 1 && t.endsWith(s)) v.push(t.slice(0, -s.length)); }); return v; }
+function acNameScore(student, qt) {
+  const nt = acTok(student.name); if (!nt.length || !qt.length) return 0; let sc = 0;
+  for (const q of qt) {
+    let best = 0;
+    for (const v of acVariants(q)) for (const n of nt) {
+      if (n === v) best = Math.max(best, 3);
+      else if (v.length >= 3 && (n.startsWith(v) || v.startsWith(n) && n.length >= 3)) best = Math.max(best, 2);
+      else if (v.length >= 4 && acLev1(n, v)) best = Math.max(best, 1);
+    }
+    if (!best) return 0; sc += best;
+  }
+  return sc;
+}
+const acDig = p => String(p || "").replace(/\D/g, "");
+const acSay = p => acDig(p).split("").map(d => "০১২৩৪৫৬৭৮৯"[d]).join(" ");
+function acPhoneRow(label, p) {
+  if (!p) return `<p class="text-sm text-slate-500">${label}: দেওয়া নেই</p>`;
+  return `<div class="flex items-center gap-1.5 flex-wrap text-sm"><span>${label}:</span><b class="tracking-wide">${esc(p)}</b>
+    <a class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" href="tel:${esc(p)}">📞 কল</a>
+    <a class="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-xs" target="_blank" rel="noopener" href="${waLink(p)}">💬 WhatsApp</a>
+    <button type="button" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" data-ac-copy="${esc(p)}">📋 কপি</button></div>`;
+}
+function acStuHead(s) { return `<p class="font-semibold">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 mb-1">${esc(s.cls || "—")}${s.roll ? " • রোল " + esc(s.roll) : ""}${s.batch ? " • " + esc(s.batch) : ""}${s.enrolled ? "" : " • নতুন (ভর্তিকৃত নয়)"}</p>`; }
+
+/* প্রশ্ন বুঝে উত্তর বানায়: { html, say } */
+async function acAnswer(q) {
+  const list = await students();
+  if (!list) return { html: "শিক্ষার্থীর তালিকা আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।", say: "শিক্ষার্থীর তালিকা আনা যায়নি।" };
+  const nq = acN(q), tk = acTok(q);
+  const wantG = /অভিভাবক|গার্জিয়ান|গার্ডিয়ান|guardian|parent|বাবার|মায়ের/.test(nq);
+  const wantCount = /কতজন|কত জন|কয়জন|কয় জন|সংখ্যা|how many|count|মোট/.test(nq);
+  const wantList = /তালিকা|লিস্ট|list|সবার|সকল|সব |দেখাও|দেখান/.test(nq + " ");
+  const onlyEn = /ভর্তিকৃত|enrolled/.test(nq), onlyNew = /নতুন|new/.test(nq) && !onlyEn;
+  const clsSet = acClasses(q), hasClsWord = tk.some(w => AC_CLSW.has(w));
+  /* রোল */
+  const rm = nq.match(/(?:রোল|roll|আইডি|\bid)\s*[:\-]?\s*([a-z]{0,4}-?\d{1,5})/) || nq.match(/\b(ss-?\d{1,5})\b/);
+  if (rm) {
+    const key = rm[1].replace(/[^a-z0-9]/g, ""), num = (key.match(/\d+/) || [""])[0].replace(/^0+/, "");
+    const hit = list.filter(s => { const r = String(s.roll || "").toLowerCase().replace(/[^a-z0-9]/g, ""); const rn = (r.match(/\d+/) || [""])[0].replace(/^0+/, ""); return r && (r === key || (num && rn === num && (!/[a-z]/.test(key) || r.replace(/\d/g, "") === key.replace(/\d/g, "")))); });
+    return acShow(hit, wantG, "এই রোলে কাউকে পাইনি।");
+  }
+  /* ব্যাচ */
+  const batches = Array.from(new Set(list.map(s => s.batch).filter(Boolean)));
+  let batchHit = null; batches.forEach(b => { const nb = acN(b); if (nb.length >= 2 && nq.includes(nb) && (!batchHit || nb.length > acN(batchHit).length)) batchHit = b; });
+  /* নামের শব্দ: শ্রেণি/স্টপ-শব্দ বাদ */
+  const clsWordsUsed = new Set();
+  tk.forEach(w => { if (AC_ORD_N[w] || AC_CLSW.has(w) || /^\d{1,2}(ম|th|st|nd|rd|তম|ই)?$/.test(w)) clsWordsUsed.add(w); });
+  let nameTk = tk.filter(w => !AC_STOP.has(w) && !clsWordsUsed.has(w) && !/^\d+$/.test(w));
+  if (batchHit) { const bt = new Set(acTok(batchHit)); nameTk = nameTk.filter(w => !bt.has(w)); }
+  nameTk = nameTk.filter(w => !["nu", "mowts", "honors", "honor", "honours", "compulsory", "english", "economics", "অনার্স", "ভর্তি", "কম্পালসারি", "ইংলিশ", "অর্থনীতি"].includes(w) || !(clsSet.has(13) || clsSet.has(14) || clsSet.has(15) || clsSet.has(16)));
+  /* মোবাইল নম্বর দিয়ে খোঁজা */
+  const dm = (q.replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).match(/\d[\d\s-]{6,}\d/) || [""])[0].replace(/\D/g, "");
+  if (dm.length >= 7) {
+    const hit = list.filter(s => acDig(s.phone).endsWith(dm.slice(-10)) || acDig(s.gphone).endsWith(dm.slice(-10)) || acDig(s.phone).includes(dm) || acDig(s.gphone).includes(dm));
+    return acShow(hit, wantG, "এই নম্বরে কাউকে পাইনি।");
+  }
+  const hasFilter = clsSet.size || batchHit || hasClsWord;
+  /* শ্রেণি/ব্যাচের তালিকা */
+  if (!nameTk.length && hasFilter) {
+    let rows = list.filter(s => (!clsSet.size || [...acClasses(s.cls, true)].some(n => clsSet.has(n))) && (!batchHit || s.batch === batchHit));
+    if (onlyEn) rows = rows.filter(s => s.enrolled); else if (onlyNew) rows = rows.filter(s => !s.enrolled);
+    const cl = clsSet.size ? [...clsSet].sort((a, b) => a - b).map(n => CLS_BN[n - 1] + (n <= 12 ? " শ্রেণি" : "")).join(", ") : "";
+    const label = [cl, batchHit && !cl.includes(batchHit) && !(batchHit.length < 4 && cl.includes(batchHit)) ? batchHit : ""].filter(Boolean).join(" • ") || "এই শ্রেণি";
+    return acList(rows, label, wantG, wantCount && !wantList);
+  }
+  if (!nameTk.length && (wantList || wantCount) && !hasFilter) {
+    let rows = list.slice(); if (onlyEn) rows = rows.filter(s => s.enrolled); else if (onlyNew) rows = rows.filter(s => !s.enrolled);
+    return acList(rows, onlyEn ? "সব ভর্তিকৃত" : onlyNew ? "নতুন (অনুমোদন বাকি)" : "সব শিক্ষার্থী", wantG, wantCount && !wantList);
+  }
+  /* নাম */
+  if (nameTk.length) {
+    let pool = list;
+    if (clsSet.size) pool = pool.filter(s => [...acClasses(s.cls, true)].some(n => clsSet.has(n)));
+    if (batchHit) pool = pool.filter(s => s.batch === batchHit);
+    let hit = pool.map(s => [s, acNameScore(s, nameTk)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    if (hit.length > 1 && hit[0][1] > hit[1][1] && hit[0][1] >= nameTk.length * 3) hit = [hit[0]];
+    if (!hit.length && acKb(q)) return null;
+    return acShow(hit.map(x => x[0]), wantG, `"${nameTk.join(" ")}" নামে কাউকে পাইনি। বানান বদলে বা শ্রেণি যোগ করে লিখুন (যেমন "নবম শ্রেণির রাফি")।`);
+  }
+  return null;
+}
+function acShow(rows, wantG, none) {
+  if (!rows.length) return { html: esc(none), say: none };
+  if (rows.length === 1) {
+    const s = rows[0]; AC.last = s.uid;
+    const main = wantG ? acPhoneRow("👪 অভিভাবকের মোবাইল", s.gphone) : acPhoneRow("📱 মোবাইল", s.phone);
+    const sayTxt = wantG ? (s.gphone ? `${s.name}-এর অভিভাবকের নম্বর, ${acSay(s.gphone)}` : `${s.name}-এর অভিভাবকের নম্বর দেওয়া নেই`) : (s.phone ? `${s.name}-এর নম্বর, ${acSay(s.phone)}` : `${s.name}-এর মোবাইল নম্বর নেই`);
+    return { html: `${acStuHead(s)}${main}<button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-q="${wantG ? "m" : "g"}:${esc(s.uid)}">${wantG ? "📱 শিক্ষার্থীর নম্বরও দেখুন" : "👪 অভিভাবকের নম্বর দেখুন"}</button>`, say: sayTxt };
+  }
+  const shown = rows.slice(0, 10);
+  return { html: `<p class="mb-2">${bn(rows.length)} জন পেয়েছি। কার কথা বলছেন?</p>` + shown.map(s => `<button type="button" class="block w-full text-left rounded-xl border border-slate-200 bg-white px-3 py-2 mb-1.5 text-sm" data-ac-q="${wantG ? "g" : "m"}:${esc(s.uid)}"><b>${esc(s.name || "—")}</b><span class="text-xs text-slate-500"> • ${esc(s.cls || "—")}${s.roll ? " • " + esc(s.roll) : ""}</span></button>`).join("") + (rows.length > 10 ? `<p class="text-xs text-slate-500">আরও ${bn(rows.length - 10)} জন আছে — শ্রেণি বা পুরো নাম যোগ করে লিখুন।</p>` : ""), say: `${rows.length} জন পেয়েছি। কার কথা বলছেন?` };
+}
+function acList(rows, label, wantG, onlyCount) {
+  const en = rows.filter(s => s.enrolled).length;
+  if (!rows.length) return { html: `${esc(label)}: কোনো শিক্ষার্থী নেই।`, say: `${label}: কোনো শিক্ষার্থী নেই।` };
+  const head = `${esc(label)}: মোট <b>${bn(rows.length)}</b> জন (ভর্তিকৃত ${bn(en)}, নতুন ${bn(rows.length - en)})`;
+  if (onlyCount) return { html: head, say: `${label}: মোট ${rows.length} জন` };
+  const sorted = rows.slice().sort((a, b) => String(a.roll || "￿").localeCompare(String(b.roll || "￿"), "en", { numeric: true }) || String(a.name).localeCompare(String(b.name), "bn"));
+  const show = sorted.slice(0, 80);
+  const txt = `${label} (${rows.length} জন)\n` + sorted.map((s, i) => `${i + 1}. ${s.roll ? s.roll + " " : ""}${s.name || "—"} — ${s.phone || "নম্বর নেই"}${wantG ? " | অভিভাবক: " + (s.gphone || "নেই") : ""}`).join("\n");
+  AC.copyTxt = txt;
+  const line = s => `<div class="py-1.5 border-t border-slate-100 text-sm"><p><b>${esc(s.name || "—")}</b> <span class="text-xs text-slate-500">${s.roll ? esc(s.roll) : ""}${s.enrolled ? "" : " • নতুন"}</span></p>
+    <p class="text-xs">${s.phone ? `<a class="text-brand-700 underline" href="tel:${esc(s.phone)}">${esc(s.phone)}</a>` : "মোবাইল নেই"}${wantG ? ` &nbsp;👪 ${s.gphone ? `<a class="text-brand-700 underline" href="tel:${esc(s.gphone)}">${esc(s.gphone)}</a>` : "নেই"}` : ""}</p></div>`;
+  return { html: `<p class="mb-1">${head}</p><button type="button" class="mb-2 text-xs rounded-full border border-slate-300 bg-white px-3 py-1" data-ac-copyall="1">📋 পুরো তালিকা কপি</button>${wantG ? "" : `<button type="button" class="mb-2 ml-1 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-listg="${esc(label)}">👪 অভিভাবকের নম্বরসহ</button>`}${show.map(line).join("")}${rows.length > 80 ? `<p class="text-xs text-slate-500 mt-1">প্রথম ৮০ জন দেখানো হলো; "কপি" চাপলে সবাই যাবে।</p>` : ""}`, say: `${label}: মোট ${rows.length} জন। তালিকা স্ক্রিনে দেখুন।` };
+}
+
+/* সাইট/অ্যাডমিন কীভাবে চলে — ছোট নির্দেশিকা */
+const AC_KB = [
+  ["উপস্থিতি হাজিরা attendance present absent late লেট ক্লাস ছিল না", "att", "📅 উপস্থিতি", "নিচের বার থেকে 📅 উপস্থিতি খুলুন → তারিখ ও ব্যাচ বাছুন → প্রতিজনের পাশে উপস্থিত/অনুপস্থিত/দেরি চাপুন। সেদিন ক্লাস না হলে \"আজ ক্লাস ছিল না\" চাপুন — তা গণনায় আসবে না। দেরি উপস্থিত হিসেবে গোনা হয়।"],
+  ["ফি বকেয়া জমা due fee payment টাকা মাসিক বেতন", "fee", "💰 ফি", "নিচের বার থেকে 💰 ফি → শিক্ষার্থী বেছে মাসের ফি বসান বা জমা নিন। হোমে মোট বকেয়া ও কতজন বাকি তা দেখায়।"],
+  ["পাসওয়ার্ড রিসেট password reset ভুলে গেছে", "pw", "🔑 পাসওয়ার্ড রিসেট", "আরও → 🔑 পাসওয়ার্ড রিসেট → মোবাইল বা ইমেইল দিয়ে শিক্ষার্থী খুঁজে নতুন পাসওয়ার্ড বসান, তারপর শিক্ষার্থীকে জানান। ইমেইল দেওয়া থাকলে সে নিজেও সাইন ইন পাতা থেকে রিসেট করতে পারে।"],
+  ["সাপ্তাহিক অভিভাবক সারাংশ weekly guardian summary", "wk", "👪 সাপ্তাহিক সারাংশ", "আরও → 👪 সাপ্তাহিক অভিভাবক সারাংশ। শেষ ৭ দিনের উপস্থিতি, পরীক্ষার ফল ও বকেয়া থাকে; প্রতিজনের WhatsApp বার্তা বাটনে পাঠান (নিজে থেকে যায় না)।"],
+  ["রিপোর্ট কার্ড মাসিক report card", "rep", "📄 মাসিক রিপোর্ট কার্ড", "আরও → 📄 মাসিক রিপোর্ট কার্ড। অভিভাবকের জন্য ছবি-কার্ড ও WhatsApp বার্তা বানায়।"],
+  ["টোকেন token কেনা অনুমোদন বিকাশ নগদ trxid", "tok", "🪙 টোকেন", "টোকেন কেনার আবেদন আরও → 💳 পেমেন্ট অনুমোদন-এ আসে; TrxID মিলিয়ে অনুমোদন দিন। ব্যালান্স দেখা, হাতে যোগ/কর্তন, দাম ও উপহার-টোকেন ঠিক করা হয় আরও → 🪙 টোকেনে।"],
+  ["পেমেন্ট অনুমোদন payment approve", "pay", "💳 পেমেন্ট অনুমোদন", "আরও → 💳 পেমেন্ট অনুমোদন। বিকাশ/নগদের TrxID ও পরিমাণ মিলিয়ে অনুমোদন দিন। অপেক্ষমাণ সংখ্যা হোমে ও আরও-তে লাল দেখায়।"],
+  ["ছবি থেকে প্র্যাকটিস photo practice ai gemini mcq ছবি", "pq", "📸 ছবি থেকে প্র্যাকটিস", "শিক্ষার্থী বইয়ের ছবি তুললে AI তা থেকে MCQ বানায়। আরও → 📸 ছবি থেকে প্র্যাকটিস থেকে চালু/বন্ধ, দৈনিক সীমা ও টোকেন খরচ ঠিক করুন, আর শিক্ষার্থীদের জানানো ভুল প্রশ্ন দেখুন। Gemini key লাগে।"],
+  ["পরীক্ষা অনলাইন প্রশ্ন exam question mcq", "exm", "📝 অনলাইন পরীক্ষা ও প্রশ্ন", "আরও → 📝 অনলাইন পরীক্ষা ও প্রশ্ন। পরীক্ষা বানান, সময় ও শ্রেণি দিন, প্রশ্ন যোগ করুন, ফ্রি/পেইড ঠিক করুন, লুকান বা দেখান।"],
+  ["অফলাইন mark মার্কস রেজাল্ট result", "mark", "🧾 অফলাইন পরীক্ষার নম্বর", "আরও → 🧾 অফলাইন পরীক্ষার নম্বর। নম্বর তুলুন ও প্রকাশ করলে শিক্ষার্থী শুধু নিজেরটা দেখবে।"],
+  ["রিসোর্স pdf নোট resource", "res", "📚 রিসোর্স (PDF)", "আরও → 📚 রিসোর্স। PDF আপলোড করুন, কাদের জন্য (সবাই/ভর্তিকৃত/পেইড) ও টোকেন ঠিক করুন।"],
+  ["নোটিশ notice ঘোষণা", "not", "📢 নোটিশ", "আরও → 📢 নোটিশ। লিখলে সাইটের নোটিশ বোর্ডে দেখায়; বদলান বা লুকানও যায়।"],
+  ["নোটিফিকেশন notification খবর পাঠান", "ntf", "📣 নোটিফিকেশন", "আরও → 📣 নোটিফিকেশন। ফোনে খবর পাঠান; নতুন পরীক্ষা বা নোটিশে নিজে থেকেও যায়।"],
+  ["রুটিন routine ক্লাস সময় বাতিল", "rt", "🗓️ ক্লাস রুটিন", "আরও → 🗓️ ক্লাস রুটিন। দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ।"],
+  ["ভর্তি আবেদন application admission", "app", "📥 ভর্তি আবেদন", "আরও → 📥 ভর্তি আবেদন। ফর্মে আসা আবেদন দেখুন, যোগাযোগ হলে চিহ্নিত করুন।"],
+  ["ব্যানার ভর্তি চলছে banner", "bnr", "🎓 ভর্তি চলছে ব্যানার", "আরও → 🎓 ভর্তি চলছে ব্যানার। সাইটের ওপরের ব্যানার চালু/বন্ধ ও লেখা বদলান।"],
+  ["ডাউট প্রশ্ন doubt", "dbt", "❓ ডাউট বক্স", "আরও → ❓ ডাউট বক্স। ভর্তিকৃতদের প্রশ্ন দেখে উত্তর দিন।"],
+  ["মোবাইল যাচাই verify ভেরিফাই কোড", "ver", "📱 মোবাইল যাচাই", "আরও → 📱 মোবাইল যাচাই। শিক্ষার্থীর WhatsApp-এ আসা কোড মিলিয়ে নম্বর যাচাই করুন।"],
+  ["ব্যাকআপ backup", "bak", "💾 ব্যাকআপ", "প্রতি রাতে Sheet-এর কপি আপনার Drive-এ জমে (সর্বশেষ ৩০টি)। আরও → 💾 ব্যাকআপ-এ দেখুন।"],
+  ["আয় ব্যয় খরচ হিসাব expense profit", "exp", "💸 আয়-ব্যয়", "আরও → 💸 আয়-ব্যয়ের হিসাব। মাসের আয়, খরচ ও লাভ গ্রাফে; খরচ যোগ করুন।"],
+  ["পরিসংখ্যান dashboard stats", "dash", "📈 পরিসংখ্যান", "আরও → 📈 পরিসংখ্যান। ফি আদায়, উপস্থিতি, পরীক্ষায় অংশগ্রহণ ও নতুন সাইন আপ গ্রাফে।"],
+  ["বিশ্লেষণ analysis দুর্বল অধ্যায়", "ana", "📊 ফল বিশ্লেষণ", "আরও → 📊 ফল বিশ্লেষণ। কোন প্রশ্নে কে সঠিক/ভুল, কোন অধ্যায়ে দুর্বল তা দেখায়।"],
+  ["সোপান ধাপ step ধাপ", "step", "🪜 সোপান ধাপ", "আরও → 🪜 সোপান ধাপ। শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে।"],
+  ["নিরাপত্তা দুই ধাপ 2fa authenticator", "sec", "🔐 দুই ধাপের নিরাপত্তা", "আরও → 🔐 দুই ধাপের নিরাপত্তা। অথেন্টিকেটর অ্যাপের ৬ অঙ্কের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ হয়।"],
+  ["মতামত ফিডব্যাক feedback review", "fb", "💬 শিক্ষার্থীদের মতামত", "আরও → 💬 শিক্ষার্থীদের মতামত। অনুমোদন দিলে সাইটে দেখানো হয়।"],
+  ["অনলাইন কোর্স course", "cr", "🎥 অনলাইন কোর্স", "আরও → 🎥 অনলাইন কোর্স। সাইটের অনলাইন কোর্সের তালিকা যোগ, বদল বা লুকান।"],
+  ["ব্যবহার সময় usage অনলাইন", "use", "🟢 ব্যবহারের সময়", "আরও → 🟢 ব্যবহারের সময়। কে এখন অ্যাপে আছে ও কে কত মিনিট ব্যবহার করছে দেখায়।"],
+  ["শিক্ষার্থী ভর্তিকৃত রোল ব্যাচ অনুমোদন সাইন আপ নতুন", "stu", "👥 শিক্ষার্থী", "নতুন সাইন আপ করা শিক্ষার্থী 👥 শিক্ষার্থীতে \"নতুন\" দেখায়। তাকে চেপে \"কোচিংয়ে ভর্তিকৃত\" টিক দিন, রোল ও ব্যাচ বসান (ফোন করে নিশ্চিত হয়ে নিন), সংরক্ষণ করুন। তখন সে নিজের ফি, উপস্থিতি ও ফল দেখতে পাবে।"]
+].map(x => ({ k: acN(x[0]).split(/\s+/), tab: x[1], title: x[2], text: x[3] }));
+function acKb(q) {
+  const tk = new Set(acTok(q)); let best = null, bs = 0;
+  AC_KB.forEach(e => { let sc = 0; e.k.forEach(w => { if (w.length >= 2 && (tk.has(w) || [...tk].some(t => t.length >= 3 && (w.startsWith(t) || t.startsWith(w) && w.length >= 3)))) sc++; }); if (sc > bs) { bs = sc; best = e; } });
+  return bs ? best : null;
+}
+const AC_HELP = `আমি শিক্ষার্থীর তথ্য খুঁজে দিতে পারি। যেমন:
+• "রাফির মোবাইল নম্বর"
+• "রাফির অভিভাবকের নম্বর"
+• "নবম শ্রেণির তালিকা"
+• "রোল ১২ কে?"
+আর অ্যাডমিনের কোন কাজ কীভাবে করবেন তাও বলতে পারি, যেমন "উপস্থিতি কীভাবে নেব?"`;
+
+/* ---------- UI ---------- */
+function acHtml() {
+  return `<div class="flex flex-col h-full">
+    <div class="flex items-center justify-between px-4 py-3 bg-brand-700 text-white">
+      <div class="font-bold">🤖 অ্যাডমিন সহায়ক</div>
+      <div class="flex items-center gap-2">
+        <label class="flex items-center gap-1 text-xs"><input id="acAuto" type="checkbox" class="w-4 h-4" ${AC.auto ? "checked" : ""}>🔊 নিজে পড়ুক</label>
+        <button type="button" id="acX" class="px-2.5 py-1 rounded-lg bg-white/20 text-sm">✕</button>
+      </div>
+    </div>
+    <div id="acLog" class="flex-1 overflow-y-auto px-3 py-3 bg-slate-50"></div>
+    <div id="acChips" class="flex gap-2 overflow-x-auto px-3 py-2 bg-white border-t border-slate-200 text-xs"></div>
+    <form id="acF" class="flex items-center gap-2 px-3 py-2.5 bg-white border-t border-slate-200 safe-b" autocomplete="off">
+      <button type="button" id="acMic" class="shrink-0 w-11 h-11 rounded-full border border-slate-300 bg-white text-xl" aria-label="বলে প্রশ্ন করুন">🎤</button>
+      <input id="acIn" class="${inp}" placeholder="যেমন: রাফির মোবাইল নম্বর" enterkeyhint="send">
+      <button type="submit" class="${btnP} shrink-0">পাঠান</button>
+    </form></div>`;
+}
+const acLogEl = () => $("#acLog");
+function acAdd(who, html, say) {
+  const el = acLogEl(); if (!el) return;
+  const d = document.createElement("div"); d.className = "mb-3 flex " + (who === "u" ? "justify-end" : "justify-start");
+  const id = "ac" + (AC.hist.length);
+  d.innerHTML = `<div class="max-w-[88%] rounded-2xl px-3 py-2 text-sm ${who === "u" ? "bg-brand-700 text-white" : "bg-white border border-slate-200 text-slate-800"}">${html}${who === "b" && say ? `<button type="button" class="block mt-2 text-xs rounded-full border border-slate-300 bg-white px-3 py-1" data-ac-say="${AC.hist.length}">🔊 শুনুন</button>` : ""}</div>`;
+  AC.hist.push(say || ""); el.appendChild(d); el.scrollTop = el.scrollHeight;
+  if (who === "b" && say && AC.auto) acSpeak(say);
+}
+function acSpeak(t) {
+  if (!("speechSynthesis" in window)) return toast("এই ফোনে কথা বলার সুবিধা নেই।", true);
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(t)); u.lang = "bn-BD"; u.rate = 0.85;
+    const vs = speechSynthesis.getVoices() || [], v = vs.find(x => /^bn/i.test(x.lang));
+    if (v) u.voice = v; else if (vs.length) toast("ফোনে বাংলা কণ্ঠ পাওয়া যায়নি। ফোনের সেটিংস → ভাষা → টেক্সট-টু-স্পিচ থেকে বাংলা কণ্ঠ ডাউনলোড করুন।", true);
+    speechSynthesis.speak(u);
+  } catch (e) { toast("কথা বলানো যায়নি।", true); }
+}
+async function acAsk(q) {
+  q = String(q || "").trim(); if (!q) return;
+  acAdd("u", esc(q));
+  let r = null;
+  try { r = await acAnswer(q); } catch (e) { r = { html: "একটু সমস্যা হলো, আবার চেষ্টা করুন।", say: "" }; }
+  if (r) return acAdd("b", r.html, r.say);
+  const kb = acKb(q);
+  if (kb) return acAdd("b", `<p class="font-semibold mb-1">${esc(kb.title)}</p><p>${esc(kb.text)}</p><button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-go="${kb.tab}">খুলুন →</button>`, kb.text);
+  acAdd("b", esc(AC_HELP).replace(/\n/g, "<br>"), "আমি শিক্ষার্থীর নম্বর, অভিভাবকের নম্বর ও শ্রেণির তালিকা খুঁজে দিতে পারি। আর অ্যাডমিনের কাজ কীভাবে করতে হয় তাও বলতে পারি।");
+}
+function acOpen() {
+  if (!$("#acPanel")) { const p = document.createElement("div"); p.id = "acPanel"; p.className = "hidden fixed inset-0 z-40 bg-white"; document.body.appendChild(p); }
+  const p = $("#acPanel"); p.classList.remove("hidden"); document.body.style.overflow = "hidden"; AC.open = true;
+  if (!p.dataset.built) {
+    p.dataset.built = "1"; p.innerHTML = acHtml();
+    acAdd("b", esc(AC_HELP).replace(/\n/g, "<br>"), "");
+    $("#acChips").innerHTML = ["নবম শ্রেণির তালিকা", "দশম শ্রেণির তালিকা", "একাদশ-দ্বাদশ তালিকা", "উপস্থিতি কীভাবে নেব", "পাসওয়ার্ড রিসেট", "টোকেন অনুমোদন"].map(c => `<button type="button" class="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-1.5" data-ac-chip="${c}">${c}</button>`).join("");
+    $("#acX").onclick = acClose;
+    $("#acAuto").onchange = e => { AC.auto = e.target.checked; try { localStorage.setItem("ss_ac_auto", AC.auto ? "1" : "0"); } catch (x) {} };
+    $("#acF").onsubmit = ev => { ev.preventDefault(); const v = $("#acIn").value; $("#acIn").value = ""; acAsk(v); };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) $("#acMic").classList.add("hidden");
+    else $("#acMic").onclick = () => {
+      if (AC.listening && AC.rec) { try { AC.rec.stop(); } catch (e) {} return; }
+      try { speechSynthesis.cancel(); } catch (e) {}
+      const r = new SR(); r.lang = "bn-BD"; r.interimResults = false; r.maxAlternatives = 1; AC.rec = r; AC.listening = true;
+      $("#acMic").textContent = "⏹"; $("#acMic").classList.add("bg-red-100", "border-red-400");
+      const end = () => { AC.listening = false; const m = $("#acMic"); if (m) { m.textContent = "🎤"; m.classList.remove("bg-red-100", "border-red-400"); } };
+      r.onresult = ev => { const t = ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : ""; if (t) { acAsk(t); } };
+      r.onerror = ev => { end(); toast(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "মাইক্রোফোনের অনুমতি দিন (ব্রাউজারের ঠিকানার পাশে তালা চিহ্ন)।" : ev.error === "no-speech" ? "কিছু শুনতে পাইনি, আবার বলুন।" : "শোনা যায়নি, আবার চেষ্টা করুন বা লিখুন।", true); };
+      r.onend = end;
+      try { r.start(); } catch (e) { end(); }
+    };
+    p.addEventListener("click", ev => {
+      const t = ev.target.closest("button, a"); if (!t) return;
+      if (t.dataset.acChip) return acAsk(t.dataset.acChip);
+      if (t.dataset.acSay != null) return acSpeak(AC.hist[+t.dataset.acSay]);
+      if (t.dataset.acGo) { acClose(); return go(t.dataset.acGo); }
+      if (t.dataset.acCopy) { const v = t.dataset.acCopy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("কপি হয়েছে ✅"), () => toast("কপি করা যায়নি।", true)); return; }
+      if (t.dataset.acCopyall) { (navigator.clipboard ? navigator.clipboard.writeText(AC.copyTxt || "") : Promise.reject()).then(() => toast("তালিকা কপি হয়েছে ✅"), () => toast("কপি করা যায়নি।", true)); return; }
+      if (t.dataset.acListg != null) { return acAsk(t.dataset.acListg + " তালিকা অভিভাবকের নম্বরসহ"); }
+      if (t.dataset.acQ) {
+        const [k, uid] = t.dataset.acQ.split(":"); const s = (S.students || []).find(x => x.uid === uid); if (!s) return;
+        acAdd("u", esc((k === "g" ? "অভিভাবকের নম্বর — " : "মোবাইল নম্বর — ") + s.name));
+        const r = acShowOne(s, k === "g"); acAdd("b", r.html, r.say);
+      }
+    });
+  }
+  setTimeout(() => { const i = $("#acIn"); if (i) i.focus(); }, 80);
+}
+function acShowOne(s, wantG) { const r = acShow([s], wantG, ""); return r; }
+function acClose() { const p = $("#acPanel"); if (p) p.classList.add("hidden"); document.body.style.overflow = ""; AC.open = false; try { speechSynthesis.cancel(); } catch (e) {} if (AC.rec && AC.listening) { try { AC.rec.stop(); } catch (e) {} } }
+document.addEventListener("click", e => { if (e.target.closest("#acFab")) acOpen(); });
 
 /* ===================== PWA ===================== */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
