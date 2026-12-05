@@ -1210,7 +1210,7 @@ const errBox = () => `<p id="fErr" class="hidden text-sm text-red-700 bg-red-50 
 const showErr = m => { const e = document.querySelector("#sheet:not(.hidden) #fErr") || $("#fErr"); if (e) { e.textContent = m; e.classList.remove("hidden"); } else toast(m, true); };
 const v$ = id => ($("#" + id).value || "").trim();
 const localDT = ms => { const d = new Date(ms + 6 * 3600e3); return d.toISOString().slice(0, 16); };
-const CLS_HINT = ["সকল শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি"];
+const CLS_HINT = ["সকল শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি", "MOWTS (English)", "Honor's (Compulsory English)"];
 const clsList = `<datalist id="clsl">${CLS_HINT.map(c => `<option value="${esc(c)}">`).join("")}</datalist>`;
 
 /* ===================== পরীক্ষা ===================== */
@@ -1285,10 +1285,10 @@ async function vExams() {
   };
 }
 const EX_KINDS = ["মডেল টেস্ট", "অধ্যায়ভিত্তিক পরীক্ষা", "সাপ্তাহিক পরীক্ষা", "মাসিক পরীক্ষা", "অনুশীলন পরীক্ষা", "চূড়ান্ত পরীক্ষা", "ভর্তি পরীক্ষা"];
-const CLS_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "NU ভর্তি"];
+const CLS_BN = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "NU ভর্তি", "MOWTS (English)", "Honor's (Compulsory English)"];
 function clsBoxes(x) {
   const all = x.clsAll !== false && !(x.clsList && x.clsList.length), sel = new Set(x.clsList || []);
-  const nums = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].concat([1, 2].filter(n => sel.has(n)));
+  const nums = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].concat([1, 2].filter(n => sel.has(n)));
   const warn = x.clsOk === false && x.cls ? `<p class="text-xs text-amber-700 mb-2">আগের লেখা ("${esc(x.cls)}") পুরোপুরি বোঝা যায়নি — নিচে নতুন করে বাছুন।</p>` : "";
   return `${warn}<label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 mb-2"><input id="xAll" type="checkbox" class="w-5 h-5" ${all ? "checked" : ""}><span class="font-medium">সকল শ্রেণি</span></label>
     <div class="grid grid-cols-3 gap-2">${nums.sort((a, b) => a - b).map(n => `<label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 text-sm"><input type="checkbox" class="xcb w-5 h-5" value="${n}" ${sel.has(n) ? "checked" : ""} ${all ? "disabled" : ""}><span>${CLS_BN[n - 1]}</span></label>`).join("")}</div>`;
