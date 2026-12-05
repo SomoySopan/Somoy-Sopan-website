@@ -25,9 +25,9 @@ const CONFIG = {
 };
 
 const MENTORS = [
-  { name: "আসাদুল্লাহ আল গালিব", degree: "বিবিএ, এমবিএ",   subject: "ইংরেজি স্পেশালিস্ট",                         exp: "৯ বছরের অভিজ্ঞতা", photo: PHOTO.galib },
-  { name: "সজীব বিশ্বাস",   degree: "বিএসএস",         subject: "গণিত, অর্থনীতি ও ICT স্পেশালিস্ট",                exp: "৮ বছরের অভিজ্ঞতা", photo: PHOTO.sajib },
-  { name: "তাশরিফ হাসনাইন তাইন",  degree: "বিবিএ (চলমান)",  subject: "হিসাববিজ্ঞান ও ব্যবসায় শাখা স্পেশালিস্ট",    exp: "৩ বছরের অভিজ্ঞতা", photo: PHOTO.tashrif }
+  { name: "আসাদুল্লাহ আল গালিব", degree: "BBA, MBA",   subject: "English Specialist",                         exp: "9 years of experience", photo: PHOTO.galib },
+  { name: "সজীব বিশ্বাস",   degree: "BSS",         subject: "Math, Economics & ICT Specialist",                exp: "8 years of experience", photo: PHOTO.sajib },
+  { name: "তাশরিফ হাসনাইন তাইন",  degree: "BBA (ongoing)",  subject: "Accounting & Business Studies Specialist",    exp: "3 years of experience", photo: PHOTO.tashrif }
 ];
 
 const SUBJECT_CLASSES = ["ইংরেজি", "গণিত", "অর্থনীতি", "হিসাববিজ্ঞান", "তথ্য ও যোগাযোগ প্রযুক্তি"];   // বিষয়ভিত্তিক ক্লাসের তালিকা
