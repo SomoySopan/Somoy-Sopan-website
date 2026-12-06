@@ -1820,7 +1820,7 @@ function acClasses(text, strictDigits) {
   return out;
 }
 const acCls = new Set();
-const AC_STOP = new Set(("আজ কাল গতকাল মাস এই গত আয় ব্যয় লাভ অবস্থা আজকের সারাংশ অনলাইন অফলাইন পরীক্ষা পরীক্ষার ফল ফলাফল রেজাল্ট মার্কস টোকেন টোকেনের পেমেন্ট বকেয়া বকেয়ার ফি বেতন উপস্থিতি উপস্থিতির অনুপস্থিত অনুপস্থিতি হাজিরা কারা কম সবচেয়ে বেশি মোট দেরি লেট পেয়েছে পেয়েছ আদায় হলো হয়েছে অপেক্ষমাণ অগ্রিম জানাও due fee fees result results marks attendance absent token tokens payment month summary overview today yesterday কয়জন কীভাবে মোবাইল মোবাইলের নম্বর নাম্বার নাম্বর নম্বরটা ফোন ফোনের কত কি কী দাও দিন দেখাও দেখান বল বলো বলুন আছে এর এই ওই তার তাদের শিক্ষার্থী শিক্ষার্থীর শিক্ষার্থীদের ছাত্র ছাত্রী ছাত্রের একজন একটা একটি তালিকা লিস্ট list সব সকল সবার সবাই অভিভাবক অভিভাবকের গার্জিয়ান গার্জিয়ানের guardian parent parents number phone mobile of the for show give me what is whats student students class রোল roll ব্যাচ batch আইডি id কতজন কত জন সংখ্যা how many ভর্তিকৃত ভর্তিকৃতদের নতুন বাবার মায়ের বাবা মা ও এবং আর থেকে জন কার কে কোন কোনটি জানাও জানতে চাই চাই দরকার প্লিজ please")
+const AC_STOP = new Set(("দিয়েছে দিয়েছ দিল দেয়নি নিয়েছে অংশ বসেছে চলছে চলমান আসছে আসবে সপ্তাহ সপ্তাহে আবেদন আবেদনের যাচাই ডাউট কয়টি কয়টা কেউ সর্বোচ্চ টপ শীর্ষ সেরা গড় আজ কাল গতকাল মাস এই গত আয় ব্যয় লাভ অবস্থা আজকের সারাংশ অনলাইন অফলাইন পরীক্ষা পরীক্ষার ফল ফলাফল রেজাল্ট মার্কস টোকেন টোকেনের পেমেন্ট বকেয়া বকেয়ার ফি বেতন উপস্থিতি উপস্থিতির অনুপস্থিত অনুপস্থিতি হাজিরা কারা কম সবচেয়ে বেশি মোট দেরি লেট পেয়েছে পেয়েছ আদায় হলো হয়েছে অপেক্ষমাণ অগ্রিম জানাও due fee fees result results marks attendance absent token tokens payment month summary overview today yesterday কয়জন কীভাবে মোবাইল মোবাইলের নম্বর নাম্বার নাম্বর নম্বরটা ফোন ফোনের কত কি কী দাও দিন দেখাও দেখান বল বলো বলুন আছে এর এই ওই তার তাদের শিক্ষার্থী শিক্ষার্থীর শিক্ষার্থীদের ছাত্র ছাত্রী ছাত্রের একজন একটা একটি তালিকা লিস্ট list সব সকল সবার সবাই অভিভাবক অভিভাবকের গার্জিয়ান গার্জিয়ানের guardian parent parents number phone mobile of the for show give me what is whats student students class রোল roll ব্যাচ batch আইডি id কতজন কত জন সংখ্যা how many ভর্তিকৃত ভর্তিকৃতদের নতুন বাবার মায়ের বাবা মা ও এবং আর থেকে জন কার কে কোন কোনটি জানাও জানতে চাই চাই দরকার প্লিজ please")
   .split(/\s+/).map(acN));
 function acLev1(a, b) {
   if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
@@ -1865,7 +1865,7 @@ async function acAnswer(q) {
   const wantCount = /কতজন|কত জন|কয়জন|কয় জন|সংখ্যা|how many|count|মোট/.test(nq);
   const wantList = /তালিকা|লিস্ট|list|সবার|সকল|সব |দেখাও|দেখান/.test(nq + " ");
   const onlyEn = /ভর্তিকৃত|enrolled/.test(nq), onlyNew = /নতুন|new/.test(nq) && !onlyEn;
-  const clsSet = acClasses(q), hasClsWord = tk.some(w => AC_CLSW.has(w));
+  const clsSet = acClasses(q), hasClsWord = tk.some(w => AC_CLSW.has(w)); ctx.clsSet = clsSet;
   /* রোল */
   const rm = nq.match(/(?:রোল|roll|আইডি|\bid)\s*[:\-]?\s*([a-z]{0,4}-?\d{1,5})/) || nq.match(/\b(ss-?\d{1,5})\b/);
   if (rm) {
@@ -1913,7 +1913,7 @@ async function acAnswer(q) {
     if (!hit.length && topic) { const g = await acGlobal(topic, nq, tk, ctx); if (g) return g; }
     if (!hit.length && acKb(q)) return null;
     const none = `"${nameTk.join(" ")}" নামে কাউকে পাইনি। বানান বদলে বা শ্রেণি যোগ করে লিখুন (যেমন "নবম শ্রেণির রাফি")।`;
-    if (stTopic) return acTopicRun(stTopic, hit.map(x => x[0]), "", "name", nq, tk, ctx, none);
+    if (stTopic || (topic === "exm" && hit.length)) return acTopicRun(stTopic || "res", hit.map(x => x[0]), "", "name", nq, tk, ctx, none);
     return acShow(hit.map(x => x[0]), wantG, none);
   }
   return null;
@@ -2000,6 +2000,11 @@ async function acGet(params, ttl) {
   return d;
 }
 const acTopic = nq => {
+  if (/ডাউট|doubt/.test(nq)) return "doubt";
+  if (/ভর্তির আবেদন|ভর্তি আবেদন|আবেদন|application/.test(nq)) return "apply";
+  if (/মোবাইল যাচাই|যাচাই|ভেরিফাই|verify/.test(nq)) return "ver";
+  if (/সাইন আপ|সাইনআপ|signup|sign up|নতুন শিক্ষার্থী|নতুন সদস্য/.test(nq)) return "sgn";
+  if (/(পরীক্ষা|টেস্ট|exam).*(দিয়েছ|দিল|দেয়নি|দেয় নি|নেয়নি|অংশ|বসেছ|কয়জন|কতজন|কে কে|কারা|সর্বোচ্চ|গড়|শীর্ষ|সেরা|চলছে|চলমান|আসছে|আসবে|কোন কোন)|(কয়জন|কতজন|কে কে|কারা|কেউ).*(পরীক্ষা|টেস্ট)|(দিয়েছ|দিল).*(পরীক্ষা|টেস্ট)|(কয়জন|কতজন|কে কে).*দিয়েছ/.test(nq)) return "exm";
   if (/আজকের অবস্থা|আজকের খবর|সারাংশ|summary|ওভারভিউ|overview|হোমের তথ্য/.test(nq)) return "sum";
   if (/পেমেন্ট|payment|অপেক্ষমাণ|trx/.test(nq)) return "pay";
   if (/টোকেন|token/.test(nq)) return "tok";
@@ -2112,13 +2117,13 @@ async function acMany(topic, rows, label, ctx) {
 }
 /* ---- শিক্ষার্থী ছাড়া সারা কোচিংয়ের প্রশ্ন ---- */
 async function acGlobal(topic, nq, tk, ctx) {
+  { const x = await acGlobal2(topic, nq, tk, ctx); if (x !== undefined) return x; }
   if (topic === "sum") {
     const o = await api({ action: "a_overview" }); if (!o.ok) return acFail(o); S.ov = o;
     const L = [["👥 ভর্তিকৃত", bn(o.enrolled) + " জন"], ["🆕 নতুন সাইন আপ (অনুমোদন বাকি)", bn(o.newSignups)], ["💰 মোট বকেয়া", money(o.dueTotal) + " (" + bn(o.owing) + " জন)"], ["💳 অপেক্ষমাণ পেমেন্ট", bn(o.pendingPay)], ["📥 নতুন ভর্তির আবেদন", bn(o.newApply || 0)], ["❓ উত্তরের অপেক্ষায় ডাউট", bn(o.doubtPending || 0)], ["📱 মোবাইল যাচাই বাকি", bn(o.verPending || 0)], ["📅 আজকের সাইন আপ", bn(o.signToday || 0)]];
     return { html: `<p class="font-semibold mb-1">আজকের অবস্থা</p>${L.map(x => acRow(x[0], `<b>${x[1]}</b>`)).join("")}`, say: `ভর্তিকৃত ${o.enrolled} জন, মোট বকেয়া ${o.dueTotal} টাকা, অপেক্ষমাণ পেমেন্ট ${o.pendingPay}টি` };
   }
   if (topic === "due") {
-    if (!/মোট|তালিকা|লিস্ট|কারা|কতজন|কত জন|সব|কার কার|list|total|বেশি/.test(nq)) return null;
     const d = await acGet({ action: "a_dues" }, 30000); if (!d.ok) return acFail(d);
     const l = d.list || [], tot = l.reduce((a, x) => a + x.balance, 0);
     if (!l.length) return { html: "কারও বকেয়া নেই ✅", say: "কারও বকেয়া নেই" };
@@ -2167,6 +2172,106 @@ async function acTopicRun(topic, rows, label, kind, nq, tk, ctx, none) {
   return acMany(topic, rows, label, ctx);
 }
 
+/* ---------- পরীক্ষায় অংশগ্রহণ, ডাউট, আবেদন, যাচাই, সাইন আপ ---------- */
+const acDay = ms => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
+const acHm = ms => new Date(ms + 6 * 3600e3).toISOString().slice(11, 16);
+const acAdd1 = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+function acWindow(nq) {
+  const t = todayISO();
+  if (/গতকাল|yesterday/.test(nq)) { const d = acAdd1(t, -1); return { d0: d, d1: d, label: "গতকাল (" + bn(d) + ")", day: true }; }
+  if (/সপ্তাহ|week|৭ দিন|7 দিন/.test(nq)) return { d0: acAdd1(t, -6), d1: t, label: "শেষ ৭ দিনে", day: true };
+  if (/গত মাস|আগের মাস|last month/.test(nq)) { const d1 = acAdd1(t.slice(0, 7) + "-01", -1); return { d0: d1.slice(0, 7) + "-01", d1, label: "গত মাসে", day: true }; }
+  if (/এই মাস|মাসে|this month/.test(nq)) return { d0: t.slice(0, 7) + "-01", d1: t, label: "এই মাসে", day: true };
+  if (/মোট|সব সময়|এ পর্যন্ত|all time|সর্বমোট/.test(nq)) return { d0: null, d1: null, label: "মোট", day: false };
+  if (/আজ|today/.test(nq)) return { d0: t, d1: t, label: "আজ (" + bn(t) + ")", day: true };
+  return { d0: t, d1: t, label: "আজ (" + bn(t) + ")", day: false, dflt: true };
+}
+function acPickExam(list, tk) {
+  const set = new Set(tk); let best = null, bs = 0;
+  list.forEach(e => {
+    const tt = acTok(e.title).filter(Boolean); if (!tt.length) return;
+    const m = tt.filter(w => set.has(w)).length;
+    if (m >= Math.max(1, Math.ceil(tt.length * 0.75)) && (m >= 2 || tt.length === 1) && m > bs) { best = e; bs = m; }
+  });
+  return best;
+}
+const acInWin = (at, w) => !w.d0 || (at && acDay(at) >= w.d0 && acDay(at) <= w.d1);
+const acClsOk = (cls, ctx) => !ctx.clsSet || !ctx.clsSet.size || [...acClasses(cls, true)].some(n => ctx.clsSet.has(n));
+async function acGlobal2(topic, nq, tk, ctx) {
+  if (topic === "res") topic = "exm";
+  if (topic === "exm") {
+    const el = await acGet({ action: "a_exam_list" }, 120000); if (!el.ok) return acFail(el);
+    const all = el.list || [], win = acWindow(nq), now = Date.now();
+    const wantWho = /কে কে|কারা|নাম|তালিকা|list|কে কে/.test(nq), wantNot = /দেয়নি|দেয় নি|নেয়নি|নেয় নি|বাকি|দেয়নি/.test(nq), wantTop = /সর্বোচ্চ|টপ|শীর্ষ|সেরা|top|highest|প্রথম/.test(nq);
+    const named = acPickExam(all, tk);
+    const startMs = e => Date.parse(String(e.start).replace("T", " ").replace(/-/g, "/") + ":00+0600") || Date.parse(e.start + ":00+06:00");
+    const isRun = e => { const a = Date.parse(e.start + ":00+06:00"), b = Date.parse(e.end + ":00+06:00"); return a <= now && now <= b; };
+    if (!named && /চলছে|চলমান|আসছে|আসবে|কোন কোন পরীক্ষা|running|upcoming/.test(nq) && !/কয়জন|কতজন|কে কে|কারা/.test(nq)) {
+      const act = all.filter(e => !e.archived && Date.parse(e.end + ":00+06:00") >= now).sort((a, b) => Date.parse(a.start + ":00+06:00") - Date.parse(b.start + ":00+06:00"));
+      if (!act.length) return { html: "এখন কোনো পরীক্ষা চলছে না, আসছেও না।", say: "এখন কোনো পরীক্ষা চলছে না।" };
+      return { html: `<p class="mb-1"><b>${bn(act.length)}</b>টি পরীক্ষা চলছে বা আসছে</p>` + act.map(e => acRow(`<b>${esc(e.title)}</b><br><span class="text-xs text-slate-500">${esc(e.cls || "")} • ${esc(String(e.start).replace("T", " "))} থেকে ${esc(String(e.end).replace("T", " "))}</span>`, `${isRun(e) ? "<span class='text-emerald-700 text-xs'>চলছে</span>" : "<span class='text-xs text-slate-500'>আসছে</span>"}<br><b>${bn(e.attempts)}</b> জন`)).join(""), say: `${act.length}টি পরীক্ষা চলছে বা আসছে` };
+    }
+    /* নির্দিষ্ট পরীক্ষা (নাম বলা), অথবা "কে দেয়নি" */
+    let cur = named;
+    if (!cur && wantNot) cur = all.find(isRun) || all.filter(e => !e.archived)[0];
+    if (cur) {
+      const d = await acGet({ action: "a_analysis", exam: cur.id }, 60000); if (!d.ok) return acFail(d);
+      let rows = (d.students || []).filter(x => acClsOk(x.cls, ctx));
+      if (wantNot) {
+        const p10 = new Set(rows.map(x => acDig(x.phone).slice(-10)).filter(Boolean)), nm = new Set(rows.map(x => acN(x.name)));
+        const cl = (cur.clsList || []).map(Number), restrict = !cur.clsAll && cl.length;
+        const left = (S.students || []).filter(s => s.enrolled && acClsOk(s.cls, ctx) && (!restrict || [...acClasses(s.cls, true)].some(n => cl.includes(n))) && !p10.has(acDig(s.phone).slice(-10)) && !nm.has(acN(s.name)));
+        if (!left.length) return { html: `<b>${esc(cur.title)}</b>: সব ভর্তিকৃত শিক্ষার্থী পরীক্ষা দিয়েছে ✅`, say: "সবাই পরীক্ষা দিয়েছে" };
+        return { html: `<p class="mb-1"><b>${esc(cur.title)}</b>: <b>${bn(left.length)}</b> জন ভর্তিকৃত এখনো দেয়নি</p>` + left.slice(0, 60).map(s => acRow(`<b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.cls || "")}${s.roll ? " • " + esc(s.roll) : ""}</span>`, s.phone ? `<a class="text-brand-700 underline text-xs" href="tel:${esc(s.phone)}">${esc(s.phone)}</a>` : "")).join("") + `<p class="text-xs text-slate-500 mt-1">মোবাইল বা নাম মিলিয়ে হিসাব; কেউ অন্য নম্বর/নামে বসে থাকলে এখানে ভুল আসতে পারে।</p>`, say: `${cur.title}: ${left.length} জন এখনো দেয়নি` };
+      }
+      if (win.day) rows = rows.filter(x => acInWin(x.at, win));
+      if (!rows.length) return { html: `<b>${esc(cur.title)}</b>: ${win.day ? esc(win.label) + " " : ""}কেউ পরীক্ষা দেয়নি।`, say: "কেউ দেয়নি।" };
+      const sorted = rows.slice().sort((a, b) => b.score - a.score), avg = Math.round(rows.reduce((a, x) => a + x.score, 0) / rows.length * 10) / 10, tot = sorted[0].total;
+      const show = wantTop ? sorted.slice(0, 3) : sorted.slice(0, 60);
+      return { html: `<p class="mb-1"><b>${esc(cur.title)}</b>${win.day ? " — " + esc(win.label) : ""}: <b>${bn(rows.length)}</b> জন দিয়েছে • গড় <b>${bn(avg)}</b>/${bn(tot)} • সর্বোচ্চ <b>${bn(sorted[0].score)}</b></p>` + show.map((x, i) => acRow(`${wantTop ? ["🥇", "🥈", "🥉"][i] + " " : ""}<b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.cls || "")}${x.at ? " • " + bn(acHm(x.at)) : ""}</span>`, `<b>${bn(x.score)}</b>/${bn(x.total)}`)).join("") + (!wantTop && rows.length > 60 ? `<p class="text-xs text-slate-500 mt-1">প্রথম ৬০ জন দেখানো হলো।</p>` : ""), say: `${cur.title}: ${rows.length} জন পরীক্ষা দিয়েছে, গড় ${avg}, সর্বোচ্চ ${sorted[0].score}` };
+    }
+    /* সময়ের মধ্যে মোট কয়জন */
+    const cand = all.filter(e => e.attempts > 0 && (!win.d0 || (String(e.start).slice(0, 10) <= win.d1 && acAdd1(String(e.end).slice(0, 10), 1) >= win.d0))).slice(0, 25);
+    if (!cand.length) return { html: `${esc(win.label)}: কোনো পরীক্ষায় কেউ বসেনি।`, say: "কেউ পরীক্ষা দেয়নি।" };
+    const ds = await Promise.all(cand.map(e => acGet({ action: "a_analysis", exam: e.id }, 60000).catch(() => null)));
+    const people = new Map(), per = []; let subs = 0;
+    ds.forEach((d, i) => {
+      if (!d || !d.ok) return; const rows = (d.students || []).filter(x => acInWin(x.at, win) && acClsOk(x.cls, ctx));
+      if (!rows.length) return; subs += rows.length;
+      per.push({ title: cand[i].title, n: rows.length, rows });
+      rows.forEach(x => { const k = acDig(x.phone).slice(-10) || acN(x.name); if (!people.has(k)) people.set(k, x); });
+    });
+    if (!per.length) return { html: `${esc(win.label)}: কেউ পরীক্ষা দেয়নি।`, say: "কেউ পরীক্ষা দেয়নি।" };
+    per.sort((a, b) => b.n - a.n);
+    const showNames = wantWho || people.size <= 12;
+    return { html: `<p class="mb-1">${esc(win.label)}: <b>${bn(people.size)}</b> জন পরীক্ষা দিয়েছে <span class="text-xs text-slate-500">(মোট ${bn(subs)}টি জমা)</span></p>` + per.map(p => acRow(esc(p.title), `<b>${bn(p.n)}</b> জন`)).join("") + (showNames ? `<p class="text-xs text-slate-500 mt-2">কে কে:</p>` + per.map(p => p.rows.slice(0, 40).map(x => acRow(`${esc(x.name)} <span class="text-xs text-slate-500">${esc(p.title)}${x.at ? " • " + bn(acHm(x.at)) : ""}</span>`, `<b>${bn(x.score)}</b>/${bn(x.total)}`)).join("")).join("") : `<p class="text-xs text-slate-500 mt-2">নাম দেখতে "কে কে দিয়েছে" লিখুন।</p>`), say: `${win.label}: ${people.size} জন পরীক্ষা দিয়েছে` };
+  }
+  if (topic === "doubt") {
+    const d = await acGet({ action: "a_doubt_list" }, 30000); if (!d.ok) return acFail(d);
+    const pend = (d.list || []).filter(x => !x.answer);
+    if (!pend.length) return { html: "কোনো ডাউট উত্তরের অপেক্ষায় নেই ✅", say: "কোনো ডাউট বাকি নেই" };
+    return { html: `<p class="mb-1"><b>${bn(pend.length)}</b>টি ডাউট উত্তরের অপেক্ষায়</p>` + pend.slice(0, 10).map(x => acRow(`<b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.cls)} • ${esc(x.subject)}</span><br><span class="text-xs">${esc(String(x.q).slice(0, 120))}</span>`, "")).join("") + `<button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-go="dbt">উত্তর দিতে খুলুন →</button>`, say: `${pend.length}টি ডাউট বাকি` };
+  }
+  if (topic === "apply") {
+    const d = await acGet({ action: "a_apply_list" }, 30000); if (!d.ok) return acFail(d);
+    const win = acWindow(nq), all = d.list || [];
+    let rows = /আজ|গতকাল|সপ্তাহ|মাস/.test(nq) ? all.filter(x => acInWin(x.at, win)) : all.filter(x => x.status === "নতুন");
+    const lab = /আজ|গতকাল|সপ্তাহ|মাস/.test(nq) ? win.label + " আবেদন" : "নতুন (যোগাযোগ বাকি) আবেদন";
+    if (!rows.length) return { html: `${esc(lab)}: নেই। (মোট আবেদন ${bn(all.length)}টি)`, say: "আবেদন নেই।" };
+    return { html: `<p class="mb-1">${esc(lab)}: <b>${bn(rows.length)}</b>টি (মোট ${bn(all.length)}টি)</p>` + rows.slice(0, 20).map(x => acRow(`<b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.course)}${x.batch ? " • " + esc(x.batch) : ""} • ${esc(x.status)}</span>`, x.phone ? `<a class="text-brand-700 underline text-xs" href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : "", x.phone ? acWaBtn(x.phone, "আসসালামু আলাইকুম, সময় সোপানে ভর্তির আবেদনের বিষয়ে জানাচ্ছি।", "💬 WhatsApp") : "")).join(""), say: `${lab}: ${rows.length}টি` };
+  }
+  if (topic === "ver") {
+    const d = await acGet({ action: "a_verify_list" }, 30000); if (!d.ok) return acFail(d);
+    if (!d.list.length) return { html: `মোবাইল যাচাই চেয়েছে এমন কেউ বাকি নেই। (যাচাই হয়নি ${bn(d.unverified || 0)} জন)`, say: "যাচাই বাকি নেই" };
+    return { html: `<p class="mb-1"><b>${bn(d.list.length)}</b> জন যাচাইয়ের কোড চেয়েছে (মোট অযাচাইকৃত ${bn(d.unverified || 0)})</p>` + d.list.slice(0, 20).map(x => acRow(`<b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.cls)}</span>`, `<span class="text-xs">${esc(x.phone)}</span>`)).join("") + `<button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-go="ver">যাচাই করতে খুলুন →</button>`, say: `${d.list.length} জন যাচাই চেয়েছে` };
+  }
+  if (topic === "sgn") {
+    const o = await acGet({ action: "a_overview" }, 30000); const nw = (S.students || []).filter(s => !s.enrolled);
+    return { html: `<p class="mb-1">আজ নতুন সাইন আপ: <b>${bn(o.ok ? o.signToday || 0 : "—")}</b> জন • ভর্তিকৃত নয় (অনুমোদন বাকি): <b>${bn(nw.length)}</b> জন</p>` + nw.slice(0, 20).map(s => acRow(`<b>${esc(s.name)}</b> <span class="text-xs text-slate-500">${esc(s.cls || "")}</span>`, s.phone ? `<a class="text-brand-700 underline text-xs" href="tel:${esc(s.phone)}">${esc(s.phone)}</a>` : "")).join(""), say: `ভর্তিকৃত নয় এমন ${nw.length} জন` };
+  }
+  return undefined;
+}
+
 /* ---------- UI ---------- */
 function acHtml() {
   return `<div class="flex flex-col h-full">
@@ -2212,7 +2317,8 @@ async function acAsk(q) {
   try { r = await acAnswer(q); } catch (e) { r = { html: "একটু সমস্যা হলো, আবার চেষ্টা করুন।", say: "" }; }
   if (w) w.remove();
   if (r) return acAdd("b", r.html, r.say);
-  const kb = acKb(q);
+  const kb = acKb(q), how = AC_HOW.test(acN(q)), tp = acTopic(acN(q));
+  if (kb && !how && tp) return acAdd("b", `<p>এই প্রশ্নের সরাসরি সংখ্যা এখনো বের করতে পারিনি। প্রশ্নটি অন্যভাবে লিখে দেখুন (যেমন নাম, শ্রেণি বা তারিখ যোগ করে), অথবা ${esc(kb.title)} খুলে দেখুন।</p><button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-go="${kb.tab}">খুলুন →</button>`, "সরাসরি উত্তর বের করতে পারিনি।");
   if (kb) return acAdd("b", `<p class="font-semibold mb-1">${esc(kb.title)}</p><p>${esc(kb.text)}</p><button type="button" class="mt-2 text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1" data-ac-go="${kb.tab}">খুলুন →</button>`, kb.text);
   acAdd("b", esc(AC_HELP).replace(/\n/g, "<br>"), "আমি শিক্ষার্থীর নম্বর, অভিভাবকের নম্বর ও শ্রেণির তালিকা খুঁজে দিতে পারি। আর অ্যাডমিনের কাজ কীভাবে করতে হয় তাও বলতে পারি।");
 }
