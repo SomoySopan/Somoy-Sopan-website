@@ -294,17 +294,19 @@ function stuEdit(uid) {
 
 /* ===================== ফি ===================== */
 async function vFees() {
-  const [list, dues] = await Promise.all([students(), api({ action: "a_dues" })]);
+  const [list, dues, lump] = await Promise.all([students(), api({ action: "a_dues" }), api({ action: "a_fee_lump" })]);
   if (!list || !dues.ok) return failView(dues);
+  const lp = lump && lump.ok ? lump : { list: [], tot: { n: 0, total: 0, paid: 0, left: 0 } };
   const batches = Array.from(new Set(list.filter(s => s.enrolled).map(s => s.batch).filter(Boolean)));
   $("#view").innerHTML = `
     ${card(`${h3("🔎 শিক্ষার্থীর ফি-হিসাব")}<input id="fq" type="search" placeholder="নাম বা রোল লিখুন" class="${inp}"><div id="fr" class="mt-2"></div>`)}
     ${card(`${h3("🗓 মাসের ফি ধার্য করুন")}<form id="chg" class="grid gap-3" novalidate>
       <select id="cB" class="${inp}"><option value="">সব ভর্তিকৃত</option>${batches.map(b => `<option>${esc(b)}</option>`).join("")}</select>
       <div class="grid grid-cols-2 gap-3"><input id="cM" class="${inp}" value="${esc(curMonth())}" aria-label="মাস"><input id="cD" type="number" inputmode="numeric" min="1" class="${inp}" placeholder="ধার্য ৳" aria-label="ধার্য ফি"></div>
-      <button class="${btnP}" type="submit">ধার্য করুন</button><p class="text-xs text-slate-500">যার ওই মাসের ধার্য আগেই আছে তাকে বাদ দেওয়া হয় — দুবার ধরা হয় না।</p></form>`)}
+      <button class="${btnP}" type="submit">ধার্য করুন</button><p class="text-xs text-slate-500">যার ওই মাসের ধার্য আগেই আছে তাকে বাদ দেওয়া হয় — দুবার ধরা হয় না। যারা এককালীন পরিকল্পনায় আছে তাদের জন্য মাসিক ধার্য ধরা হয় না।</p></form>`)}
+    ${card(`${h3(`💼 এককালীন শিক্ষার্থী (${bn(lp.tot.n)} জন)`)}${lp.tot.n ? `<div class="grid grid-cols-3 gap-2 text-center mb-2"><div class="rounded-xl bg-slate-50 p-2"><p class="text-xs text-slate-500">মোট ধার্য</p><p class="font-bold text-sm">${money(lp.tot.total)}</p></div><div class="rounded-xl bg-emerald-50 p-2"><p class="text-xs text-slate-500">আদায়</p><p class="font-bold text-sm text-emerald-700">${money(lp.tot.paid)}</p></div><div class="rounded-xl bg-red-50 p-2"><p class="text-xs text-slate-500">বাকি</p><p class="font-bold text-sm text-red-700">${money(lp.tot.left)}</p></div></div>` + lp.list.map(x => `<button type="button" data-roll="${esc(x.roll)}" class="w-full text-left py-2 border-t border-slate-100 flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${esc(x.name)} <span class="text-xs text-slate-500 font-normal">${esc(x.roll)}</span></b><span class="text-xs text-slate-500">${esc(x.upto || x.batch || "")}</span><span class="block mt-1 h-1.5 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${x.total > 0 ? Math.min(100, Math.round(x.paid * 100 / x.total)) : 0}%"></span></span></span><span class="shrink-0 text-right text-xs">${x.left > 0 ? `<b class="text-red-700">বাকি ${money(x.left)}</b>` : `<b class="text-emerald-700">পরিশোধিত ✅</b>`}<br><span class="text-slate-500">জমা ${money(x.paid)} / ${money(x.total)}</span></span></button>`).join("") : '<p class="text-sm text-slate-500">কেউ এখনো এককালীন পরিকল্পনায় নেই। শিক্ষার্থী খুঁজে "এককালীন করুন" চাপলে এখানে আসবে।</p>'}`)}
     ${card(`${h3(`⚠ বকেয়ার তালিকা (${bn(dues.list.length)} জন)`)}${dues.list.length ? `<button type="button" id="remGo" class="${btnP} w-full mb-2">📲 স্মরণ বার্তা পাঠানো শুরু করুন</button>` : ""}${dues.list.length ? dues.list.map((x, i) => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 first:border-0">
-        <button type="button" data-roll="${esc(x.roll)}" class="text-left min-w-0"><p class="font-medium truncate">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><p class="text-xs text-slate-500">${esc(x.batch || "")}</p></button>
+        <button type="button" data-roll="${esc(x.roll)}" class="text-left min-w-0"><p class="font-medium truncate">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><p class="text-xs text-slate-500">${esc(x.batch || "")}${x.lump ? ` • <span class="text-brand-700">এককালীন (বাকি ${money(x.lumpLeft)})</span>` : ""}</p></button>
         <div class="shrink-0 text-right"><p class="font-bold text-red-700">${money(x.balance)}</p><a class="text-xs text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(x.gphone || x.phone, `আসসালামু আলাইকুম। ${x.name}-এর (রোল ${x.roll}) ফি বাবদ ${money(x.balance)} বকেয়া আছে। অনুগ্রহ করে পরিশোধ করুন। — সময় সোপান`)}">WhatsApp তাগাদা</a></div></div>`).join("") : '<p class="text-sm text-emerald-700">কারও বকেয়া নেই 🎉</p>'}`)}`;
   if ($("#remGo")) $("#remGo").onclick = () => remindFlow(dues.list);
   const enrolled = list.filter(s => s.enrolled && s.roll);
@@ -320,28 +322,69 @@ async function vFees() {
     if (!confirm(`${batch || "সব ভর্তিকৃত"}-এর প্রত্যেকের জন্য ${month} মাসে ${money(due)} ধার্য করবেন?`)) return;
     const d = await api({ action: "a_fee_charge", batch, month, due });
     if (!d.ok) return toast(d.error || "হয়নি।", true);
-    toast(`${bn(d.added)} জনের জন্য ধার্য হলো` + (d.skipped ? `, ${bn(d.skipped)} জনের আগেই ছিল` : "")); S.students = null; vFees();
+    toast(`${bn(d.added)} জনের জন্য ধার্য হলো` + (d.skipped ? `, ${bn(d.skipped)} জনের আগেই ছিল` : "") + (d.skippedLump ? `, ${bn(d.skippedLump)} জন এককালীন তাই বাদ` : "")); S.students = null; vFees();
   });
 }
 async function ledger(roll) {
   sheet(loading());
   const d = await api({ action: "a_fees", roll });
   if (!d.ok) { sheetClose(); return toast(d.error || "খোলা যায়নি।", true); }
-  const st = d.student; let curL = d.ledger; const l = d.ledger;
-  const paint = l => (curL = l, "") + `<div class="flex items-center justify-between mb-2"><p class="font-bold text-lg ${l.balance > 0 ? "text-red-700" : "text-emerald-700"}">${l.balance > 0 ? "বকেয়া " + money(l.balance) : l.balance < 0 ? "অগ্রিম " + money(-l.balance) : "বকেয়া নেই ✅"}</p><p class="text-xs text-slate-500">ধার্য ${money(l.due)} • জমা ${money(l.paid)}</p></div>
+  const st = d.student; let curL = d.ledger; const l = d.ledger; let plan = d.plan || { mode: "monthly" };
+  const LUMP = "এককালীন (পরীক্ষা পর্যন্ত)";
+  const planHtml = () => plan.mode === "lump" ? `<div class="rounded-xl border border-brand-200 bg-brand-50 p-3 mb-3"><div class="flex items-center justify-between gap-2"><p class="font-semibold text-brand-800">💼 এককালীন${plan.upto ? " — " + esc(plan.upto) : ""}</p><span class="text-xs rounded-full px-2 py-0.5 ${plan.left > 0 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">${plan.left > 0 ? "বাকি আছে" : "পরিশোধিত ✅"}</span></div>
+      <div class="grid grid-cols-3 gap-2 text-center mt-2"><div><p class="text-xs text-slate-500">মোট</p><b>${money(plan.total)}</b></div><div><p class="text-xs text-slate-500">জমা</p><b class="text-emerald-700">${money(plan.paid)}</b></div><div><p class="text-xs text-slate-500">বাকি</p><b class="${plan.left > 0 ? "text-red-700" : "text-emerald-700"}">${money(Math.max(0, plan.left))}</b></div></div>
+      <div class="h-2 rounded-full bg-slate-200 overflow-hidden mt-2"><div class="h-full bg-emerald-500" style="width:${plan.total > 0 ? Math.min(100, Math.round(plan.paid * 100 / plan.total)) : 0}%"></div></div>
+      <p class="text-xs text-slate-500 mt-1">${plan.since ? "শুরু " + bn(plan.since) : ""}${plan.note ? " • " + esc(plan.note) : ""}</p>
+      <div class="flex gap-3 mt-2"><button type="button" id="plEdit" class="text-xs text-brand-700 underline">মোট/বিবরণ বদলান</button><button type="button" id="plMon" class="text-xs text-slate-600 underline">মাসিকে ফিরুন</button></div></div>`
+    : `<div class="flex items-center justify-between gap-2 mb-3"><p class="text-sm"><span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs">মাসিক</span> পরিকল্পনা</p><button type="button" id="plLump" class="text-xs rounded-full border border-brand-200 bg-brand-50 text-brand-800 px-3 py-1.5">💼 এককালীন করুন</button></div>`;
+  const paint = l => (curL = l, "") + planHtml() + (plan.mode === "lump" && l.balance - Math.max(0, plan.left) > 0 ? `<p class="text-xs text-red-700 mb-1">এককালীন বাকি ${money(Math.max(0, plan.left))} • মাসিক/অন্য বকেয়া ${money(l.balance - Math.max(0, plan.left))}</p>` : "") + `<div class="flex items-center justify-between mb-2"><p class="font-bold text-lg ${l.balance > 0 ? "text-red-700" : "text-emerald-700"}">${l.balance > 0 ? "বকেয়া " + money(l.balance) : l.balance < 0 ? "অগ্রিম " + money(-l.balance) : "বকেয়া নেই ✅"}</p><p class="text-xs text-slate-500">ধার্য ${money(l.due)} • জমা ${money(l.paid)}</p></div>
     ${l.rows.length ? l.rows.map(r => `<div class="flex items-start justify-between gap-2 py-2 border-t border-slate-100 text-sm"><div class="min-w-0"><p class="font-medium">${esc(r.month)}</p><p class="text-xs text-slate-500">${esc(r.note)}${r.date ? " • " + bn(r.date) : ""}</p></div><div class="shrink-0 text-right"><p>জমা ${money(r.paid)} <span class="text-slate-400">/ ${money(r.due)}</span></p>${r.paid > 0 ? `<button type="button" data-rc="${r.row}" class="text-xs text-brand-700 underline mr-3">🧾 রসিদ</button>` : ""}<button type="button" data-del="${r.row}" data-m="${esc(r.month)}" class="text-xs text-red-600 underline">মুছুন</button></div></div>`).join("") : '<p class="text-sm text-slate-500">এখনো কিছু নেই।</p>'}`;
   sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(st.name)}</p><p class="text-xs text-slate-500">রোল ${esc(st.roll)} • ${esc(st.batch)}</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
     <div id="lg">${paint(l)}</div>
     <form id="fa" class="grid gap-2 mt-4 pt-4 border-t border-slate-200" novalidate><p class="font-semibold text-brand-800">টাকা জমা / ধার্য যোগ করুন</p>
-      <input id="aM" class="${inp}" value="${esc(curMonth())}" aria-label="মাস">
+      ${plan.mode === "lump" ? `<select id="aK" class="${inp}" aria-label="ধরন"><option value="lump">এককালীনের কিস্তি জমা</option><option value="m">মাসিক বা অন্য ফি</option></select>` : ""}
+      <input id="aM" class="${inp}" value="${esc(plan.mode === "lump" ? LUMP : curMonth())}" ${plan.mode === "lump" ? "readonly" : ""} aria-label="মাস">
       <div class="grid grid-cols-2 gap-2"><input id="aP" type="number" inputmode="numeric" min="0" class="${inp}" placeholder="জমা ৳" aria-label="জমা"><input id="aD" type="number" inputmode="numeric" min="0" class="${inp}" placeholder="ধার্য ৳ (ঐচ্ছিক)" aria-label="ধার্য"></div>
       <input id="aN" class="${inp}" maxlength="120" placeholder="মন্তব্য (যেমন নগদে, বিকাশে)"><input id="aT" type="date" class="${inp}" value="${todayISO()}" aria-label="তারিখ">
       <button class="${btnP}" type="submit">যোগ করুন</button></form>`);
+  if ($("#aK")) $("#aK").onchange = e => { const lm = e.target.value === "lump"; $("#aM").readOnly = lm; $("#aM").value = lm ? LUMP : curMonth(); $("#aD").disabled = lm; if (lm) $("#aD").value = ""; };
+  if ($("#aK")) $("#aD").disabled = true;
+  const planForm = () => { const f = document.createElement("form"); f.className = "grid gap-2 rounded-xl border border-slate-200 p-3 mb-3"; f.noValidate = true;
+    f.innerHTML = `<p class="font-semibold text-brand-800">💼 এককালীন (পরীক্ষা পর্যন্ত)</p>
+      <input id="pT" type="number" inputmode="numeric" min="1" class="${inp}" placeholder="এককালীন মোট ৳" value="${plan.mode === "lump" ? plan.total : ""}" aria-label="মোট">
+      <input id="pU" class="${inp}" maxlength="80" placeholder="কোন পরীক্ষা পর্যন্ত (যেমন: SSC ২০২৭ পরীক্ষা পর্যন্ত)" value="${esc(plan.upto || "")}">
+      <input id="pS" type="date" class="${inp}" value="${esc(plan.since || todayISO())}" aria-label="শুরুর তারিখ">
+      <input id="pN" class="${inp}" maxlength="120" placeholder="মন্তব্য (ঐচ্ছিক)" value="${esc(plan.note || "")}">
+      ${plan.mode === "lump" ? "" : `<input id="pP" type="number" inputmode="numeric" min="0" class="${inp}" placeholder="এখনই কত টাকা জমা দিচ্ছে ৳ (ঐচ্ছিক)" aria-label="প্রথম জমা">`}
+      <div class="flex gap-2"><button class="${btnP}" type="submit">সংরক্ষণ</button><button type="button" id="pX" class="${btnS}">বাতিল</button></div>
+      <p class="text-xs text-slate-500">মোট অঙ্ক কয়েক কিস্তিতে জমা নেওয়া যাবে। আগের মাসিক বকেয়া থাকলে তা আলাদাই থাকে।</p>`;
+    $("#lg").prepend(f); $("#pX").onclick = () => f.remove(); $("#pT").focus();
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const total = $("#pT").value; if (!(Number(total) > 0)) return toast("এককালীন মোট অঙ্ক দিন।", true);
+      const first = $("#pP") ? Number($("#pP").value) || 0 : 0;
+      const r = await api({ action: "a_fee_plan_set", roll, mode: "lump", total, upto: $("#pU").value, since: $("#pS").value, note: $("#pN").value });
+      if (!r.ok) return toast(r.error || "হয়নি।", true);
+      let nr = r;
+      if (first > 0) { const r2 = await api({ action: "a_fee_add", roll, month: LUMP, paid: first, due: 0, note: "এককালীনের প্রথম কিস্তি", date: todayISO() }); if (!r2.ok) toast(r2.error || "জমা যোগ হয়নি।", true); }
+      toast("এককালীন পরিকল্পনা সংরক্ষিত ✅"); S.students = null; ledger(roll);
+    });
+  };
+  const planBind = () => {
+    if ($("#plLump")) $("#plLump").onclick = planForm;
+    if ($("#plEdit")) $("#plEdit").onclick = planForm;
+    if ($("#plMon")) $("#plMon").onclick = async () => {
+      if (!confirm("মাসিক পরিকল্পনায় ফিরবেন? এককালীনের জমা-ধার্যের হিসাব খাতায় থেকে যাবে, শুধু পরিকল্পনাটি মাসিক হবে।")) return;
+      const r = await api({ action: "a_fee_plan_set", roll, mode: "monthly" });
+      if (!r.ok) return toast(r.error || "হয়নি।", true); toast("মাসিক করা হলো"); S.students = null; ledger(roll);
+    };
+  };
+  planBind();
   $("#fa").addEventListener("submit", async ev => {
     ev.preventDefault();
     const r = await api({ action: "a_fee_add", roll, month: $("#aM").value, paid: $("#aP").value || 0, due: $("#aD").value || 0, note: $("#aN").value, date: $("#aT").value });
     if (!r.ok) return toast(r.error || "হয়নি।", true);
-    toast("যোগ হয়েছে ✅"); S.students = null; $("#lg").innerHTML = paint(r.ledger);
+    toast("যোগ হয়েছে ✅"); S.students = null; const f2 = await api({ action: "a_fees", roll }); if (f2.ok) plan = f2.plan || plan; $("#lg").innerHTML = paint(r.ledger); planBind();
     const paid = Number($("#aP").value) || 0, rm = $("#aM").value, rd = $("#aT").value, rn = $("#aN").value; $("#aP").value = ""; $("#aD").value = ""; $("#aN").value = "";
     if (paid > 0) { const nr = r.ledger.rows.find(x => x.month === rm && x.paid === paid && (!rd || x.date === rd)) || r.ledger.rows[0]; receiptShow(st, nr, r.ledger); }
   });
@@ -351,7 +394,7 @@ async function ledger(roll) {
     if (!confirm("এই সারিটি মুছবেন?")) return;
     const r = await api({ action: "a_fee_del", roll, row: b.dataset.del, month: b.dataset.m });
     if (!r.ok) return toast(r.error || "হয়নি।", true);
-    toast("মোছা হয়েছে"); S.students = null; $("#lg").innerHTML = paint(r.ledger);
+    toast("মোছা হয়েছে"); S.students = null; const f3 = await api({ action: "a_fees", roll }); if (f3.ok) plan = f3.plan || plan; $("#lg").innerHTML = paint(r.ledger); planBind();
   };
 }
 
@@ -1946,6 +1989,7 @@ function acList(rows, label, wantG, onlyCount) {
 /* সাইট/অ্যাডমিন কীভাবে চলে — ছোট নির্দেশিকা */
 const AC_KB = [
   ["উপস্থিতি হাজিরা attendance present absent late লেট ক্লাস ছিল না", "att", "📅 উপস্থিতি", "নিচের বার থেকে 📅 উপস্থিতি খুলুন → তারিখ ও ব্যাচ বাছুন → প্রতিজনের পাশে উপস্থিত/অনুপস্থিত/দেরি চাপুন। সেদিন ক্লাস না হলে \"আজ ক্লাস ছিল না\" চাপুন — তা গণনায় আসবে না। দেরি উপস্থিত হিসেবে গোনা হয়।"],
+  ["এককালীন কিস্তি lump", "fee", "💼 এককালীন ফি", "নিচের বার থেকে 💰 ফি → শিক্ষার্থী খুলুন → \"💼 এককালীন করুন\" চাপুন; মোট অঙ্ক, কোন পরীক্ষা পর্যন্ত লিখে সংরক্ষণ করুন। এরপর প্রতিবার টাকা পেলে \"এককালীনের কিস্তি জমা\" বেছে যোগ করুন। এককালীন শিক্ষার্থীদের মাসিক ধার্য ধরা হয় না।"],
   ["ফি বকেয়া জমা due fee payment টাকা মাসিক বেতন", "fee", "💰 ফি", "নিচের বার থেকে 💰 ফি → শিক্ষার্থী বেছে মাসের ফি বসান বা জমা নিন। হোমে মোট বকেয়া ও কতজন বাকি তা দেখায়।"],
   ["পাসওয়ার্ড রিসেট password reset ভুলে গেছে", "pw", "🔑 পাসওয়ার্ড রিসেট", "আরও → 🔑 পাসওয়ার্ড রিসেট → মোবাইল বা ইমেইল দিয়ে শিক্ষার্থী খুঁজে নতুন পাসওয়ার্ড বসান, তারপর শিক্ষার্থীকে জানান। ইমেইল দেওয়া থাকলে সে নিজেও সাইন ইন পাতা থেকে রিসেট করতে পারে।"],
   ["সাপ্তাহিক অভিভাবক সারাংশ weekly guardian summary", "wk", "👪 সাপ্তাহিক সারাংশ", "আরও → 👪 সাপ্তাহিক অভিভাবক সারাংশ। শেষ ৭ দিনের উপস্থিতি, পরীক্ষার ফল ও বকেয়া থাকে; প্রতিজনের WhatsApp বার্তা বাটনে পাঠান (নিজে থেকে যায় না)।"],
@@ -2000,6 +2044,7 @@ async function acGet(params, ttl) {
   return d;
 }
 const acTopic = nq => {
+  if (/এককালীন|lump/.test(nq)) return "lump";
   if (/ডাউট|doubt/.test(nq)) return "doubt";
   if (/ভর্তির আবেদন|ভর্তি আবেদন|আবেদন|application/.test(nq)) return "apply";
   if (/মোবাইল যাচাই|যাচাই|ভেরিফাই|verify/.test(nq)) return "ver";
@@ -2041,7 +2086,9 @@ async function acOneDue(s) {
   const r = await acGet({ action: "a_fees", roll: s.roll }, 30000); if (!r.ok) return acFail(r);
   const l = r.ledger, rows = (l.rows || []).slice(0, 6);
   const wa = l.balance > 0 ? acWaBtn(s.gphone || s.phone, `আসসালামু আলাইকুম, ${s.name}-এর ফি বাবদ ${money(l.balance)} বকেয়া আছে। অনুগ্রহ করে পরিশোধ করবেন। — সময় সোপান`, "💬 বকেয়ার কথা জানান") : "";
-  return { html: `${acHead(s)}<p class="text-sm">${l.balance > 0 ? `বকেয়া: <b class="text-red-700">${money(l.balance)}</b>` : l.balance < 0 ? `অগ্রিম: <b class="text-emerald-700">${money(-l.balance)}</b>` : `<b class="text-emerald-700">কোনো বকেয়া নেই ✅</b>`} <span class="text-xs text-slate-500">(মোট ধার্য ${money(l.due)}, জমা ${money(l.paid)})</span></p>${rows.length ? `<div class="mt-1">${rows.map(x => acRow(esc(x.month), `ধার্য ${money(x.due)} • জমা ${money(x.paid)}`)).join("")}</div>` : ""}${wa}${acTopicChips(s)}`,
+  const pl = r.plan && r.plan.mode === "lump" ? r.plan : null;
+  const plH = pl ? `<p class="text-sm mt-1 rounded-lg bg-brand-50 px-2 py-1">💼 এককালীন${pl.upto ? " (" + esc(pl.upto) + ")" : ""}: মোট <b>${money(pl.total)}</b>, জমা <b class="text-emerald-700">${money(pl.paid)}</b>, বাকি <b class="${pl.left > 0 ? "text-red-700" : "text-emerald-700"}">${pl.left > 0 ? money(pl.left) : "নেই ✅"}</b></p>` : "";
+  return { html: `${acHead(s)}${plH}<p class="text-sm">${l.balance > 0 ? `বকেয়া: <b class="text-red-700">${money(l.balance)}</b>` : l.balance < 0 ? `অগ্রিম: <b class="text-emerald-700">${money(-l.balance)}</b>` : `<b class="text-emerald-700">কোনো বকেয়া নেই ✅</b>`} <span class="text-xs text-slate-500">(মোট ধার্য ${money(l.due)}, জমা ${money(l.paid)})</span></p>${rows.length ? `<div class="mt-1">${rows.map(x => acRow(esc(x.month), `ধার্য ${money(x.due)} • জমা ${money(x.paid)}`)).join("")}</div>` : ""}${wa}${acTopicChips(s)}`,
     say: l.balance > 0 ? `${s.name}-এর বকেয়া ${l.balance} টাকা` : `${s.name}-এর কোনো বকেয়া নেই` };
 }
 async function acReport(ym, batch) { return acGet({ action: "a_report", month: ym, batch: batch || "" }, 120000); }
@@ -2245,6 +2292,11 @@ async function acGlobal2(topic, nq, tk, ctx) {
     per.sort((a, b) => b.n - a.n);
     const showNames = wantWho || people.size <= 12;
     return { html: `<p class="mb-1">${esc(win.label)}: <b>${bn(people.size)}</b> জন পরীক্ষা দিয়েছে <span class="text-xs text-slate-500">(মোট ${bn(subs)}টি জমা)</span></p>` + per.map(p => acRow(esc(p.title), `<b>${bn(p.n)}</b> জন`)).join("") + (showNames ? `<p class="text-xs text-slate-500 mt-2">কে কে:</p>` + per.map(p => p.rows.slice(0, 40).map(x => acRow(`${esc(x.name)} <span class="text-xs text-slate-500">${esc(p.title)}${x.at ? " • " + bn(acHm(x.at)) : ""}</span>`, `<b>${bn(x.score)}</b>/${bn(x.total)}`)).join("")).join("") : `<p class="text-xs text-slate-500 mt-2">নাম দেখতে "কে কে দিয়েছে" লিখুন।</p>`), say: `${win.label}: ${people.size} জন পরীক্ষা দিয়েছে` };
+  }
+  if (topic === "lump") {
+    const d = await acGet({ action: "a_fee_lump" }, 30000); if (!d.ok) return acFail(d);
+    if (!d.list.length) return { html: "এখনো কেউ এককালীন পরিকল্পনায় নেই।", say: "কেউ এককালীন পরিকল্পনায় নেই" };
+    return { html: `<p class="mb-1">💼 এককালীন: <b>${bn(d.tot.n)}</b> জন • মোট ধার্য <b>${money(d.tot.total)}</b> • আদায় <b class="text-emerald-700">${money(d.tot.paid)}</b> • বাকি <b class="text-red-700">${money(d.tot.left)}</b></p>` + d.list.slice(0, 60).map(x => acRow(`<b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.roll)}${x.upto ? " • " + esc(x.upto) : ""}</span>`, x.left > 0 ? `<b class="text-red-700">বাকি ${money(x.left)}</b><br><span class="text-xs text-slate-500">জমা ${money(x.paid)}/${money(x.total)}</span>` : `<b class="text-emerald-700">পরিশোধিত ✅</b>`, x.left > 0 ? acWaBtn(x.gphone || x.phone, `আসসালামু আলাইকুম, ${x.name}-এর এককালীন ফি বাবদ ${money(x.left)} বাকি আছে। অনুগ্রহ করে পরিশোধ করবেন। — সময় সোপান`) : "")).join(""), say: `এককালীন ${d.tot.n} জন, মোট বাকি ${d.tot.left} টাকা` };
   }
   if (topic === "doubt") {
     const d = await acGet({ action: "a_doubt_list" }, 30000); if (!d.ok) return acFail(d);
