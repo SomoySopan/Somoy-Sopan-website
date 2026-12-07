@@ -237,45 +237,74 @@ async function vStudents(arg) {
   const list = await students();
   if (!list) return failView({ error: "শিক্ষার্থীর তালিকা আনা যায়নি।" });
   $("#view").innerHTML = `
+    <button type="button" id="offAdd" class="${btnP} w-full mb-3">➕ অফলাইন শিক্ষার্থী যোগ করুন</button>
     <input id="sq" type="search" placeholder="নাম, মোবাইল, রোল বা ইমেইল খুঁজুন" value="${esc(stuQ)}" class="${inp} mb-3">
-    <div id="sf" class="flex gap-2 mb-3 text-sm overflow-x-auto">${[["all", "সব"], ["new", "নতুন (অনুমোদন বাকি)"], ["enrolled", "ভর্তিকৃত"]].map(f => `<button type="button" data-f="${f[0]}" class="shrink-0 px-3 py-1.5 rounded-full border ${stuFilter === f[0] ? "bg-brand-700 text-white border-brand-700" : "bg-white border-slate-300"}">${f[1]}</button>`).join("")}</div>
+    <div id="sf" class="flex gap-2 mb-3 text-sm overflow-x-auto">${[["all", "সব"], ["new", "নতুন (অনুমোদন বাকি)"], ["enrolled", "ভর্তিকৃত"], ["off", "📵 অফলাইন"]].map(f => `<button type="button" data-f="${f[0]}" class="shrink-0 px-3 py-1.5 rounded-full border ${stuFilter === f[0] ? "bg-brand-700 text-white border-brand-700" : "bg-white border-slate-300"}">${f[1]}</button>`).join("")}</div>
     <div id="sl"></div>`;
   const draw = () => {
     const q = stuQ.trim().toLowerCase();
-    const rows = list.filter(s => (stuFilter === "all" || (stuFilter === "new" ? !s.enrolled : s.enrolled)) && (!q || [s.name, s.phone, s.roll, s.email, s.gphone].join(" ").toLowerCase().includes(q)))
+    const rows = list.filter(s => (stuFilter === "all" || (stuFilter === "off" ? s.offline : stuFilter === "new" ? !s.enrolled : s.enrolled)) && (!q || [s.name, s.phone, s.roll, s.email, s.gphone].join(" ").toLowerCase().includes(q)))
       .sort((a, b) => (a.enrolled - b.enrolled) || (b.at - a.at));
     $("#sl").innerHTML = rows.length ? rows.map(s => `<button type="button" data-u="${esc(s.uid)}" class="w-full text-left bg-white rounded-xl border ${s.dup ? "border-red-300" : "border-slate-100"} shadow-sm p-3 mb-2">
-        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold truncate">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 truncate">${esc(s.cls || "—")} • ${esc(s.phone || "মোবাইল নেই")}</p></div>
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold truncate">${s.offline ? "📵 " : ""}${esc(s.name || "—")}</p><p class="text-xs text-slate-500 truncate">${esc(s.cls || "—")} • ${esc(s.phone || "মোবাইল নেই")}</p></div>
         <span class="shrink-0 text-xs rounded-full px-2.5 py-1 ${s.enrolled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${s.enrolled ? esc(s.roll || "রোল নেই") : "নতুন"}</span></div>
         ${s.enrolled ? `<p class="text-xs text-slate-500 mt-1">${esc(s.batch || "ব্যাচ নেই")}${s.balance > 0 ? ` • <b class="text-red-700">বকেয়া ${money(s.balance)}</b>` : ""}${s.dup ? ' • <b class="text-red-700">ডুপ্লিকেট রোল!</b>' : ""}</p>` : ""}
       </button>`).join("") : '<p class="text-center text-slate-500 py-10">কেউ নেই।</p>';
   };
   draw();
+  $("#offAdd").onclick = offAdd;
   $("#sq").addEventListener("input", e => { stuQ = e.target.value; draw(); });
   $("#sf").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { stuFilter = b.dataset.f; vStudents(); } });
   $("#sl").addEventListener("click", e => { const b = e.target.closest("[data-u]"); if (b) stuEdit(b.dataset.u); });
 }
+function offAdd() {
+  const batches = Array.from(new Set((S.students || []).map(x => x.batch).filter(Boolean)));
+  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800">📵 অফলাইন শিক্ষার্থী যোগ</p><p class="text-xs text-slate-500">যে অ্যাপে ঢুকবে না — শুধু ফোন নম্বর দিয়ে হিসাবে রাখুন।</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
+    <form id="of" class="grid gap-3" novalidate>
+      <div><label class="block text-sm font-medium mb-1" for="oN">নাম *</label><input id="oN" class="${inp}" maxlength="60" autocomplete="off"></div>
+      <div><label class="block text-sm font-medium mb-1" for="oP">মোবাইল নম্বর *</label><input id="oP" type="tel" inputmode="tel" class="${inp}" maxlength="20" placeholder="017XXXXXXXX"></div>
+      <div><label class="block text-sm font-medium mb-1" for="oC">শ্রেণি</label><input id="oC" class="${inp}" maxlength="40" placeholder="যেমন নবম"></div>
+      <div><label class="block text-sm font-medium mb-1" for="oB">ব্যাচ</label><input id="oB" list="obl" class="${inp}" maxlength="60" placeholder="যেমন নবম-দশম"><datalist id="obl">${batches.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
+      <div><label class="block text-sm font-medium mb-1" for="oG">অভিভাবকের মোবাইল (ঐচ্ছিক)</label><input id="oG" type="tel" inputmode="tel" class="${inp}" maxlength="20"></div>
+      <div><label class="block text-sm font-medium mb-1" for="oR">রোল / আইডি</label><input id="oR" class="${inp}" maxlength="40" autocapitalize="characters" placeholder="${esc(S.nextRoll)} (ফাঁকা রাখলে এটিই বসবে)"></div>
+      <div><label class="block text-sm font-medium mb-1" for="oS">ভর্তির তারিখ</label><input id="oS" type="date" class="${inp}" value="${todayISO()}"></div>
+      <p id="oErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+      <button id="oGo" type="submit" class="${btnP}">যোগ করুন</button>
+      <button id="oForce" type="button" class="hidden ${btnS}">তবু যোগ করুন</button>
+    </form>`);
+  const send = async force => {
+    const b = $("#oGo"); b.disabled = true; b.textContent = "হচ্ছে…";
+    const d = await api({ action: "a_off_add", name: $("#oN").value, phone: $("#oP").value, cls: $("#oC").value, batch: $("#oB").value, gphone: $("#oG").value, roll: $("#oR").value, since: $("#oS").value, ...(force ? { force: "1" } : {}) });
+    if (!d.ok) { b.disabled = false; b.textContent = "যোগ করুন"; const e = $("#oErr"); e.textContent = d.error || "যোগ হয়নি।"; e.classList.remove("hidden"); $("#oForce").classList.toggle("hidden", d.code !== "dupphone"); return; }
+    toast(`${d.name} যোগ হলো ✅ (রোল ${d.roll})`); S.students = null; const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; sheetClose(); stuFilter = "off"; vStudents();
+  };
+  $("#of").addEventListener("submit", ev => { ev.preventDefault(); send(false); });
+  $("#oForce").onclick = () => send(true);
+}
 function stuEdit(uid) {
   const s = S.students.find(x => x.uid === uid); if (!s) return;
   const batches = Array.from(new Set(S.students.map(x => x.batch).filter(Boolean)));
-  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 break-all">${esc(s.email)}</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
+  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><p class="font-bold text-lg text-brand-800 truncate">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 break-all">${s.offline ? "📵 অফলাইন শিক্ষার্থী (অ্যাপে ঢোকে না)" : esc(s.email)}</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
     <div class="text-sm text-slate-600 grid gap-1 mb-4">
       <p>🎓 ${esc(s.cls || "—")} &nbsp;•&nbsp; 📱 ${s.phone ? `<a class="text-brand-700 underline" href="tel:${esc(s.phone)}">${esc(s.phone)}</a> <a class="text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(s.phone)}">WhatsApp</a>` : "—"}</p>
       <p>👪 অভিভাবক: ${s.gphone ? `<a class="text-brand-700 underline" href="tel:${esc(s.gphone)}">${esc(s.gphone)}</a> <a class="text-emerald-700 underline" target="_blank" rel="noopener" href="${waLink(s.gphone)}">WhatsApp</a>` : "দেননি"}</p>
     </div>
     <form id="sf2" class="grid gap-3" novalidate>
+      ${s.offline ? `<div><label class="block text-sm font-medium mb-1" for="fNm">নাম</label><input id="fNm" class="${inp}" maxlength="60" value="${esc(s.name)}"></div>
+      <div><label class="block text-sm font-medium mb-1" for="fPhn">মোবাইল নম্বর</label><input id="fPhn" type="tel" inputmode="tel" class="${inp}" maxlength="20" value="${esc(s.phone)}"></div>
+      <div><label class="block text-sm font-medium mb-1" for="fCls">শ্রেণি</label><input id="fCls" class="${inp}" maxlength="40" value="${esc(s.cls)}"></div>` : ""}
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="fEn" type="checkbox" class="w-5 h-5" ${s.enrolled ? "checked" : ""}><span class="font-semibold">কোচিংয়ে ভর্তিকৃত</span></label>
       <div><label class="block text-sm font-medium mb-1" for="fRoll">রোল / আইডি (ফাঁকা ছাড়া)</label><input id="fRoll" class="${inp}" maxlength="40" autocapitalize="characters" value="${esc(s.roll)}" placeholder="${esc(S.nextRoll)}"></div>
       <div><label class="block text-sm font-medium mb-1" for="fBatch">ব্যাচ</label><input id="fBatch" list="bl" class="${inp}" maxlength="60" value="${esc(s.batch)}" placeholder="যেমন নবম-দশম, একাদশ-দ্বাদশ"><datalist id="bl">${batches.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
       <div><label class="block text-sm font-medium mb-1" for="fSince">ভর্তির তারিখ (ঐচ্ছিক)</label><input id="fSince" type="date" class="${inp}" value="${esc(s.since)}"><p class="text-xs text-slate-500 mt-1">এর আগের ক্লাস উপস্থিতিতে গোনা হবে না।</p></div>
-      <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${s.verified ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}"><span class="text-sm font-semibold ${s.verified ? "text-emerald-800" : "text-amber-900"}">${s.verified ? "✅ মোবাইল যাচাইকৃত" : "⚠ মোবাইল যাচাই হয়নি"}</span><button type="button" id="fVer" class="text-xs rounded-full px-3 py-1.5 bg-white border border-slate-300">${s.verified && !s.enrolled ? "বাতিল করুন" : (s.verified ? "ভর্তিকৃত বলে যাচাইকৃত" : "যাচাই করুন")}</button></div>
-      <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input id="fPh" type="checkbox" class="w-5 h-5 mt-0.5" ${s.hphoto ? "checked" : ""}><span><span class="font-semibold">🏅 সম্মাননায় ছবি দেখান</span><span class="block text-xs text-slate-500">${s.photo ? "শিক্ষার্থী ছবি দিয়েছে। চালু করলে সেরাদের কার্ডে ছবি দেখাবে (অভিভাবকের অনুমতি নিয়ে চালু করুন)।" : "শিক্ষার্থী এখনো ছবি দেয়নি — ছবি দিলে তবেই দেখাবে।"}</span></span></label>
+      ${s.offline ? "" : `<div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${s.verified ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}"><span class="text-sm font-semibold ${s.verified ? "text-emerald-800" : "text-amber-900"}">${s.verified ? "✅ মোবাইল যাচাইকৃত" : "⚠ মোবাইল যাচাই হয়নি"}</span><button type="button" id="fVer" class="text-xs rounded-full px-3 py-1.5 bg-white border border-slate-300">${s.verified && !s.enrolled ? "বাতিল করুন" : (s.verified ? "ভর্তিকৃত বলে যাচাইকৃত" : "যাচাই করুন")}</button></div>`}
+      ${s.offline ? "" : `<label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input id="fPh" type="checkbox" class="w-5 h-5 mt-0.5" ${s.hphoto ? "checked" : ""}><span><span class="font-semibold">🏅 সম্মাননায় ছবি দেখান</span><span class="block text-xs text-slate-500">${s.photo ? "শিক্ষার্থী ছবি দিয়েছে। চালু করলে সেরাদের কার্ডে ছবি দেখাবে (অভিভাবকের অনুমতি নিয়ে চালু করুন)।" : "শিক্ষার্থী এখনো ছবি দেয়নি — ছবি দিলে তবেই দেখাবে।"}</span></span></label>`}
       <p id="fErr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
       <button id="fGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
-      <p class="text-xs text-slate-500">রোল দিলে এই শিক্ষার্থী সাইন ইন করে নিজের ফি, উপস্থিতি ও ফল দেখতে পাবে — আগে ফোন করে নিশ্চিত হয়ে নিন এটি সত্যিই সেই শিক্ষার্থী।</p>
+      <p class="text-xs text-slate-500">${s.offline ? "এই শিক্ষার্থী অ্যাপে ঢোকে না — শুধু আপনার হিসাবের জন্য। পরে সে নিজে সাইন আপ করলে এই নম্বর মিলিয়ে সব হিসাব তার অ্যাকাউন্টে জুড়ে যাবে।" : "রোল দিলে এই শিক্ষার্থী সাইন ইন করে নিজের ফি, উপস্থিতি ও ফল দেখতে পাবে — আগে ফোন করে নিশ্চিত হয়ে নিন এটি সত্যিই সেই শিক্ষার্থী।"}</p>
     </form>`);
   $("#fEn").addEventListener("change", e => { if (e.target.checked && !$("#fRoll").value.trim()) $("#fRoll").value = S.nextRoll; });
-  $("#fVer").addEventListener("click", async () => {
+  if ($("#fVer")) $("#fVer").addEventListener("click", async () => {
     if (s.verified && s.enrolled) return toast("ভর্তিকৃত শিক্ষার্থী নিজে থেকেই যাচাইকৃত ধরা হয়।");
     const on = !s.verified;
     if (!confirm(on ? "এই শিক্ষার্থীর মোবাইল যাচাইকৃত করবেন? (কোড না মিলিয়েও করা যায়, তবে নিশ্চিত হয়ে করুন)" : "যাচাই বাতিল করবেন?")) return;
@@ -286,7 +315,7 @@ function stuEdit(uid) {
   $("#sf2").addEventListener("submit", async ev => {
     ev.preventDefault();
     const b = $("#fGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
-    const d = await api({ action: "a_student_save", uid, enrolled: $("#fEn").checked ? "হ্যাঁ" : "না", roll: $("#fRoll").value, batch: $("#fBatch").value, since: $("#fSince").value, hphoto: $("#fPh").checked ? "1" : "0" });
+    const d = await api({ action: "a_student_save", uid, enrolled: $("#fEn").checked ? "হ্যাঁ" : "না", roll: $("#fRoll").value, batch: $("#fBatch").value, since: $("#fSince").value, ...($("#fPh") ? { hphoto: $("#fPh").checked ? "1" : "0" } : {}), ...(s.offline ? { name: $("#fNm").value, phone: $("#fPhn").value, cls: $("#fCls").value } : {}) });
     if (!d.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; const e = $("#fErr"); e.textContent = d.error || "সংরক্ষণ হয়নি।"; e.classList.remove("hidden"); return; }
     toast("সংরক্ষণ হয়েছে ✅"); S.students = null; const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; sheetClose(); vStudents();
   });
