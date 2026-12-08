@@ -54,6 +54,7 @@
     <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="min-w-0"><p class="font-bold leading-tight">সময় সোপান <span class="text-gold-400">অ্যাডমিন</span></p><p id="who" class="text-xs text-brand-100 truncate"></p></div>
       <div class="flex items-center gap-2 shrink-0">
+        <div id="adClock" class="text-right leading-tight tabular-nums shrink-0" role="timer" aria-label="ঢাকার সময়"></div>
         <button id="refresh" type="button" aria-label="রিফ্রেশ" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm">↻</button>
         <button id="out" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 text-sm">বের হন</button>
       </div>
@@ -2507,6 +2508,24 @@ function acOpen() {
 function acShowOne(s, wantG) { const r = acShow([s], wantG, ""); return r; }
 function acClose() { const p = $("#acPanel"); if (p) p.classList.add("hidden"); document.body.style.overflow = ""; AC.open = false; try { speechSynthesis.cancel(); } catch (e) {} if (AC.rec && AC.listening) { try { AC.rec.stop(); } catch (e) {} } }
 document.addEventListener("click", e => { if (e.target.closest("#acFab")) acOpen(); });
+
+
+/* ===================== ঘড়ি ও তারিখ (ঢাকার সময়) ===================== */
+(function () {
+  const el = document.getElementById("adClock"); if (!el) return;
+  const D = "০১২৩৪৫৬৭৮৯", bnn = x => String(x).replace(/\d/g, d => D[d]);
+  const SM = ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"], WD = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"];
+  let off = 0;
+  const per = h => h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 17 ? "বিকেল" : h < 19 ? "সন্ধ্যা" : "রাত";
+  const t2 = n => (n < 10 ? "0" : "") + n;
+  function tick() {
+    const d = new Date(Date.now() + off + 6 * 3600 * 1000), h = d.getUTCHours();
+    el.innerHTML = `<div class="text-sm font-bold">${bnn(t2(h % 12 || 12) + ":" + t2(d.getUTCMinutes()))} <span class="text-[10px] font-semibold text-brand-100">${per(h)}</span></div><div class="text-[11px] text-brand-100">${WD[d.getUTCDay()]}, ${bnn(d.getUTCDate())} ${SM[d.getUTCMonth()]}</div>`;
+  }
+  tick(); setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  try { fetch(location.pathname || "/", { method: "HEAD", cache: "no-store" }).then(r => { const t = Date.parse(r.headers.get("Date") || ""); const dd = t - Date.now(); if (t && Math.abs(dd) < 864e5 && Math.abs(dd) > 3000) { off = dd; tick(); } }).catch(() => {}); } catch (e) {}
+})();
 
 /* ===================== PWA ===================== */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
