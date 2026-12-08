@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var anchor = document.getElementById("authBtn") || document.getElementById("menuBtn");
-  var host = anchor ? anchor.parentNode : document.querySelector("header.fixed > div > div:last-child");
+  var host = anchor ? anchor.parentNode : (document.querySelector("header .hd") || document.querySelector("header.fixed > div > div:last-child"));
   if (!host || document.getElementById("ssClock")) return;
 
   var DIG = "০১২৩৪৫৬৭৮৯", TZ = 6 * 3600 * 1000;

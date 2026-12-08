@@ -1321,7 +1321,7 @@ function authBtnUpdate() {
   const nm = au.user ? ((au.profile && au.profile.name) || au.user.displayName || (/\.invalid$/.test(au.user.email || "") ? "" : au.user.email) || "আমি").split(" ")[0] : "";
   if (!au.user) { b.textContent = "সাইন ইন"; return; }
   const ph = au.profile && au.profile.photo;
-  b.innerHTML = `<span class="inline-flex items-center gap-1.5">${ph ? avatarHtml(ph, nm, 22) : "👤"} ${esc(nm)}${typeof au.tokens === "number" ? " · 🪙" + bnD(au.tokens) : ""}</span>`;
+  b.innerHTML = `<span class="ss-acc inline-flex items-center gap-1.5">${ph ? avatarHtml(ph, nm, 22) : "👤"} <span class="ss-nm">${esc(nm)}</span>${typeof au.tokens === "number" ? `<span class="ss-tk">🪙${bnD(au.tokens)}</span>` : ""}</span>`;
 }
 function tkSet(n) { if (typeof n === "number" && au.user) { au.tokens = n; authBtnUpdate(); } }
 async function authInit() {

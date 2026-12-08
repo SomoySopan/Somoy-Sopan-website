@@ -1,0 +1,27 @@
+/* সময় সোপান — ফোনে হেডার গোছানো (শুধু ছোট স্ক্রিন; বড় স্ক্রিন আগের মতো) */
+.ss-acc{max-width:100%;min-width:0}
+.ss-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-tk{flex:none;white-space:nowrap;font-weight:700}
+.ss-tk::before{content:"·";margin-right:5px;font-weight:400}
+@media (max-width:639px){
+  header.fixed > div:first-child{padding-left:10px;padding-right:8px;gap:6px}
+  header.fixed > div:first-child > a{flex:1 1 auto;min-width:0;gap:6px}
+  header.fixed > div:first-child > a img{width:34px;height:34px;flex:none}
+  header.fixed > div:first-child > a .leading-tight{min-width:0}
+  header.fixed > div:first-child > a .leading-tight > span:first-child{font-size:1.2rem;white-space:nowrap}
+  header.fixed > div:first-child > a .leading-tight > span + span{display:none}
+  header.fixed > div:first-child > div:last-child{gap:5px;min-width:0}
+  #pushBtn{width:34px;height:34px;padding:0;border-radius:10px;font-size:16px;display:inline-grid;place-items:center;flex:none}
+  #authBtn{padding:4px 8px;font-size:13px;border-radius:10px;max-width:7.5rem;min-width:0;display:inline-flex;align-items:center;height:34px}
+  #authBtn .ss-acc{gap:4px;font-size:13px}
+  #authBtn .ss-acc img,#authBtn .ss-acc > span:first-child:not(.ss-nm){width:18px !important;height:18px !important;font-size:10px !important}
+  #menuBtn{padding:4px;flex:none}
+  #menuBtn svg{width:26px;height:26px}
+}
+@media (max-width:359px){
+  header.fixed > div:first-child > a .leading-tight > span:first-child{font-size:1.05rem}
+  header.fixed > div:first-child > a img{width:30px;height:30px}
+  #authBtn{max-width:5.6rem;padding:4px 6px}
+  #authBtn .ss-acc > span:first-child:not(.ss-nm){display:none}
+  #pushBtn{width:30px;height:30px}
+}
