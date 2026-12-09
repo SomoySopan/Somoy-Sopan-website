@@ -604,7 +604,7 @@ function exLoad() {
   $("#exams").classList.remove("hidden");
   document.querySelectorAll(".examNav").forEach(a => a.classList.remove("hidden"));
   if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">পরীক্ষার তালিকা লোড হচ্ছে…</p>';
-  return exFetchList().then(() => { exRender(); dailyLoad(); resLoad(); rtLoad(); crLoad(); honorLoad(); if (!lr.hashDone) { lr.hashDone = true; lrHash(); } }).catch(() => {
+  return exFetchList().then(() => { exRender(); dailyLoad(); resLoad(); rtLoad(); crLoad(); honorLoad(); if (!lr.hashDone) { lr.hashDone = true; lrHash(); } exDeep(); }).catch(() => {
     if (!ex.exams.length) grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই মুহূর্তে পরীক্ষার তালিকা আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>';
   });
 }
@@ -681,6 +681,7 @@ function exRender0() {
           ${st !== "upcoming" ? `<button type="button" data-act="board" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 hover:bg-brand-50 font-semibold text-sm">🏆 র‍্যাংকিং</button>` : ""}
           ${st === "ended" && canReview ? `<button type="button" data-act="review" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-gold-500 text-amber-700 hover:bg-amber-50 font-semibold text-sm">✅ সঠিক উত্তর</button>` : ""}
         </div>
+        ${exShareBtn(e)}
       </div>
     </article>`;
   }).join("");
@@ -695,15 +696,77 @@ async function exGo(id) {
   if (e.access === "pending") return exOpen(`${exTop(e.title)}<div class="text-center py-16"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">আপনার পেমেন্ট যাচাই চলছে</p><p class="text-sm text-slate-600 mt-2">অনুমোদন হলেই পরীক্ষা খুলে যাবে।</p></div>`);
   exEntry(e);
 }
-$("#examGrid").addEventListener("click", ev => {
-  const b = ev.target.closest("button[data-act]"); if (!b) return;
-  const e = ex.exams.find(x => x.id === b.dataset.id); if (!e) return;
-  const a = b.dataset.act;
+function exDo(a, e) {
   if (a === "start") exEntry(e);
   else if (a === "login-start") { if (au.user) exGo(e.id); else exAuth("in", "", () => exGo(e.id)); }
   else if (a === "board") exBoard(e);
   else exReview(e);
+}
+$("#examGrid").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-act]"); if (!b) return;
+  const e = ex.exams.find(x => x.id === b.dataset.id); if (!e) return;
+  exDo(b.dataset.act, e);
 });
+
+/* ----- পরীক্ষা শেয়ার ও সরাসরি লিংক ----- */
+function exShareUrl(e) {
+  const base = location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "exams.html");
+  return base + "?exam=" + encodeURIComponent(e.id);
+}
+function exShareText(e) {
+  const cls = e.classes && e.classes.length ? e.classes.map(n => (CLS_NAMES_BN[n - 1] || n) + (n <= 12 ? " শ্রেণি" : "")).join(", ") : (e.cls || "");
+  const price = e.paid && e.fee > 0 ? "🪙 " + bnD(e.fee) + " টোকেন" : "ফ্রি";
+  return `📝 ${e.title}\n` + (e.chapter ? `📖 ${e.chapter}\n` : "") + (cls ? `🎓 ${cls} • ` : "") + `${price}\n⏱ ${bnD(e.dur)} মিনিট • ${bnD(e.count)}টি প্রশ্ন\n🗓 ${fmtDT(e.start)} — ${fmtDT(e.end)}\n\nসময় সোপানে পরীক্ষাটি দিন 👇`;
+}
+const exShareBtn = (e, cls) => `<button type="button" data-share="${esc(e.id)}" class="${cls || "w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"}">🔗 শেয়ার করুন</button>`;
+async function exShare(e, btn) {
+  const url = exShareUrl(e), text = exShareText(e);
+  if (navigator.share) {
+    try { await navigator.share({ title: e.title, text, url }); return; } catch (x) { if (x && x.name === "AbortError") return; }
+  }
+  const old = document.getElementById("exShP"); if (old) old.remove();
+  const full = text + "\n" + url, enc = encodeURIComponent;
+  const a = (h, t, c) => `<a target="_blank" rel="noopener" href="${h}" class="text-center py-2 rounded-lg text-white text-sm font-semibold ${c}">${t}</a>`;
+  btn.insertAdjacentHTML("afterend", `<div id="exShP" class="mt-2 grid grid-cols-2 gap-2">
+    ${a("https://wa.me/?text=" + enc(full), "WhatsApp", "bg-[#25D366]")}${a("https://www.facebook.com/sharer/sharer.php?u=" + enc(url) + "&quote=" + enc(text), "Facebook", "bg-[#1877F2]")}
+    ${a("https://t.me/share/url?url=" + enc(url) + "&text=" + enc(text), "Telegram", "bg-[#229ED9]")}<button type="button" id="exShCp" class="py-2 rounded-lg border-2 border-brand-700 text-brand-700 text-sm font-semibold">🔗 লিংক কপি</button></div>`);
+  $("#exShCp").onclick = async ev => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(full); ok = true; } catch (x) {
+      const t = document.createElement("textarea"); t.value = full; document.body.appendChild(t); t.select();
+      try { ok = document.execCommand("copy"); } catch (y) {} t.remove();
+    }
+    ev.target.textContent = ok ? "✔ কপি হয়েছে" : "কপি করা যায়নি";
+  };
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-share]"); if (!b) return;
+  const e = ex.exams.find(x => x.id === b.dataset.share); if (e) exShare(e, b);
+});
+// শেয়ার করা লিংক (?exam=আইডি) থেকে এলে সরাসরি ওই পরীক্ষার পাতা খোলে
+function exDeep() {
+  if (ex.deepDone) return; ex.deepDone = true;
+  let id = ""; try { id = new URLSearchParams(location.search).get("exam") || ""; } catch (x) {}
+  if (!id) return;
+  try { const u = new URL(location.href); u.searchParams.delete("exam"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (x) {}
+  const e = ex.exams.find(x => x.id === id);
+  if (!e) {
+    exOpen(`${exTop("পরীক্ষা")}<div class="text-center py-14"><div class="text-4xl mb-3">🔎</div><p class="text-slate-700">পরীক্ষাটি পাওয়া যাচ্ছে না। এটি মুছে ফেলা হয়ে থাকতে পারে, অথবা শুধু নির্দিষ্ট শ্রেণির শিক্ষার্থীদের জন্য।</p>${au.user ? "" : '<p class="text-sm text-slate-500 mt-2">সাইন ইন করে আপনার শ্রেণি বেছে নিলে আবার দেখতে পারেন।</p>'}<button type="button" id="exX2" class="mt-5 px-5 py-2.5 rounded-xl bg-brand-700 text-white font-semibold">সব পরীক্ষা দেখুন</button></div>`);
+    $("#exX2").onclick = () => exClose(true);
+    return;
+  }
+  const st = exStatus(e), canReview = exNow() >= e.reviewAt;
+  const paidTag = e.paid && e.fee > 0 ? `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-gold-500/15 text-amber-800 border border-amber-300">🪙 ${bnD(e.fee)} টোকেন</span>` : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">ফ্রি</span>`;
+  exOpen(`${exTop(e.title)}<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+    <div class="flex items-center gap-2 mb-2">${paidTag}${e.kind ? `<span class="text-[11px] rounded-full bg-gold-500/15 text-amber-800 border border-amber-300 px-2 py-0.5 font-medium">${esc(e.kind)}</span>` : ""}</div>
+    ${e.chapter ? `<p class="text-sm text-brand-700">📖 ${esc(e.chapter)}</p>` : ""}${e.cls ? `<p class="text-xs text-slate-500 mt-0.5">${esc(e.cls)}</p>` : ""}
+    <ul class="text-sm text-slate-600 mt-3 space-y-1"><li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li><li>🗓 ${esc(fmtDT(e.start))} — ${esc(fmtDT(e.end))}</li></ul>
+    <div class="mt-4 grid gap-2">${exAction(e, st)}
+      ${st !== "upcoming" ? `<button type="button" data-act="board" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold text-sm">🏆 র‍্যাংকিং</button>` : ""}
+      ${st === "ended" && canReview ? `<button type="button" data-act="review" data-id="${esc(e.id)}" class="py-2.5 rounded-xl border-2 border-gold-500 text-amber-700 font-semibold text-sm">✅ সঠিক উত্তর</button>` : ""}
+      ${exShareBtn(e)}</div></div>`);
+  $("#examBody").querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", () => exDo(b.dataset.act, e)));
+}
 
 /* ----- মডাল ----- */
 function exOpen(html) {
@@ -735,7 +798,7 @@ function exEntry(e, msg) {
   const pf = au.profile || {};
   const need = (e.paid && e.access === "locked") ? (e.fee || 0) : 0;
   if (need && (au.tokens || 0) < need) return exPay(e);      // টোকেন কম — আগে কিনতে হবে
-  exOpen(`${exTop(e.title)}
+  exOpen(`${exTop(e.title)}<div class="mb-3 -mt-2">${exShareBtn(e, "px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-medium bg-white")}</div>
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
       <ul class="text-sm text-slate-600 space-y-1 mb-4">
         <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
