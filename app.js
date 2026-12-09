@@ -528,7 +528,7 @@ function exFetchList() {
   return exApi({ action: "list" }).then(d => {
     if (!d.ok) throw new Error("bad");
     ex.offset = d.now - Date.now();
-    ex.exams = d.exams; ex.loaded = true; ex.settings = d.pay || {}; ex.enrolled = !!d.enrolled; tkSet(d.tokens);
+    ex.hidden = d.hidden || 0; ex.exams = d.exams; ex.loaded = true; ex.settings = d.pay || {}; ex.enrolled = !!d.enrolled; tkSet(d.tokens);
     return d;
   });
 }
@@ -633,7 +633,14 @@ function exSearchMatch(e, q) {
     return vars.some(v => hay.includes(v));
   });
 }
-function exRender() {
+function hidNote(n) {
+  if (!n) return "";
+  const t = au && au.user ? `🔒 ${bnD(n)}টি কনটেন্ট অন্য শ্রেণির জন্য, তাই এখানে দেখানো হচ্ছে না। অন্য শ্রেণির কিছু দেখতে চাইলে প্রোফাইল থেকে "শ্রেণি বদলাতে চাই" অনুরোধ পাঠান।`
+    : `🔒 ${bnD(n)}টি কনটেন্ট শুধু নির্দিষ্ট শ্রেণির শিক্ষার্থীদের জন্য। সাইন ইন করে আপনার শ্রেণি বেছে নিলে সেগুলো দেখা যাবে।`;
+  return `<p class="md:col-span-2 lg:col-span-3 text-sm text-center rounded-xl bg-slate-50 border border-slate-200 text-slate-600 px-3 py-2">${t}</p>`;
+}
+function exRender() { exRender0(); const g = $("#examGrid"); if (g && ex.hidden) g.insertAdjacentHTML("afterbegin", hidNote(ex.hidden)); }
+function exRender0() {
   const grid = $("#examGrid");
   const q = ($("#exSearch") || {}).value || "";
   const base = ex.exams.filter(clsMatch), all = q.trim() ? base.filter(e => exSearchMatch(e, q)) : base;
@@ -1448,7 +1455,17 @@ function exProfileForm(then, first, msg) {
         <div><label class="block text-sm font-medium mb-1" for="pfName">নাম *</label><input id="pfName" type="text" maxlength="60" value="${esc(pf.name || (au.user && au.user.displayName) || "")}" class="${exInput}"></div>
         <div><label class="block text-sm font-medium mb-1" for="pfPhone">মোবাইল নম্বর *</label><input id="pfPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.phone || lsGetSafe("ss_signup_phone"))}" class="${exInput}"></div>
         <div><label class="block text-sm font-medium mb-1" for="pfG">অভিভাবকের মোবাইল নম্বর <span class="text-slate-400 font-normal">(ঐচ্ছিক)</span></label><input id="pfG" type="tel" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(pf.gphone || "")}" class="${exInput}"></div>
-        <div><label class="block text-sm font-medium mb-1" for="pfCls">শ্রেণি *</label><select id="pfCls" class="${exInput}"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${EXAM_CLASSES.map(c => `<option ${pf.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+        ${pf.cls && pf.clsLocked ? `<div><p class="block text-sm font-medium mb-1">শ্রেণি</p><input id="pfCls" type="hidden" value="${esc(pf.cls)}">
+          <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"><span class="font-semibold text-brand-800">🔒 ${esc(pf.cls)}</span>${pf.clsReq ? "" : `<button type="button" id="crOpen" class="text-xs rounded-full border border-brand-200 bg-white text-brand-800 px-3 py-1.5">শ্রেণি বদলাতে চাই</button>`}</div>
+          ${pf.clsReq ? `<p class="mt-2 text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">⏳ "${esc(pf.clsReq.to)}" শ্রেণিতে যাওয়ার অনুরোধ পাঠানো হয়েছে — অ্যাডমিনের অনুমোদনের অপেক্ষায়।</p>` : `<p class="text-xs text-slate-500 mt-1">একবার বাছা শ্রেণি নিজে বদলানো যায় না। বদলাতে চাইলে অ্যাডমিনের অনুমতি লাগবে।</p>`}
+          <div id="crBox" class="hidden mt-2 grid gap-2 rounded-xl border border-brand-200 bg-brand-50/50 p-3">
+            <label class="text-sm font-medium" for="crTo">নতুন শ্রেণি</label>
+            <select id="crTo" class="${exInput}">${EXAM_CLASSES.filter(c => c !== pf.cls).map(c => `<option>${esc(c)}</option>`).join("")}</select>
+            <label class="text-sm font-medium" for="crWhy">কারণ <span class="text-slate-400 font-normal">(ঐচ্ছিক)</span></label>
+            <input id="crWhy" type="text" maxlength="160" class="${exInput}" placeholder="যেমন: ভুল শ্রেণি বেছে ফেলেছিলাম">
+            <p id="crErr" class="hidden text-sm text-red-700"></p>
+            <button type="button" id="crSend" class="w-full py-2.5 rounded-xl bg-brand-700 text-white font-semibold">অনুরোধ পাঠান</button></div></div>`
+        : `<div><label class="block text-sm font-medium mb-1" for="pfCls">শ্রেণি * <span class="text-slate-400 font-normal">(একবার বাছলে নিজে বদলানো যাবে না)</span></label><select id="pfCls" class="${exInput}"><option value="">-- শ্রেণি নির্বাচন করুন --</option>${EXAM_CLASSES.map(c => `<option ${pf.cls === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>`}
         <div><p class="block text-sm font-medium mb-1">আপনার ছবি <span class="text-slate-400 font-normal">(ঐচ্ছিক — না দিলেও কোনো সমস্যা নেই)</span></p>
           <div class="flex items-center gap-3"><div id="pfPhPrev">${avatarHtml(pf.photo, pf.name || (au.user && au.user.displayName), 64)}</div>
             <div class="grid gap-1"><label class="px-3 py-2 rounded-lg border border-slate-300 text-sm cursor-pointer text-center">📷 ছবি বাছুন<input id="pfPhFile" type="file" accept="image/*" class="hidden"></label>
@@ -1458,6 +1475,15 @@ function exProfileForm(then, first, msg) {
         <button id="pfGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">সংরক্ষণ করুন</button>
         <p class="text-xs text-slate-500">আপনার ও অভিভাবকের নম্বর র‍্যাংকিংসহ কোথাও কাউকে দেখানো হয় না। অভিভাবকের নম্বর শুধু "অভিভাবককে WhatsApp-এ পাঠান" বোতামের জন্য।</p>
       </form></div>`);
+  if ($("#crOpen")) $("#crOpen").addEventListener("click", () => { $("#crBox").classList.toggle("hidden"); });
+  if ($("#crSend")) $("#crSend").addEventListener("click", async () => {
+    const b = $("#crSend"), e = $("#crErr"); b.disabled = true; b.textContent = "পাঠানো হচ্ছে…"; e.classList.add("hidden");
+    try {
+      const d = await exApi({ action: "cls_req", cls: $("#crTo").value, reason: $("#crWhy").value.trim() });
+      if (!d.ok) { b.disabled = false; b.textContent = "অনুরোধ পাঠান"; e.textContent = d.error || "পাঠানো যায়নি।"; e.classList.remove("hidden"); return; }
+      au.profile = Object.assign({}, au.profile, { clsReq: d.clsReq }); exProfileForm(then, first);
+    } catch (x) { b.disabled = false; b.textContent = "অনুরোধ পাঠান"; e.textContent = NET_MSG; e.classList.remove("hidden"); }
+  });
   let pfPhoto;   // undefined = বদলায়নি, "" = সরাতে হবে, নইলে নতুন ছবি
   $("#pfPhFile").addEventListener("change", async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -1479,7 +1505,7 @@ function exProfileForm(then, first, msg) {
       if (!d.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return err(d.error || "সংরক্ষণ করা যায়নি।"); }
       const nz = v => v.replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g, "").replace(/^88/, "");
       const oldPf = au.profile || {}, samePhone = String(oldPf.phone || "") === nz(phone);
-      au.profile = Object.assign({}, oldPf, { name, phone: nz(phone), cls, gphone: nz(gphone) }, samePhone ? {} : { verified: !!oldPf.enrolled, vcode: "", vsent: false });
+      au.profile = Object.assign({}, oldPf, { name, phone: nz(phone), cls: oldPf.clsLocked ? oldPf.cls : cls, clsLocked: true, gphone: nz(gphone) }, samePhone ? {} : { verified: !!oldPf.enrolled, vcode: "", vsent: false });
       if (pfPhoto !== undefined) {
         try { const r = pfPhoto ? await exPost({ action: "photo_set", photo: pfPhoto }) : await exPost({ action: "photo_del" }); if (r.ok) au.profile.photo = pfPhoto; } catch (x) {}   // ছবি না গেলেও তথ্য সংরক্ষিত থাকে
       }
@@ -2068,11 +2094,12 @@ function resLoad() {
   return exApi({ action: "resources" }).then(d => {
     if (!d.ok) throw new Error("bad");
     tkSet(d.tokens);
-    res.items = d.items; if (d.pay) ex.settings = d.pay;
+    res.hidden = d.hidden || 0; res.items = d.items; if (d.pay) ex.settings = d.pay;
     resRender();
   }).catch(() => {});
 }
-function resRender() {
+function resRender() { resRender0(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
+function resRender0() {
   const sec = $("#resources");
   const show = res.items.length > 0;
   sec.classList.toggle("hidden", !show);
@@ -2094,7 +2121,7 @@ function resRender() {
     else if (i.access === "locked") act = `<button type="button" data-ra="pay" data-id="${id}" class="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">🪙 ${bnD(i.fee)} টোকেন দিয়ে আনলক করুন</button>`;
     else if (i.access === "pending") act = `<div class="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-center font-medium">⏳ পেমেন্ট যাচাই চলছে</div>`;
     else act = `<a href="https://wa.me/${esc(wa)}?text=${encodeURIComponent("আসসালামু আলাইকুম, আমি ভর্তিকৃত শিক্ষার্থী। \"" + i.title + "\" রিসোর্সটি খুলতে চাই।")}" target="_blank" rel="noopener" class="block w-full py-3 rounded-xl border-2 border-emerald-600 text-emerald-700 text-center font-semibold">🎓 ভর্তি থাকলে WhatsApp-এ জানান</a>`;
-    const tags = [i.cls, i.subject, i.type].filter(Boolean).map(esc).join(" • ");
+    const tags = [i.cls, i.subject, i.type, i.chapter ? "অধ্যায়: " + i.chapter : ""].filter(Boolean).map(esc).join(" • ");
     return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
       <div class="flex items-start gap-3"><div class="text-3xl leading-none">📄</div><div class="min-w-0">
         <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>

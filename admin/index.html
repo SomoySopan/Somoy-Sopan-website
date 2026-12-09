@@ -206,6 +206,7 @@ async function vHome() {
   S.ov = d;
   const stat = (n, label, tone, tab, arg) => `<button type="button" data-go="${tab}" data-arg="${arg || ""}" class="text-left rounded-2xl border p-4 ${tone}"><p class="text-3xl font-bold">${n}</p><p class="text-sm mt-0.5">${label}</p></button>`;
   const warns = [];
+  if (d.clsReqs) warns.push(`🔁 ${bn(d.clsReqs)}টি শ্রেণি বদলের অনুরোধ অপেক্ষায় — শিক্ষার্থী পাতা → "শ্রেণি বদলের অনুরোধ"।`);
   if (d.dupRolls) warns.push(`❌ ${bn(d.dupRolls)}টি রোল একাধিক জনের — শিক্ষার্থী পাতায় ঠিক করুন।`);
   if (!d.tf) warns.push("🔐 দুই ধাপের নিরাপত্তা বন্ধ আছে — \"আরও → দুই ধাপের নিরাপত্তা\" থেকে চালু করুন।");
   if (d.enrolledNoRoll) warns.push(`⚠ ${bn(d.enrolledNoRoll)} জন ভর্তিকৃতের রোল নেই।`);
@@ -238,7 +239,8 @@ async function vStudents(arg) {
   const list = await students();
   if (!list) return failView({ error: "শিক্ষার্থীর তালিকা আনা যায়নি।" });
   $("#view").innerHTML = `
-    <button type="button" id="offAdd" class="${btnP} w-full mb-3">➕ অফলাইন শিক্ষার্থী যোগ করুন</button>
+    <button type="button" id="offAdd" class="${btnP} w-full mb-2">➕ অফলাইন শিক্ষার্থী যোগ করুন</button>
+    <button type="button" id="crOpenA" class="w-full mb-3 py-2.5 rounded-xl border border-brand-200 bg-white text-brand-800 font-semibold">🔁 শ্রেণি বদলের অনুরোধ${S.ov && S.ov.clsReqs ? ` <span class="ml-1 rounded-full bg-red-600 text-white text-xs px-2 py-0.5">${bn(S.ov.clsReqs)}</span>` : ""}</button>
     <input id="sq" type="search" placeholder="নাম, মোবাইল, রোল বা ইমেইল খুঁজুন" value="${esc(stuQ)}" class="${inp} mb-3">
     <div id="sf" class="flex gap-2 mb-3 text-sm overflow-x-auto">${[["all", "সব"], ["new", "নতুন (অনুমোদন বাকি)"], ["enrolled", "ভর্তিকৃত"], ["off", "📵 অফলাইন"]].map(f => `<button type="button" data-f="${f[0]}" class="shrink-0 px-3 py-1.5 rounded-full border ${stuFilter === f[0] ? "bg-brand-700 text-white border-brand-700" : "bg-white border-slate-300"}">${f[1]}</button>`).join("")}</div>
     <div id="sl"></div>`;
@@ -253,7 +255,7 @@ async function vStudents(arg) {
       </button>`).join("") : '<p class="text-center text-slate-500 py-10">কেউ নেই।</p>';
   };
   draw();
-  $("#offAdd").onclick = offAdd;
+  $("#offAdd").onclick = offAdd; $("#crOpenA").onclick = clsReqs;
   $("#sq").addEventListener("input", e => { stuQ = e.target.value; draw(); });
   $("#sf").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { stuFilter = b.dataset.f; vStudents(); } });
   $("#sl").addEventListener("click", e => { const b = e.target.closest("[data-u]"); if (b) stuEdit(b.dataset.u); });
@@ -282,6 +284,27 @@ function offAdd() {
   $("#of").addEventListener("submit", ev => { ev.preventDefault(); send(false); });
   $("#oForce").onclick = () => send(true);
 }
+const STU_CLS = ["প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "একাদশ শ্রেণি", "দ্বাদশ শ্রেণি", "NU ভর্তি প্রস্তুতি", "MOWTS (English)", "Honor's (Compulsory English)", "Honor's (Economics)", "অন্যান্য"];
+async function clsReqs() {
+  sheet(loading());
+  const d = await api({ action: "a_cls_reqs" });
+  if (!d.ok) { sheetClose(); return toast(d.error || "খোলা যায়নি।", true); }
+  const when = t => t ? new Date(t + 6 * 3600e3).toISOString().slice(0, 10) : "";
+  sheet(`<div class="flex items-start justify-between gap-3 mb-3"><div><p class="font-bold text-lg text-brand-800">🔁 শ্রেণি বদলের অনুরোধ</p><p class="text-xs text-slate-500">অনুমোদন করলে শিক্ষার্থীর শ্রেণি সঙ্গে সঙ্গে বদলে যায়।</p></div><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
+    ${d.list.length ? d.list.map(x => `<div class="rounded-xl border border-slate-200 p-3 mb-2"><p class="font-semibold">${esc(x.name || "—")} <span class="text-xs text-slate-500">${esc(x.phone)}</span></p>
+      <p class="text-sm mt-0.5">${esc(x.from)} <span class="text-slate-400">→</span> <b class="text-brand-800">${esc(x.to)}</b></p>
+      ${x.reason ? `<p class="text-xs text-slate-600 mt-1">কারণ: ${esc(x.reason)}</p>` : ""}<p class="text-[11px] text-slate-400 mt-0.5">${esc(when(x.at))}</p>
+      <div class="flex gap-2 mt-2"><button type="button" data-id="${x.id}" data-ok="1" class="crd ${btnP} flex-1">✅ অনুমোদন</button><button type="button" data-id="${x.id}" data-ok="0" class="crd ${btnS} flex-1">✖ বাতিল</button></div></div>`).join("") : '<p class="text-sm text-slate-500 mb-3">এখন কোনো অনুরোধ অপেক্ষায় নেই।</p>'}
+    ${d.done.length ? `<p class="text-xs font-semibold text-slate-500 mt-4 mb-1">সাম্প্রতিক নিষ্পত্তি</p>${d.done.map(x => `<p class="text-xs text-slate-600 py-1 border-t border-slate-100">${esc(x.name)}: ${esc(x.from)} → ${esc(x.to)} <span class="${x.status === "অনুমোদিত" ? "text-emerald-700" : "text-red-700"}">(${esc(x.status)})</span></p>`).join("")}` : ""}`);
+  document.querySelectorAll(".crd").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await api({ action: "a_cls_req_do", id: b.dataset.id, ok: b.dataset.ok });
+    if (!r.ok) { b.disabled = false; return toast(r.error || "হয়নি।", true); }
+    toast(b.dataset.ok === "1" ? "অনুমোদিত ✅ — শ্রেণি বদলে গেছে" : "বাতিল করা হলো"); S.students = null;
+    if (S.ov) S.ov.clsReqs = Math.max(0, (S.ov.clsReqs || 1) - 1);
+    clsReqs();
+  });
+}
 function stuEdit(uid) {
   const s = S.students.find(x => x.uid === uid); if (!s) return;
   const batches = Array.from(new Set(S.students.map(x => x.batch).filter(Boolean)));
@@ -293,7 +316,8 @@ function stuEdit(uid) {
     <form id="sf2" class="grid gap-3" novalidate>
       ${s.offline ? `<div><label class="block text-sm font-medium mb-1" for="fNm">নাম</label><input id="fNm" class="${inp}" maxlength="60" value="${esc(s.name)}"></div>
       <div><label class="block text-sm font-medium mb-1" for="fPhn">মোবাইল নম্বর</label><input id="fPhn" type="tel" inputmode="tel" class="${inp}" maxlength="20" value="${esc(s.phone)}"></div>
-      <div><label class="block text-sm font-medium mb-1" for="fCls">শ্রেণি</label><input id="fCls" class="${inp}" maxlength="40" value="${esc(s.cls)}"></div>` : ""}
+      ` : ""}
+      <div><label class="block text-sm font-medium mb-1" for="fCls">শ্রেণি</label><select id="fCls" class="${inp}">${(s.cls ? "" : '<option value="">-- বাছা হয়নি --</option>') + (STU_CLS.includes(s.cls) || !s.cls ? "" : `<option>${esc(s.cls)}</option>`) + STU_CLS.map(c => `<option ${c === s.cls ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><p class="text-xs text-slate-500 mt-1">${s.offline ? "" : "শিক্ষার্থী নিজে বদলাতে পারে না — শুধু আপনি বদলাতে পারেন। "}বদলালে সে নতুন শ্রেণির পরীক্ষা ও রিসোর্স দেখবে।</p></div>
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="fEn" type="checkbox" class="w-5 h-5" ${s.enrolled ? "checked" : ""}><span class="font-semibold">কোচিংয়ে ভর্তিকৃত</span></label>
       <div><label class="block text-sm font-medium mb-1" for="fRoll">রোল / আইডি (ফাঁকা ছাড়া)</label><input id="fRoll" class="${inp}" maxlength="40" autocapitalize="characters" value="${esc(s.roll)}" placeholder="${esc(S.nextRoll)}"></div>
       <div><label class="block text-sm font-medium mb-1" for="fBatch">ব্যাচ</label><input id="fBatch" list="bl" class="${inp}" maxlength="60" value="${esc(s.batch)}" placeholder="যেমন নবম-দশম, একাদশ-দ্বাদশ"><datalist id="bl">${batches.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>
@@ -316,7 +340,7 @@ function stuEdit(uid) {
   $("#sf2").addEventListener("submit", async ev => {
     ev.preventDefault();
     const b = $("#fGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
-    const d = await api({ action: "a_student_save", uid, enrolled: $("#fEn").checked ? "হ্যাঁ" : "না", roll: $("#fRoll").value, batch: $("#fBatch").value, since: $("#fSince").value, ...($("#fPh") ? { hphoto: $("#fPh").checked ? "1" : "0" } : {}), ...(s.offline ? { name: $("#fNm").value, phone: $("#fPhn").value, cls: $("#fCls").value } : {}) });
+    const d = await api({ action: "a_student_save", uid, enrolled: $("#fEn").checked ? "হ্যাঁ" : "না", roll: $("#fRoll").value, batch: $("#fBatch").value, since: $("#fSince").value, ...($("#fPh") ? { hphoto: $("#fPh").checked ? "1" : "0" } : {}), cls: $("#fCls").value, ...(s.offline ? { name: $("#fNm").value, phone: $("#fPhn").value } : {}) });
     if (!d.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; const e = $("#fErr"); e.textContent = d.error || "সংরক্ষণ হয়নি।"; e.classList.remove("hidden"); return; }
     toast("সংরক্ষণ হয়েছে ✅"); S.students = null; const o = await api({ action: "a_overview" }); if (o.ok) S.ov = o; sheetClose(); vStudents();
   });
@@ -1416,7 +1440,7 @@ function exForm(x) {
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${fld("শুরু", `<input id="xS" type="datetime-local" class="${inp}" value="${esc(x.start)}">`)}${fld("শেষ", `<input id="xE" type="datetime-local" class="${inp}" value="${esc(x.end)}">`)}</div>
       ${fld("পরীক্ষার সময় (মিনিট)", `<input id="xD" type="number" inputmode="numeric" min="1" max="600" class="${inp}" value="${esc(x.dur)}">`)}
       <div class="grid grid-cols-2 gap-3">${fld("এলোমেলো", sel("xH", ["সব", "শুধু প্রশ্ন", "না"], x.shuffle), "")}${fld("উত্তর কখন দেখাবে", sel("xA", ["সময়সীমা শেষে", "জমার পরপরই"], x.ans))}</div>
-      <div class="grid grid-cols-2 gap-3">${fld("ফ্রি / পেইড", sel("xP", ["ফ্রি", "পেইড"], x.paid ? "পেইড" : "ফ্রি"))}${fld("ফি (টোকেন)", `<input id="xF" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`)}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("ফ্রি / পেইড", sel("xP", ["ফ্রি", "পেইড"], x.paid ? "পেইড" : "ফ্রি"), "ফ্রি = সবাই দেখবে। পেইড = শুধু বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="xF" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`)}</div>
       ${fld("নির্দেশনা (ঐচ্ছিক)", `<textarea id="xI" rows="3" maxlength="400" class="${inp}">${esc(x.info)}</textarea>`)}
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="xW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান <span class="text-xs text-slate-500">(বন্ধ করলে লুকানো থাকবে)</span></span></label>
       ${errBox()}
@@ -1638,12 +1662,14 @@ async function vRes() {
 }
 function resForm(x) {
   const n = !x; x = x || { id: "", title: "", cls: "সকল শ্রেণি", subject: "", type: "নোট", date: todayISO(), link: "", mode: "সাইন ইন", fee: "", show: true, desc: "" };
-  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন রিসোর্স" : "রিসোর্স সম্পাদনা"}</p>${clsList}<datalist id="tpl">${["নোট", "প্রশ্নব্যাংক", "সাজেশন", "শিট", "সমাধান"].map(o => `<option value="${o}">`).join("")}</datalist>
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন রিসোর্স" : "রিসোর্স সম্পাদনা"}</p>${clsList}<datalist id="tpl">${["নোট", "প্রশ্নব্যাংক", "সাজেশন", "শিট", "সমাধান", "গাইড", "সিলেবাস", "ক্লাস লেকচার", "পূর্বের বছরের প্রশ্ন"].map(o => `<option value="${o}">`).join("")}</datalist>
     <form id="rF" class="grid gap-3" novalidate>
       ${fld("নাম", `<input id="rT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত অধ্যায় ১ নোট">`)}
-      <div class="grid grid-cols-2 gap-3">${fld("শ্রেণি", `<input id="rC" list="clsl" class="${inp}" value="${esc(x.cls)}">`)}${fld("বিষয়", `<input id="rS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}</div>
-      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="rY" list="tpl" class="${inp}" maxlength="40" value="${esc(x.type)}">`)}${fld("তারিখ", `<input id="rD" type="date" class="${inp}" value="${esc(x.date)}">`)}</div>
-      <div class="grid grid-cols-2 gap-3">${fld("কারা পাবে", sel("rM", ["সাইন ইন", "ভর্তিকৃত", "পেইড"], x.mode), "সাইন ইন = যেকোনো সাইন ইন করা শিক্ষার্থী")}${fld("ফি (টোকেন)", `<input id="rF2" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`, "শুধু পেইডের জন্য")}</div>
+      ${fld("কোন কোন শ্রেণির জন্য", clsBoxes(x), "একাধিক শ্রেণি টিক দিতে পারেন। 'সকল শ্রেণি' টিক দিলে সব শ্রেণির শিক্ষার্থী পাবে।")}
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="rY" list="tpl" class="${inp}" maxlength="40" value="${esc(x.type)}" placeholder="নোট, শিট…">`)}${fld("বিষয়", `<input id="rS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}</div>
+      ${fld("অধ্যায় (ঐচ্ছিক)", `<input id="rCh" class="${inp}" maxlength="80" value="${esc(x.chapter || "")}" placeholder="যেমন: অধ্যায় ২: ত্রিকোণমিতি">`, "শিক্ষার্থীরা এই লেখা দিয়ে খুঁজতে পারবে।")}
+      ${fld("তারিখ", `<input id="rD" type="date" class="${inp}" value="${esc(x.date)}">`)}
+      <div class="grid grid-cols-2 gap-3">${fld("কারা পাবে", sel("rM", ["সাইন ইন", "ভর্তিকৃত", "পেইড"], x.mode), "সাইন ইন = সব শ্রেণির সবাই (সাইন ইন করে) দেখবে। ভর্তিকৃত ও পেইড = শুধু ওপরে বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="rF2" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`, "শুধু পেইডের জন্য")}</div>
       <div class="rounded-xl border border-slate-200 p-3 grid gap-2">
         <p class="text-sm font-medium">📎 PDF ফাইল</p>
         <input id="rFile" type="file" accept="application/pdf" class="text-sm">
@@ -1658,6 +1684,7 @@ function resForm(x) {
     </form>`);
   $("#rF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#rGo"), f = $("#rFile").files[0], link = $("#rL");
+    if (!clsPicked()) return showErr("অন্তত একটি শ্রেণি টিক দিন (বা 'সকল শ্রেণি')।");
     b.disabled = true;
     if (f) {
       if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { b.disabled = false; return showErr("শুধু PDF ফাইল দিন।"); }
@@ -1669,7 +1696,7 @@ function resForm(x) {
       link.value = u.link; $("#rUp").textContent = "✅ ফাইল আপলোড হয়েছে।";
     }
     b.textContent = "সংরক্ষণ হচ্ছে…";
-    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: v$("rC"), subject: v$("rS"), type: v$("rY"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: v$("rL"), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: clsPicked(), subject: v$("rS"), type: v$("rY"), chapter: v$("rCh"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: v$("rL"), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr((r.error || "সংরক্ষণ হয়নি।") + (f ? " (ফাইল আপলোড হয়ে গেছে, আবার চাপলে নতুন করে আপলোড হবে না)" : ""));
     $("#rFile").value = ""; toast("সংরক্ষিত ✅"); sheetClose(); vRes();
