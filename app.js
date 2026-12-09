@@ -714,7 +714,7 @@ function exOpen(html) {
 }
 function exClose(force) {
   if (ex.run && !ex.run.done && !force && !confirm("পরীক্ষা চলছে! এখন বের হলেও টাইমার চলতে থাকবে। একই মোবাইল নম্বর দিয়ে সময় থাকতে আবার ঢুকে চালিয়ে যেতে পারবেন। বের হবেন?")) return;
-  clearInterval(ex.tick); ex.run = null; au.then = null;
+  clearInterval(ex.tick); ex.run = null; au.then = null; if (window.SS_SND) SS_SND.music(false);
   $("#examModal").classList.add("hidden");
   $("#examBody").innerHTML = "";      // ব্যক্তিগত তথ্য (ফি, উপস্থিতি, ফল) পাতায় রেখে যাওয়া হয় না
   document.body.style.overflow = "";
@@ -767,6 +767,7 @@ function exEntry(e, msg) {
     if (name.length < 2) return err("আপনার নাম লিখুন।");
     if (!/^(\+?88)?01[3-9][\d০-৯]{8}$/.test(phone.replace(/[\s-]/g, "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)))) return err("সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)।");
     if (!cls) return err("শ্রেণি বেছে নিন।");
+    if (window.SS_SND) SS_SND.unlock();          // স্পর্শের মুহূর্তেই শব্দ চালুর অনুমতি নেওয়া হয়
     const btn = $("#exGo"); btn.disabled = true; btn.textContent = "অপেক্ষা করুন…";
     try {
       const d = await exApi(Object.assign({ action: "start", exam: e.id, name, phone, cls }, (need || fc) ? { confirm: "1" } : {}));
@@ -840,6 +841,7 @@ function exBegin(e, d) {
   ex.run = { e, token: d.token, items, n: items.length, ans, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
   lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans }));
   exPaper();
+  if (window.SS_SND) { SS_SND.music(true); SS_SND.refresh(); }
 }
 function exPaper() {
   const r = ex.run;
@@ -852,7 +854,7 @@ function exPaper() {
   exOpen(`<div class="sticky top-0 z-10 -mx-4 px-4 py-3 bg-slate-50/95 backdrop-blur border-b border-slate-200 mb-4">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div><div id="exSw" class="text-xs text-amber-700 font-medium hidden"></div></div>
-        <div id="exTimer" class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-800 text-white font-bold tabular-nums text-lg">--:--</div>
+        <div class="shrink-0 flex items-center gap-2"><button type="button" id="exSnd" class="w-9 h-9 rounded-full border border-slate-300 bg-white text-lg leading-none" title="সুর বন্ধ/চালু">🎵</button><div id="exTimer" class="px-3 py-1.5 rounded-lg bg-brand-800 text-white font-bold tabular-nums text-lg">--:--</div></div>
       </div></div>
     ${qHtml}
     <button type="button" id="exSubmit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-gold-400 text-white font-semibold text-lg mb-3">উত্তর জমা দিন</button>
@@ -905,7 +907,7 @@ async function exSubmit(auto) {
   const r = ex.run; if (!r || r.submitting || r.done) return;
   const blanks = r.n - Object.keys(r.ans).length;
   if (!auto && !confirm((blanks ? `${bnD(blanks)}টি প্রশ্নের উত্তর দেননি। ` : "") + "উত্তর জমা দিলে আর বদলানো যাবে না। জমা দেবেন?")) return;
-  r.submitting = true; clearInterval(ex.tick);
+  r.submitting = true; clearInterval(ex.tick); if (window.SS_SND) SS_SND.music(false);
   exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto === "leave" ? "দ্বিতীয়বার অন্য অ্যাপে যাওয়ায় " : auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
   if (r.hideAt) { r.swt += Math.round((Date.now() - r.hideAt) / 1000); r.hideAt = 0; }
   const arr = []; for (let i = 0; i < r.n; i++) arr.push(r.ans[i] === undefined ? "" : r.ans[i]);
