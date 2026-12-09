@@ -741,7 +741,7 @@ function exEntry(e, msg) {
         <li>📝 ${bnD(e.count)}টি প্রশ্ন &nbsp;•&nbsp; ⏱ ${bnD(e.dur)} মিনিট</li>
         <li>🚫 পরীক্ষা চলাকালীন অন্য অ্যাপ বা ট্যাবে সর্বোচ্চ <b>একবার</b> যাওয়া যাবে। দ্বিতীয়বার গেলেই উত্তর নিজে থেকে জমা হয়ে যাবে।</li>
         <li>⚠ "পরীক্ষা শুরু করুন" চাপলেই টাইমার চালু হবে; সময় শেষ হলে উত্তর নিজে থেকেই জমা হবে।</li>
-        <li>একই মোবাইল নম্বর${au.user ? "/অ্যাকাউন্ট" : ""} দিয়ে একবারই অংশ নেওয়া যাবে।</li>
+        <li>একই মোবাইল নম্বর${au.user ? "/অ্যাকাউন্ট" : ""} দিয়ে একবারই অংশ নেওয়া যাবে। আবার দিতে চাইলে অ্যাডমিনের একদিনের অনুমতি লাগবে।</li>
         <li>ভুল উত্তরে নম্বর কাটা যাবে না।</li>
         ${need ? `<li class="text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 list-none">🪙 <b>শুরু করলেই ${bnD(need)} টোকেন কাটা যাবে</b> (ফেরত নেই)। আপনার টোকেন: ${bnD(au.tokens || 0)}</li>` : ""}
         ${e.info ? `<li class="text-slate-700">${esc(e.info)}</li>` : ""}
@@ -758,8 +758,10 @@ function exEntry(e, msg) {
         <button id="exGo" type="submit" class="w-full py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">পরীক্ষা শুরু করুন</button>
         <p class="text-xs text-slate-500">র‍্যাংকিং তালিকায় শুধু নামের প্রথম অংশ, শ্রেণি ও নম্বর দেখানো হয়; মোবাইল নম্বর কাউকে দেখানো হয় না।</p>
       </form></div>`);
+  let fc = false;
   $("#exForm").addEventListener("submit", async ev => {
     ev.preventDefault();
+    $("#exErrExtra").innerHTML = "";
     const name = $("#exName").value.trim(), phone = $("#exPhone").value.trim(), cls = $("#exCls").value;
     const err = t => { const p = $("#exErr"); p.textContent = t; p.classList.remove("hidden"); };
     if (name.length < 2) return err("আপনার নাম লিখুন।");
@@ -767,13 +769,14 @@ function exEntry(e, msg) {
     if (!cls) return err("শ্রেণি বেছে নিন।");
     const btn = $("#exGo"); btn.disabled = true; btn.textContent = "অপেক্ষা করুন…";
     try {
-      const d = await exApi(Object.assign({ action: "start", exam: e.id, name, phone, cls }, need ? { confirm: "1" } : {}));
+      const d = await exApi(Object.assign({ action: "start", exam: e.id, name, phone, cls }, (need || fc) ? { confirm: "1" } : {}));
       if (d && typeof d.tokens === "number") tkSet(d.tokens);
       if (!d.ok) {
         btn.disabled = false; btn.textContent = "পরীক্ষা শুরু করুন"; err(d.error || "শুরু করা যায়নি।");
         const extra = $("#exErrExtra");
         const add = (id, label, fn) => { extra.innerHTML = `<button type="button" id="${id}" class="w-full py-2.5 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">${label}</button>`; $("#" + id).addEventListener("click", fn); };
-        if (d.code === "done") add("exSeeBoard", "🏆 র‍্যাংকিং দেখুন", () => exBoard(e));
+        if (d.code === "done") exRetake(e, extra, () => $("#exForm").requestSubmit());
+        else if (d.code === "confirm") { err(d.error || "টোকেন কাটা যাবে।"); add("exSeeConf", "✅ নিশ্চিত করে শুরু করুন", () => { fc = true; $("#exForm").requestSubmit(); }); }
         else if (d.code === "login" || d.code === "auth") add("exSeeLogin", "সাইন ইন করুন", () => exAuth("in", "", () => exGo(e.id)));
         else if (d.code === "tokens") add("exSeePay", "🪙 টোকেন কিনুন", () => exPay(e));
         else if (d.code === "verify") add("exSeeVer", "📱 মোবাইল যাচাই করুন", () => exVerify(() => exGo(e.id)));
@@ -783,6 +786,37 @@ function exEntry(e, msg) {
       exBegin(e, d);
     } catch (x) { btn.disabled = false; btn.textContent = "পরীক্ষা শুরু করুন"; err(NET_MSG); }
   });
+}
+
+/* ----- দ্বিতীয়বার দেওয়ার অনুমতি ----- */
+async function exRetake(e, box, retry) {
+  const btn = (id, label, cls) => `<button type="button" id="${id}" class="w-full py-2.5 rounded-xl ${cls || "border-2 border-brand-700 text-brand-700"} font-semibold">${label}</button>`;
+  box.innerHTML = '<p class="text-sm text-slate-500 text-center py-2">দেখা হচ্ছে…</p>';
+  let d;
+  try { d = await exApi({ action: "retake_state", exam: e.id }); } catch (x) { d = null; }
+  if (!d || !d.ok) { box.innerHTML = `<p class="text-sm text-red-700">${esc((d && d.error) || NET_MSG)}</p>`; return; }
+  const prev = d.prev ? `<p class="text-xs text-slate-600">আগের স্কোর: <b>${bnD(d.prev.score)}/${bnD(d.prev.total)}</b></p>` : "";
+  const fee = d.fee && !(au.profile && au.profile.enrolled) ? `<p class="text-xs text-amber-900 mt-1">🪙 আবার দিলে ${bnD(d.fee)} টোকেন কাটা যাবে।</p>` : "";
+  const board = btn("exSeeBoard", "🏆 র‍্যাংকিং দেখুন", "border border-slate-300 text-slate-700 mt-2");
+  const wrap = h => { box.innerHTML = `<div class="rounded-xl border border-brand-200 bg-brand-50 p-3 space-y-2">${h}</div>`; const b = $("#exSeeBoard"); if (b) b.addEventListener("click", () => exBoard(e)); };
+  if (d.state === "approved") {
+    $("#exErr").classList.add("hidden");
+    wrap(`<p class="text-sm font-semibold text-emerald-800">✅ অ্যাডমিন অনুমতি দিয়েছেন — একবার আবার দিতে পারবেন।</p>${prev}${fee}${btn("exRtGo", "▶ আবার পরীক্ষা শুরু করুন", "bg-brand-700 text-white")}`);
+    $("#exRtGo").addEventListener("click", retry);
+    return;
+  }
+  const ask = label => { wrap(`<p class="text-sm text-slate-800">এই পরীক্ষা আপনি আগেই দিয়েছেন। আবার দিতে হলে <b>একদিনের অনুমতি</b> লাগবে।</p>${prev}${fee}${btn("exRtAsk", label, "bg-brand-700 text-white")}${board}`);
+    $("#exRtAsk").addEventListener("click", async () => {
+      $("#exRtAsk").disabled = true;
+      try { const r = await exApi({ action: "retake_req", exam: e.id }); if (!r.ok) throw new Error(r.error); exRetake(e, box, retry); }
+      catch (x) { $("#exRtAsk").disabled = false; const p = $("#exErr"); p.textContent = x.message || NET_MSG; p.classList.remove("hidden"); }
+    });
+  };
+  if (d.state === "pending") {
+    wrap(`<p class="text-sm font-semibold text-amber-900">⏳ অনুমতির অপেক্ষায় — অ্যাডমিন দেখলে আপনি জানতে পারবেন।</p>${prev}${btn("exRtRef", "🔄 আবার দেখুন")}${board}`);
+    $("#exRtRef").addEventListener("click", () => exRetake(e, box, retry));
+  } else if (d.state === "rejected") ask("🔓 আবার অনুমতি চাই");
+  else ask("🔓 অনুমতি চাই");
 }
 
 /* ----- পরীক্ষা চলছে ----- */
