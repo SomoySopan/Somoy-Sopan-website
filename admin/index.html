@@ -860,6 +860,7 @@ async function vExp() {
       <div class="grid grid-cols-3 gap-2 mt-3">${tile("আয়", money(inc), "text-emerald-700")}${tile("খরচ", money(cur.exp), "text-red-700")}${tile(profit < 0 ? "ক্ষতি" : "লাভ", money(Math.abs(profit)), profit < 0 ? "text-red-700" : "text-brand-800")}</div>
       <p class="text-xs text-slate-500 mt-2">আয় = ফি-হিসাবে জমা (${money(cur.fee)})${cur.tok ? " + টোকেন বিক্রি (" + money(cur.tok) + ")" : ""}${cur.oth ? " + অন্যান্য আয় (" + money(cur.oth) + ")" : ""}। ${d.undated ? "তারিখ ছাড়া জমা " + money(d.undated) + " হিসাবে ধরা হয়নি।" : ""}</p>`)
     + card(`${h3("গত ৬ মাস (আয় ও খরচ)")}${barChart(d.months.slice(-6).map(x => ({ l: mn(x), v: x.fee + x.tok + (x.oth || 0), v2: x.exp })), { c1: "#059669", c2: "#dc2626" })}<p class="text-xs text-slate-500 mt-1"><span class="text-emerald-700">■</span> আয় &nbsp; <span class="text-red-600">■</span> খরচ</p>`)
+    + card(`${h3("💰 " + esc(bn(d.label)) + "-এ কার কাছ থেকে বেতন এসেছে")}${(d.payers || []).length ? `<p class="text-xs text-slate-600 mb-2">মোট ${bn(d.payers.length)} জন • মোট <b class="text-emerald-700">${money(d.payers.reduce((a, x) => a + x.amt, 0))}</b></p><input id="pyQ" class="${inp} mb-2" placeholder="নাম বা রোল দিয়ে খুঁজুন" aria-label="খুঁজুন"><div id="pyL">${d.payers.map(x => `<div class="py-row flex items-center justify-between gap-2 py-2 border-t border-slate-100 first:border-0 text-sm" data-q="${esc((x.name + " " + x.roll + " " + x.batch).toLowerCase())}"><div class="min-w-0"><p class="font-medium truncate">${esc(x.name || "(নাম পাওয়া যায়নি)")}</p><p class="text-xs text-slate-500">রোল ${esc(x.roll)}${x.batch ? " • " + esc(x.batch) : ""}</p></div><p class="shrink-0 font-bold text-emerald-700">${money(x.amt)}</p></div>`).join("")}</div>` : '<p class="text-sm text-slate-500">এ মাসে ফি-হিসাবে কোনো জমা নেই।</p>'}`)
     + card(`${h3("➕ আয় যোগ করুন")}<p class="text-xs text-slate-500 mb-2">বেতন ছাড়া অন্য আয় (ফি-হিসাবের জমা ও টোকেন বিক্রি নিজে থেকেই ধরা হয়)।</p><form id="inF" class="grid gap-2" novalidate>
         <input id="inC" list="inCl" class="${inp}" maxlength="40" placeholder="খাত (বেছে নিন বা নিজে লিখুন)" aria-label="খাত"><datalist id="inCl">${(d.incCats || []).map(c => `<option value="${esc(c)}">`).join("")}</datalist>
         <div class="grid grid-cols-2 gap-2"><input id="inA" type="number" inputmode="numeric" min="1" class="${inp}" placeholder="টাকা ৳" aria-label="টাকা"><input id="inD" type="date" class="${inp}" value="${todayISO()}" aria-label="তারিখ"></div>
@@ -878,6 +879,7 @@ async function vExp() {
     if (!r.ok) return toast(r.error || "হয়নি।", true);
     toast("যোগ হয়েছে ✅"); const dd = $("#exD").value; if (dd) EXPM = dd.slice(0, 7); vExp();
   };
+  if ($("#pyQ")) $("#pyQ").oninput = e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll(".py-row").forEach(r => { r.style.display = !q || r.dataset.q.includes(q) ? "" : "none"; }); };
   $("#inF").onsubmit = async ev => {
     ev.preventDefault(); const a = $("#inA").value;
     if (!(Number(a) > 0)) return toast("টাকার পরিমাণ দিন।", true);
