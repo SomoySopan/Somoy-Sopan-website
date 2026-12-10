@@ -213,6 +213,7 @@ async function vHome() {
   if (!d.tf) warns.push("🔐 দুই ধাপের নিরাপত্তা বন্ধ আছে — \"আরও → দুই ধাপের নিরাপত্তা\" থেকে চালু করুন।");
   if (d.enrolledNoRoll) warns.push(`⚠ ${bn(d.enrolledNoRoll)} জন ভর্তিকৃতের রোল নেই।`);
   $("#view").innerHTML = `
+    <div id="stRow" class="mb-3"></div>
     <div class="grid grid-cols-2 gap-3 mb-4">
       ${stat(bn(d.enrolled), "ভর্তিকৃত শিক্ষার্থী", "bg-white border-slate-100", "stu", "enrolled")}
       ${stat(bn(d.newSignups), "নতুন সাইন আপ (অনুমোদন বাকি)", d.newSignups ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-white border-slate-100", "stu", "new")}
@@ -231,6 +232,36 @@ async function vHome() {
       <button type="button" data-go="exm" class="${btnS} py-2.5">📝 পরীক্ষা ও প্রশ্ন</button></div>`)}
     ${card(`${h3("ব্যাচ")}${d.batches.length ? d.batches.map(b => `<div class="flex justify-between py-1.5 border-t border-slate-100 first:border-0 text-sm"><span>${esc(b.name)}</span><b>${bn(b.count)} জন</b></div>`).join("") : '<p class="text-sm text-slate-500">কোনো ব্যাচ নেই। শিক্ষার্থী পাতায় ব্যাচ লিখে ভর্তিকৃত করুন।</p>'}`)}
     <p class="text-center text-xs text-slate-400">মোট সাইন আপ: ${bn(d.total)} জন</p>`;
+  stRow();
+}
+/* হোম পেজের উপরের স্টোরি সারি (ফেসবুকের মতো) */
+async function stRow() {
+  const el = $("#stRow"); if (!el) return;
+  const add = `<button type="button" id="stRowAdd" class="shrink-0 w-[68px] text-center"><span class="block mx-auto rounded-full grid place-items-center text-2xl text-brand-700 bg-brand-50 border-2 border-dashed border-brand-300" style="width:62px;height:62px">＋</span><span class="block text-[11px] mt-1 text-slate-700">স্টোরি দিন</span></button>`;
+  el.innerHTML = `<div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${add}</div>`;
+  $("#stRowAdd").onclick = () => stories("n");
+  const d = await api({ action: "a_stories" });
+  if (!d.ok || !$("#stRow")) return;
+  const live = d.live || [], groups = [], m = {};
+  live.forEach(x => { const k = x.adm ? "ADM" : (x.uid || x.name); if (!m[k]) { m[k] = { name: x.adm ? "সময় সোপান" : x.name, adm: x.adm, items: [] }; groups.push(m[k]); } m[k].items.push(x); });
+  groups.sort((a, b) => (b.adm ? 1 : 0) - (a.adm ? 1 : 0));
+  const circle = (g, i) => `<button type="button" data-sg="${i}" class="shrink-0 w-[68px] text-center"><span class="block mx-auto rounded-full p-[3px]" style="width:62px;height:62px;background:${g.adm ? "linear-gradient(135deg,#d99a1c,#f6d365)" : "linear-gradient(135deg,#1e3a8a,#3b82f6)"}"><span class="grid place-items-center w-full h-full rounded-full bg-white text-brand-800 font-bold text-lg">${esc((g.name || "স").trim().charAt(0))}</span></span><span class="block text-[11px] mt-1 truncate text-slate-700">${esc(g.name)}</span></button>`;
+  el.innerHTML = `<div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${add}${groups.map(circle).join("")}</div>`;
+  $("#stRowAdd").onclick = () => stories("n");
+  el.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => stPlay(groups[+b.dataset.sg].items, 0));
+}
+function stPlay(items, i) {
+  const x = items[i]; if (!x) return;
+  let v = document.getElementById("stPlay"); if (v) v.remove();
+  v = document.createElement("div"); v.id = "stPlay"; v.style.cssText = "position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column;max-width:440px;margin:0 auto;color:#fff";
+  const body = x.type === "text" ? `<div class="grid place-items-center text-center text-xl font-semibold p-6 flex-1" style="background:${esc(x.color)}">${esc(x.text)}</div>` : `<div id="stPlayImg" class="flex-1 grid place-items-center text-sm text-slate-400">ছবি লোড হচ্ছে…</div>${x.text ? `<p class="p-3 text-center text-sm">${esc(x.text)}</p>` : ""}`;
+  v.innerHTML = `<div class="flex items-center justify-between p-3"><p class="text-sm font-semibold">${esc(x.adm ? "সময় সোপান" : x.name)} <span class="text-xs font-normal text-slate-300">• ${stAgo(x.at)} • ${bn(i + 1)}/${bn(items.length)}</span></p><button type="button" id="stPlayX" class="text-2xl px-2" aria-label="বন্ধ">✕</button></div>${body}
+    <div class="flex gap-2 p-3"><button type="button" id="stPlayN" class="flex-1 py-2.5 rounded-xl bg-white/15 font-semibold">${i + 1 < items.length ? "পরের ›" : "শেষ"}</button><button type="button" id="stPlayM" class="flex-1 py-2.5 rounded-xl bg-white/15 font-semibold">👥 পরিচালনা</button></div>`;
+  document.body.appendChild(v);
+  $("#stPlayX").onclick = () => v.remove();
+  $("#stPlayN").onclick = () => i + 1 < items.length ? stPlay(items, i + 1) : v.remove();
+  $("#stPlayM").onclick = () => { v.remove(); stories("l"); };
+  if (x.type === "photo") api({ action: "a_story_img", id: x.id }).then(r => { const el = document.getElementById("stPlayImg"); if (!el) return; if (r.ok && r.img) el.innerHTML = `<img src="${esc(r.img)}" alt="" class="max-h-full max-w-full object-contain">`; else el.textContent = "ছবি আনা যায়নি"; });
 }
 $("#view").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go, b.dataset.arg || undefined); });
 
