@@ -894,25 +894,41 @@ $("#examBody").addEventListener("click", ev => {
   }
   if (ev.target.closest("#exSubmit")) exSubmit(false);
 });
+$("#examBody").addEventListener("input", ev => {
+  const t = ev.target.closest(".exfill");
+  if (!t || !ex.run || ex.run.submitting || ex.run.done) return;
+  const qi = t.dataset.q, bi = +t.dataset.b, f = ex.run.fill;
+  const arr = f[qi] || (f[qi] = []); arr[bi] = t.value;
+  if (!arr.some(x => String(x || "").trim())) delete f[qi];
+  const saved = lsGet("ss_ex_" + ex.run.e.id) || {}; saved.token = ex.run.token; saved.fill = f; lsSet("ss_ex_" + ex.run.e.id, saved);
+  exMark();
+});
 function exBegin(e, d) {
   const rnd = seeded(d.token);
   let items = d.questions.map((q, i) => Object.assign({ i }, q));
   if (d.exam.shuffleQ) items = shuffled(items, rnd);
-  if (d.exam.shuffleO) items.forEach(q => { q.opts = shuffled(q.opts, rnd); });
+  if (d.exam.shuffleO) items.forEach(q => { if (!q.fill) q.opts = shuffled(q.opts, rnd); });
   const saved = lsGet("ss_ex_" + e.id) || {};
   const ans = (saved.token === d.token && saved.ans) ? saved.ans : {};
-  ex.run = { e, token: d.token, items, n: items.length, ans, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
-  lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans }));
+  const fill = (saved.token === d.token && saved.fill) ? saved.fill : {};
+  ex.run = { e, token: d.token, items, n: items.length, ans, fill, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
+  lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans, fill }));
   exPaper();
   if (window.SS_SND) { SS_SND.music(true); SS_SND.refresh(); }
 }
+// শূন্যস্থান পূরণ: প্রশ্নের ___ জায়গায় লেখার ঘর বসায়
+function exFillText(q, vals) {
+  let n = 0;
+  return esc(q.q).replace(/_{3,}/g, () => { const b = n++; return `<input type="text" class="exfill" data-q="${q.i}" data-b="${b}" value="${esc((vals && vals[b]) || "")}" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="শূন্যস্থান ${bnD(b + 1)}" style="display:inline-block;min-width:7.5rem;max-width:100%;width:9rem;border:0;border-bottom:2px solid #1e3a8a;background:#eff6ff;border-radius:6px 6px 0 0;padding:2px 8px;margin:0 3px;font:inherit;text-align:center">`; });
+}
+function exFillDone(r) { return Object.keys(r.fill || {}).length; }
 function exPaper() {
   const r = ex.run;
   const qHtml = r.items.map((q, pos) => `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-4" data-qi="${q.i}">
-      <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(pos + 1)}. ${esc(q.q)}</p>
+      <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(pos + 1)}. ${q.fill ? exFillText(q, r.fill[q.i]) : esc(q.q)}</p>
       ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
-      <div class="grid gap-2 mt-3">${q.opts.map((o, j) => `<button type="button" role="radio" aria-checked="false" data-q="${q.i}" data-k="${o.k}" class="exopt text-left flex gap-3 items-start rounded-xl border px-3 py-3 border-slate-300 bg-white active:bg-brand-50">
-        <span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[j]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`).join("")}</div>
+      ${q.fill ? "" : `<div class="grid gap-2 mt-3">${q.opts.map((o, j) => `<button type="button" role="radio" aria-checked="false" data-q="${q.i}" data-k="${o.k}" class="exopt text-left flex gap-3 items-start rounded-xl border px-3 py-3 border-slate-300 bg-white active:bg-brand-50">
+        <span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[j]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`).join("")}</div>`}
     </section>`).join("");
   exOpen(`<div class="sticky top-0 z-10 -mx-4 px-4 py-3 bg-slate-50/95 backdrop-blur border-b border-slate-200 mb-4">
       <div class="flex items-center justify-between gap-3">
@@ -964,11 +980,11 @@ function exMark() {
     b.classList.toggle("border-brand-600", on); b.classList.toggle("bg-brand-50", on); b.classList.toggle("ring-2", on); b.classList.toggle("ring-brand-500", on);
     b.classList.toggle("border-slate-300", !on); b.classList.toggle("bg-white", !on);
   });
-  const c = $("#exCnt"); if (c) c.textContent = bnD(Object.keys(r.ans).length);
+  const c = $("#exCnt"); if (c) c.textContent = bnD(Object.keys(r.ans).length + exFillDone(r));
 }
 async function exSubmit(auto) {
   const r = ex.run; if (!r || r.submitting || r.done) return;
-  const blanks = r.n - Object.keys(r.ans).length;
+  const blanks = r.n - Object.keys(r.ans).length - exFillDone(r);
   if (!auto && !confirm((blanks ? `${bnD(blanks)}টি প্রশ্নের উত্তর দেননি। ` : "") + "উত্তর জমা দিলে আর বদলানো যাবে না। জমা দেবেন?")) return;
   r.submitting = true; clearInterval(ex.tick); if (window.SS_SND) SS_SND.music(false);
   exOpen(`<div class="text-center py-24"><div class="text-4xl mb-3">⏳</div><p class="font-semibold text-brand-800">${auto === "leave" ? "দ্বিতীয়বার অন্য অ্যাপে যাওয়ায় " : auto ? "সময় শেষ! " : ""}উত্তর জমা হচ্ছে…</p><p class="text-sm text-slate-500 mt-1">পেজটি বন্ধ করবেন না।</p></div>`);
@@ -977,7 +993,10 @@ async function exSubmit(auto) {
   let d = null, lastErr = NET_MSG;
   for (let t = 0; t < 8 && !d; t++) {
     try {
-      const x = await exApi({ action: "submit", token: r.token, ans: arr.join(","), sw: r.sw, swt: r.swt });
+      const fo = {}; r.items.forEach(q => { if (q.fill && r.fill[q.i]) fo[q.i] = r.fill[q.i].map(v => String(v || "").slice(0, 100)); });
+      const sp = { action: "submit", token: r.token, ans: arr.join(","), sw: r.sw, swt: r.swt };
+      if (Object.keys(fo).length) sp.fill = JSON.stringify(fo);
+      const x = sp.fill ? await exPost(sp) : await exApi(sp);
       if (x.ok) d = x; else { lastErr = x.error || "জমা নেওয়া যায়নি।"; break; }
     } catch (e) { lastErr = NET_MSG; await new Promise(s => setTimeout(s, 3000)); }
   }
@@ -989,7 +1008,7 @@ async function exSubmit(auto) {
     return;
   }
   r.done = true;
-  const saved = lsGet("ss_ex_" + r.e.id) || {}; delete saved.token; delete saved.ans; lsSet("ss_ex_" + r.e.id, saved);
+  const saved = lsGet("ss_ex_" + r.e.id) || {}; delete saved.token; delete saved.ans; delete saved.fill; lsSet("ss_ex_" + r.e.id, saved);
   exResult(r.e, d);
 }
 
@@ -1018,8 +1037,26 @@ function exResult(e, d) {
   $("#exBoardBtn").addEventListener("click", () => exBoard(e, true));
   const my = $("#exMyBtn"); if (my) my.addEventListener("click", () => exMyPage());
 }
+function exFillReview(q, n) {
+  const sp = i => `<span class="inline-block px-2 mx-0.5 rounded border-b-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-semibold">${esc((q.ans[i] || []).join(" / "))}</span>`;
+  let k = 0;
+  const filled = esc(q.q).replace(/_{3,}/g, () => sp(k++));
+  const rows = q.given ? q.ans.map((a, i) => {
+    const g = q.given[i] || "", ok = q.hit && q.hit[i];
+    return `<div class="flex items-start gap-2 rounded-xl border px-3 py-2 ${ok ? "border-emerald-500 bg-emerald-50" : (g ? "border-red-400 bg-red-50" : "border-slate-200 bg-white")}">
+      <span class="shrink-0 w-6 h-6 rounded-full border border-slate-300 bg-white grid place-items-center text-xs font-semibold">${bnD(i + 1)}</span>
+      <span class="text-sm pt-0.5">আপনার উত্তর: <b>${g ? esc(g) : "দেননি"}</b> ${ok ? '<b class="text-emerald-700">✔</b>' : '<b class="text-red-600">✘</b>'}<br>সঠিক উত্তর: <b class="text-emerald-700">${esc(a.join(" / "))}</b> <span class="text-xs text-slate-500">(${bnD(q.ms[i])} নম্বর)</span></span></div>`;
+  }).join("") : q.ans.map((a, i) => `<div class="text-sm rounded-xl border border-emerald-500 bg-emerald-50 px-3 py-2">${bnD(i + 1)}) সঠিক উত্তর: <b class="text-emerald-700">${esc(a.join(" / "))}</b></div>`).join("");
+  return `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
+    <p class="font-medium leading-loose" style="white-space:pre-line">${bnD(n + 1)}. ${filled}</p>
+    ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
+    <div class="grid gap-2 mt-3">${rows}</div>
+    ${q.given ? `<p class="text-xs text-slate-600 mt-2">পেয়েছেন ${bnD(q.pts)} / ${bnD(q.marks)} নম্বর</p>` : ""}
+    ${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}
+  </section>`;
+}
 function exReviewHtml(list) {
-  return list.map((q, n) => `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
+  return list.map((q, n) => q.fill ? exFillReview(q, n) : `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
     <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(n + 1)}. ${esc(q.q)}</p>
     ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
     <div class="grid gap-2 mt-3">${q.opts.map(o => {

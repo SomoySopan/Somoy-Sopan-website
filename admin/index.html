@@ -1692,7 +1692,7 @@ function qsListRender() {
   const rows = QL.map((x, i) => ({ x, i })).filter(z => !q || [z.x.q, z.x.a, z.x.b, z.x.c, z.x.d, z.x.exp, String(z.i + 1), bn(z.i + 1)].some(t => String(t || "").toLowerCase().includes(q)));
   $("#qCount").textContent = q ? `${bn(rows.length)}টি পাওয়া গেছে (মোট ${bn(n)})` : `${bn(n)}টি প্রশ্ন`;
   $("#qList").innerHTML = rows.length ? rows.map(({ x, i }) => `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2 flex items-stretch gap-2">
-      <button type="button" data-qi="${i}" class="flex-1 min-w-0 text-left"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(x.q.slice(0, 140))}${x.q.length > 140 ? "…" : ""}</p><p class="text-xs text-emerald-700 mt-1">✔ উত্তর: ${esc(x.ans || "?")}${x.img ? " • 🖼 ছবি আছে" : ""}${x.topic ? " • 📚 " + esc(x.topic) : ""}</p></button>
+      <button type="button" data-qi="${i}" class="flex-1 min-w-0 text-left"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(x.q.slice(0, 140))}${x.q.length > 140 ? "…" : ""}</p><p class="text-xs text-emerald-700 mt-1">${x.type === "fill" ? "✏️ শূন্যস্থান • " : ""}✔ উত্তর: ${esc(x.type === "fill" ? (x.fans || "?") : (x.ans || "?"))}${x.img ? " • 🖼 ছবি আছে" : ""}${x.topic ? " • 📚 " + esc(x.topic) : ""}</p></button>
       <div class="shrink-0 grid grid-cols-3 gap-1 content-center"><button type="button" data-up="${i}" aria-label="ওপরে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white disabled:opacity-30" ${i === 0 ? "disabled" : ""}>▲</button><button type="button" data-dn="${i}" aria-label="নিচে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white disabled:opacity-30" ${i === n - 1 ? "disabled" : ""}>▼</button><button type="button" data-to="${i}" aria-label="নম্বরে সরান" class="w-9 h-9 rounded-lg border border-slate-300 bg-white text-xs font-bold">#</button></div></div>`).join("")
     : card(`<p class="text-center text-slate-500 py-6">${q ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো প্রশ্ন নেই। ওপরের বোতামে চাপুন।"}</p>`);
 }
@@ -1720,24 +1720,33 @@ function qsRender(fresh) {
   };
 }
 function qForm(q) {
-  const n = !q; q = q || { q: "", img: "", a: "", b: "", c: "", d: "", ans: "", exp: "", marks: "", topic: "" };
+  const n = !q; q = q || { q: "", img: "", a: "", b: "", c: "", d: "", ans: "", exp: "", marks: "", topic: "", type: "mcq", fans: "" };
+  const isF = q.type === "fill";
   const L = ["ক", "খ", "গ", "ঘ"], K = ["a", "b", "c", "d"];
   sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন প্রশ্ন" : "প্রশ্ন সম্পাদনা"}</p>
     <form id="qF" class="grid gap-3" novalidate>
+      <div class="grid grid-cols-2 gap-2"><label class="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5"><input type="radio" name="qType" value="mcq" class="w-5 h-5" ${isF ? "" : "checked"}><b>MCQ</b></label><label class="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5"><input type="radio" name="qType" value="fill" class="w-5 h-5" ${isF ? "checked" : ""}><b>শূন্যস্থান পূরণ</b></label></div>
       ${fld("প্রশ্ন", `<textarea id="qQ" rows="3" class="${inp}">${esc(q.q)}</textarea>`)}
-      ${K.map((k, i) => `<div class="flex items-center gap-2"><label class="flex items-center gap-2 shrink-0 w-14"><input type="radio" name="qA" value="${L[i]}" class="w-5 h-5" ${q.ans === L[i] ? "checked" : ""}><b>${L[i]}</b></label><input id="q_${k}" class="${inp}" value="${esc(q[k])}" placeholder="${L[i]} অপশন"></div>`).join("")}
-      <p class="text-xs text-slate-500 -mt-1">সঠিক উত্তরের পাশের গোল ঘরে চাপ দিন।</p>
+      <div id="qFillBox" class="${isF ? "" : "hidden"} grid gap-2"><p class="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">প্রশ্নে শূন্যস্থানের জায়গায় <b>___</b> (তিনটি আন্ডারস্কোর) লিখুন। যেমন: <b>She ___ to school and ___ lunch.</b></p>
+        ${fld("সঠিক উত্তর (শূন্যস্থান অনুযায়ী | দিয়ে আলাদা)", `<input id="qFa" class="${inp}" value="${esc(q.fans || "")}" placeholder="goes | eats/has">`, "একই শূন্যস্থানের একাধিক গ্রহণযোগ্য উত্তর হলে / দিয়ে লিখুন। বড়-ছোট হাতের অক্ষর ধরা হয় না।")}</div>
+      <div id="qMcqBox" class="${isF ? "hidden" : ""} grid gap-3">${K.map((k, i) => `<div class="flex items-center gap-2"><label class="flex items-center gap-2 shrink-0 w-14"><input type="radio" name="qA" value="${L[i]}" class="w-5 h-5" ${q.ans === L[i] ? "checked" : ""}><b>${L[i]}</b></label><input id="q_${k}" class="${inp}" value="${esc(q[k])}" placeholder="${L[i]} অপশন"></div>`).join("")}
+      <p class="text-xs text-slate-500 -mt-1">সঠিক উত্তরের পাশের গোল ঘরে চাপ দিন।</p></div>
       ${fld("ব্যাখ্যা (ঐচ্ছিক)", `<textarea id="qE" rows="2" class="${inp}">${esc(q.exp)}</textarea>`)}
       ${fld("অধ্যায়/বিষয় (ঐচ্ছিক)", `<input id="qT" class="${inp}" list="topicList" maxlength="60" value="${esc(q.topic || "")}" placeholder="যেমন: বীজগণিত">`, "লিখে রাখলে ফল বিশ্লেষণে বোঝা যায় কোন অধ্যায়ে শিক্ষার্থীরা দুর্বল।")}<datalist id="topicList">${topicOpts()}</datalist>
-      <div class="grid grid-cols-2 gap-3">${fld("নম্বর (ফাঁকা = ১)", `<input id="qM" type="number" inputmode="decimal" min="0" step="any" class="${inp}" value="${esc(q.marks)}">`)}${fld("ছবির লিংক (ঐচ্ছিক)", `<input id="qI" class="${inp}" value="${esc(q.img)}" placeholder="https://…">`)}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("নম্বর (ফাঁকা = ১)", `<input id="qM" ${isF ? "" : 'type="number"'} inputmode="decimal" class="${inp}" value="${esc(q.marks)}" placeholder="${isF ? "মোট বা 2 | 1 | 1" : ""}">`, isF ? "একাধিক শূন্যস্থানে প্রতিটির নম্বর | দিয়ে লিখুন (যেমন 2 | 1)। একটি সংখ্যা দিলে সমান ভাগ হবে।" : "")}${fld("ছবির লিংক (ঐচ্ছিক)", `<input id="qI" class="${inp}" value="${esc(q.img)}" placeholder="https://…">`)}</div>
       ${errBox()}
       <button id="qGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
       ${n ? "" : `<button id="qDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 প্রশ্নটি মুছুন</button>`}
     </form>`);
+  const qTy = () => (document.querySelector("input[name=qType]:checked") || {}).value || "mcq";
+  document.querySelectorAll("input[name=qType]").forEach(r => r.onchange = () => {
+    const f = qTy() === "fill"; $("#qFillBox").classList.toggle("hidden", !f); $("#qMcqBox").classList.toggle("hidden", f);
+    const m = $("#qM"); m.type = f ? "text" : "number"; m.placeholder = f ? "মোট বা 2 | 1 | 1" : "";
+  });
   $("#qF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#qGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
     const ans = (document.querySelector("input[name=qA]:checked") || {}).value || "";
-    const r = await apiPost({ action: "a_q_save", exam: QX.id, row: q.row || 0, q: v$("qQ"), a: v$("q_a"), b: v$("q_b"), c: v$("q_c"), d: v$("q_d"), ans, exp: v$("qE"), marks: v$("qM"), img: v$("qI"), topic: v$("qT") });
+    const r = await apiPost({ action: "a_q_save", exam: QX.id, row: q.row || 0, q: v$("qQ"), a: v$("q_a"), b: v$("q_b"), c: v$("q_c"), d: v$("q_d"), ans, exp: v$("qE"), marks: v$("qM"), img: v$("qI"), topic: v$("qT"), type: qTy(), fans: v$("qFa") });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
     toast("সংরক্ষিত ✅"); QL = r.list; sheetClose(); qsRender();
