@@ -919,7 +919,7 @@ function exBegin(e, d) {
 // শূন্যস্থান পূরণ: প্রশ্নের ___ জায়গায় লেখার ঘর বসায়
 function exFillText(q, vals) {
   let n = 0;
-  return esc(q.q).replace(/_{3,}/g, () => { const b = n++; return `<input type="text" class="exfill" data-q="${q.i}" data-b="${b}" value="${esc((vals && vals[b]) || "")}" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="শূন্যস্থান ${bnD(b + 1)}" style="display:inline-block;min-width:7.5rem;max-width:100%;width:9rem;border:0;border-bottom:2px solid #1e3a8a;background:#eff6ff;border-radius:6px 6px 0 0;padding:2px 8px;margin:0 3px;font:inherit;text-align:center">`; });
+  return esc(q.q).replace(/_{3,}/g, () => { const b = n++; return `<span style="white-space:nowrap"><sup class="text-brand-700 font-bold" style="font-size:.7em">${bnD(b + 1)}</sup><input type="text" class="exfill" data-q="${q.i}" data-b="${b}" value="${esc((vals && vals[b]) || "")}" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="শূন্যস্থান ${bnD(b + 1)}" style="display:inline-block;min-width:6.5rem;max-width:60vw;width:8rem;border:0;border-bottom:2px solid #1e3a8a;background:#eff6ff;border-radius:6px 6px 0 0;padding:2px 6px;margin:0 3px 0 1px;font:inherit;text-align:center"></span>`; });
 }
 function exFillDone(r) { return Object.keys(r.fill || {}).length; }
 function exPaper() {
@@ -1038,7 +1038,7 @@ function exResult(e, d) {
   const my = $("#exMyBtn"); if (my) my.addEventListener("click", () => exMyPage());
 }
 function exFillReview(q, n) {
-  const sp = i => `<span class="inline-block px-2 mx-0.5 rounded border-b-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-semibold">${esc((q.ans[i] || []).join(" / "))}</span>`;
+  const sp = i => `<sup class="text-emerald-700 font-bold" style="font-size:.7em">${bnD(i + 1)}</sup><span class="inline-block px-2 mx-0.5 rounded border-b-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-semibold">${esc((q.ans[i] || []).join(" / "))}</span>`;
   let k = 0;
   const filled = esc(q.q).replace(/_{3,}/g, () => sp(k++));
   const rows = q.given ? q.ans.map((a, i) => {
