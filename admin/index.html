@@ -1698,12 +1698,13 @@ function qsListRender() {
 }
 function qsRender(fresh) {
   $("#view").innerHTML = `<div class="flex items-center justify-between gap-2 mb-3"><div class="min-w-0"><p class="font-bold text-brand-800 truncate">${esc(QX.title)}</p><p id="qCount" class="text-xs text-slate-500"></p></div><button type="button" id="qBack" class="${btnS} shrink-0">← পরীক্ষা</button></div>
-    <div class="grid grid-cols-2 gap-2 mb-3"><button id="qNew" type="button" class="${btnP}">➕ নতুন প্রশ্ন</button><button id="qBulk" type="button" class="${btnS} py-2.5">📥 একসাথে অনেক</button></div>
+    <div class="grid grid-cols-2 gap-2 mb-3"><button id="qNew" type="button" class="${btnP}">➕ নতুন প্রশ্ন</button><button id="qBulk" type="button" class="${btnS} py-2.5">📥 একসাথে অনেক</button><button id="qBulkF" type="button" class="${btnS} py-2.5 col-span-2">🧩 শূন্যস্থান পূরণ — CSV আপলোড</button></div>
     <input id="qSearch" type="search" class="${inp} mb-3" placeholder="🔎 প্রশ্ন খুঁজুন (লেখা বা নম্বর)" value="${esc(QQ)}" aria-label="প্রশ্ন খুঁজুন"><div id="qList"></div>`;
   qsListRender();
   $("#qBack").onclick = () => go("exm");
   $("#qNew").onclick = () => qForm(null);
   $("#qBulk").onclick = qBulk;
+  $("#qBulkF").onclick = qBulkFill;
   $("#qSearch").oninput = e => { QQ = e.target.value; qsListRender(); };
   $("#view").onclick = e => {
     const b = e.target.closest("[data-qi]"), up = e.target.closest("[data-up]"), dn = e.target.closest("[data-dn]"), to = e.target.closest("[data-to]");
@@ -1892,6 +1893,100 @@ function qBulk() {
     b.disabled = false; b.textContent = "যোগ করুন";
     if (!r.ok) return showErr((r.error || "হয়নি।") + " — কিছুই যোগ হয়নি, ঠিক করে আবার চাপুন।");
     toast(`${bn(r.added)}টি প্রশ্ন যোগ হয়েছে ✅`); QL = r.list; sheetClose(); qsRender();
+  };
+}
+
+/* ---- শূন্যস্থান পূরণ: CSV আপলোড ---- */
+const FILL_PROMPT = `তুমি একজন CSV ফাইল প্রস্তুতকারী। আমি তোমাকে ছবি/PDF/লেখা আকারে "শূন্যস্থান পূরণ" (Fill in the blanks) প্যাসেজ দেব, সাথে সঠিক উত্তর (Answer Key)। এগুলো থেকে একটি CSV ফাইল বানাও। নিয়ম:
+
+১. প্রথম সারি (শিরোনাম) হুবহু এটাই হবে:
+প্যাসেজ,সঠিক উত্তর,প্রতি শূন্যস্থানে নম্বর,ব্যাখ্যা
+
+২. প্রতিটি প্যাসেজ = একটিমাত্র সারি।
+
+৩. "প্যাসেজ" ঘরে প্রথমে শিরোনাম (যেমন Dhaka Board — 2025), তারপর নির্দেশনা (যেমন Fill in the blanks with appropriate prepositions:), তারপর পুরো প্যাসেজ — প্রতিটি অংশ আলাদা লাইনে। প্যাসেজের প্রতিটি শূন্যস্থান লেবেলসহ এভাবে লিখবে: (a)___ , (b)___ , (c)___ ... (লেবেলের পরে ঠিক তিনটি আন্ডারস্কোর ___ )। লেবেল না থাকলে শুধু ___ দাও। প্যাসেজের অন্য কোথাও ___ ব্যবহার করবে না।
+
+৪. "সঠিক উত্তর" ঘরে প্রতিটি শূন্যস্থানের সঠিক উত্তর (a), (b), (c)... ক্রমে, ' | ' (খাড়া দাগ) দিয়ে আলাদা করে লিখবে। কোনো শূন্যস্থানে একাধিক উত্তর গ্রহণযোগ্য হলে সেগুলো '/' দিয়ে লিখবে। উত্তরের ভেতরে '|' ব্যবহার করবে না। লেবেল (a) উত্তরের সাথে লিখবে না, শুধু উত্তর। উদাহরণ: of | for | to | on | into | for | at | up | with | in the
+
+৫. "প্রতি শূন্যস্থানে নম্বর" ঘরে একটি সংখ্যা (প্রতিটি শূন্যস্থানের নম্বর), না জানালে ১।
+
+৬. "ব্যাখ্যা" ঘর ঐচ্ছিক, না থাকলে ফাঁকা রাখো।
+
+৭. কোনো ঘরে কমা, নতুন লাইন বা " চিহ্ন থাকলে পুরো ঘরটি "..." (ডাবল কোটেশন)-এর ভেতরে রাখবে; ঘরের ভেতরের " চিহ্ন "" (দুইটি) লিখবে।
+
+৮. প্রতিটি সারিতে শূন্যস্থানের সংখ্যা আর সঠিক উত্তরের সংখ্যা সমান কি না মিলিয়ে নিয়ে তারপর দেবে।
+
+৯. আউটপুটে শুধু CSV দেবে (একটি কোড ব্লকে), UTF-8 এ। কোনো বাড়তি কথা লিখবে না।
+
+উদাহরণ (২য় সারির প্যাসেজে ২টি শূন্যস্থান):
+প্যাসেজ,সঠিক উত্তর,প্রতি শূন্যস্থানে নম্বর,ব্যাখ্যা
+"Dhaka Board — 2025
+Fill in the blanks with appropriate prepositions:
+I am fond (a)___ angling. I went (b)___ a big pond.",of | to,1,`;
+const FILL_SAMPLE = '﻿প্যাসেজ,সঠিক উত্তর,প্রতি শূন্যস্থানে নম্বর,ব্যাখ্যা\n"Dhaka Board — 2025\nFill in the blanks with appropriate prepositions:\nI am fond (a)___ angling. Whenever I get time, I go (b)___ angling. I came back home (c)___ evening with the fish.",of | for | in the,1,\n"Rajshahi Board — 2025\nFill in the blanks:\nTrees are very important (a)___ our life. They give us oxygen (b)___ breathing.",to/for | for,1,Preposition\n';
+function fillNorm(x) {
+  [/\(\s*[0-9০-৯]{1,3}\s*\)\s*(?:\.{2,}|…+|_{2,}|-{3,}|–{2,})/g, /\[\s*\]/g, /\.{4,}|…{2,}|_{2,}|-{4,}|–{3,}/g].forEach(re => { x = x.replace(re, "___"); });
+  return x.replace(/_{4,}/g, "___");
+}
+function fillRowsFromFile(rows) {
+  const cl = v => String(v == null ? "" : v).replace(/\r/g, "").trim();
+  rows = rows.map(r => r.map(cl)).filter(r => r.some(Boolean));
+  if (rows.length && /^(প্যাসেজ|প্রশ্ন|passage|question)/i.test(rows[0][0])) rows.shift();
+  return rows.filter(r => r[0]).slice(0, 300).map(r => {
+    const q = fillNorm(r[0]), n = (q.match(/_{3,}/g) || []).length, A = (r[1] || "").split("|").map(x => x.trim());
+    const per = String(r[2] || "").replace(/[০-৯]/g, c => "০১২৩৪৫৬৭৮৯".indexOf(c)).trim(), m = per === "" ? 1 : Number(per);
+    let err = "";
+    if (!n) err = "প্যাসেজে শূন্যস্থান (___) পাওয়া যায়নি";
+    else if (n > 100) err = "১০০টির বেশি শূন্যস্থান";
+    else if (A.length !== n || A.some(x => !x)) err = `${bn(n)}টি শূন্যস্থান কিন্তু ${bn((r[1] || "").trim() ? A.length : 0)}টি উত্তর`;
+    else if (!(m >= 0) || !isFinite(m) || (m === 0)) err = "নম্বর সঠিক নয়";
+    return { q, n, fans: A.join(" | "), marks: n > 1 ? Array(n).fill(m).join(" | ") : String(m), exp: r[3] || "", title: q.split("\n")[0].slice(0, 60), err };
+  });
+}
+function qBulkFill() {
+  let items = [];
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-1">🧩 শূন্যস্থান পূরণ — CSV আপলোড</p>
+    <p class="text-xs text-slate-600 mb-3">একটি প্যাসেজ = CSV-র একটি সারি। কলাম: <b>প্যাসেজ, সঠিক উত্তর, প্রতি শূন্যস্থানে নম্বর, ব্যাখ্যা</b>। একবারে সর্বোচ্চ ৩০০টি।</p>
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-3">
+      <p class="text-sm font-semibold text-amber-900 mb-1">🤖 AI দিয়ে CSV বানাতে</p>
+      <p class="text-xs text-slate-700 mb-2">নিচের বোতামে নির্দেশনা কপি করে ChatGPT/Claude/Gemini-তে পেস্ট করুন। তারপর আপনার প্যাসেজের ছবি বা PDF দিন। AI যে CSV দেবে সেটা ফাইল করে (.csv) সেভ করে এখানে আপলোড করুন।</p>
+      <button id="fpCopy" type="button" class="${btnP} w-full">📋 AI-এর জন্য নির্দেশনা কপি করুন</button>
+      <details class="mt-2"><summary class="text-xs text-brand-700 cursor-pointer">নির্দেশনাটি দেখুন</summary><pre id="fpTxt" class="text-xs bg-white border border-slate-200 rounded-lg p-2 mt-2 whitespace-pre-wrap max-h-56 overflow-auto"></pre></details>
+    </div>
+    <div class="rounded-xl border border-dashed border-brand-300 bg-brand-50/50 p-3 mb-3">
+      <p class="text-sm font-semibold text-brand-800 mb-1">📄 CSV বা Excel ফাইল</p>
+      <input id="fF" type="file" accept=".csv,.txt,.xlsx,.xls" class="block w-full text-sm mb-2">
+      <button id="fSample" type="button" class="${btnS}">⬇ নমুনা CSV নামান</button>
+    </div>
+    <div class="mb-2">${fld("এই সব প্রশ্নের অধ্যায়/বিষয় (ঐচ্ছিক)", `<input id="fTopic" class="${inp}" list="topicList" placeholder="যেমন: Preposition">`)}</div><datalist id="topicList">${topicOpts()}</datalist>
+    <div id="fList" class="grid gap-2 mb-2"></div>${errBox()}
+    <button id="fGo" type="button" class="${btnP} w-full mt-2" disabled>যোগ করুন</button>`);
+  $("#fpTxt").textContent = FILL_PROMPT;
+  $("#fpCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(FILL_PROMPT); toast("নির্দেশনা কপি হয়েছে ✅"); }
+    catch (e) { const t = document.createElement("textarea"); t.value = FILL_PROMPT; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); toast("নির্দেশনা কপি হয়েছে ✅"); } catch (x) { toast("কপি হয়নি — 'নির্দেশনাটি দেখুন' থেকে হাতে কপি করুন।", true); } t.remove(); }
+  };
+  $("#fSample").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([FILL_SAMPLE], { type: "text/csv;charset=utf-8" })); a.download = "fill-blank-sample.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const draw = () => {
+    const bad = items.filter(x => x.err).length;
+    $("#fList").innerHTML = items.map((x, i) => `<div class="rounded-xl border px-3 py-2 text-sm ${x.err ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"}"><b>${bn(i + 1)}.</b> ${esc(x.title)} <span class="block text-xs ${x.err ? "text-red-700" : "text-emerald-800"}">${x.err ? "⚠ " + esc(x.err) : "✔ " + bn(x.n) + "টি শূন্যস্থান, প্রতিটি " + esc(x.marks.split(" | ")[0]) + " নম্বর"}</span></div>`).join("");
+    const go = $("#fGo"); go.disabled = !items.length || !!bad;
+    go.textContent = !items.length ? "যোগ করুন" : bad ? `${bn(bad)}টি প্যাসেজে ভুল — CSV ঠিক করে আবার আপলোড করুন` : `${bn(items.length)}টি প্যাসেজ যোগ করুন (মোট ${bn(items.reduce((a, x) => a + x.n, 0))}টি শূন্যস্থান)`;
+  };
+  $("#fF").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      items = fillRowsFromFile(await fileRows(f));
+      if (!items.length) { draw(); return showErr("ফাইলে কোনো প্যাসেজ পাওয়া যায়নি। কলামের ক্রম মিলিয়ে দেখুন।"); }
+      $("#fErr") && $("#fErr").classList.add("hidden"); draw();
+    } catch (e) { items = []; draw(); showErr(e && e.message || "ফাইল পড়া যায়নি।"); }
+  };
+  $("#fGo").onclick = async () => {
+    const b = $("#fGo"); b.disabled = true; b.textContent = "যোগ হচ্ছে…";
+    const topic = v$("fTopic");
+    const r = await apiPost({ action: "a_q_import", exam: QX.id, rows: JSON.stringify(items.map(x => [x.q, "", "", "", "", x.fans, x.exp, topic, "fill", x.marks])) });
+    if (!r.ok) { draw(); return showErr((r.error || "হয়নি।") + " — কিছুই যোগ হয়নি, ঠিক করে আবার চাপুন।"); }
+    toast(`${bn(r.added)}টি প্যাসেজ যোগ হয়েছে ✅`); QL = r.list; sheetClose(); qsRender();
   };
 }
 
