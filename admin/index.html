@@ -1116,11 +1116,11 @@ function rtDraw() {
       <div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(i.subject)} ${i.kind === "free" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-600 text-white">🎁 ফ্রি</span>' : ""}${i.show ? "" : ' <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-300">লুকানো</span>'}</p><span class="text-sm font-medium shrink-0">${esc(i.time)}</span></div>
       <p class="text-xs text-slate-600 mt-0.5">${esc(i.batch || "সব ব্যাচ")}${i.teacher ? " • " + esc(i.teacher) : ""}${i.place ? " • " + esc(i.place) : ""}</p>
       <p class="text-[11px] text-slate-400">দিন: ${esc(i.day)}</p>
-      <div class="flex gap-2 mt-2"><button type="button" data-re="${esc(i.id)}" class="${btnS}">✏ বদলান</button><button type="button" data-rc="${esc(i.id)}" class="${btnS}">📋 কপি</button><button type="button" data-rx="${esc(i.id)}" class="${btnS} text-red-700 border-red-300">🗑 মুছুন</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-3 text-center">এই দিনে কোনো ক্লাস যোগ করা নেই।</p>';
+      <div class="flex gap-2 mt-2"><button type="button" data-re="${esc(i.id)}" class="${btnS} !px-4 text-lg" aria-label="বদলান" title="বদলান">✏</button><button type="button" data-rc="${esc(i.id)}" class="${btnS} !px-4 text-lg" aria-label="কপি" title="কপি">📋</button><button type="button" data-rx="${esc(i.id)}" class="${btnS} !px-4 text-lg text-red-700 border-red-300" aria-label="মুছুন" title="মুছুন">🗑</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-3 text-center">এই দিনে কোনো ক্লাস যোগ করা নেই।</p>';
   const nowIso = d.today;
   const notes = (d.notes || []).map(n => `<div class="rounded-xl border-l-4 p-3 mb-2 ${n.kind === "বাতিল" ? "border-rose-500 bg-rose-50" : n.kind === "সময় বদল" ? "border-amber-500 bg-amber-50" : n.kind === "অতিরিক্ত ক্লাস" ? "border-sky-500 bg-sky-50" : "border-slate-400 bg-slate-50"} ${n.date < nowIso ? "opacity-50" : ""}">
       <p class="text-sm font-semibold">${esc(n.kind)} • ${RT_FULL[rtDowIso(n.date)]}, ${bn(n.date.slice(8))}/${bn(n.date.slice(5, 7))}${n.date < nowIso ? " (শেষ)" : ""}</p><p class="text-xs text-slate-600">${esc(n.batch || "সবার জন্য")}</p><p class="text-sm mt-1">${esc(n.msg)}</p>
-      <div class="flex gap-2 mt-2"><button type="button" data-ne="${esc(n.id)}" class="${btnS}">✏ বদলান</button><button type="button" data-nx="${esc(n.id)}" class="${btnS} text-red-700 border-red-300">🗑 মুছুন</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-2">কোনো নোটিশ নেই।</p>';
+      <div class="flex gap-2 mt-2"><button type="button" data-ne="${esc(n.id)}" class="${btnS} !px-4 text-lg" aria-label="বদলান" title="বদলান">✏</button><button type="button" data-nx="${esc(n.id)}" class="${btnS} !px-4 text-lg text-red-700 border-red-300" aria-label="মুছুন" title="মুছুন">🗑</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-2">কোনো নোটিশ নেই।</p>';
   $("#view").innerHTML = card(`${h3("🗓️ ক্লাস রুটিন")}<p class="text-xs text-slate-500 mb-3">বারের নামে চেপে সেই দিনের ক্লাস দেখুন। সাইটের রুটিন পাতায় একই রকম দেখাবে। ফ্রি ক্লাস সবুজ রঙে চিহ্নিত থাকে।</p>
       <div class="grid grid-cols-7 gap-1 mb-3">${tabs}</div>
       <p class="font-semibold mb-2">${RT_FULL[RTS.day]}</p>${rows}
@@ -1442,6 +1442,13 @@ async function vAna() {
   $("#anaEx").onchange = e => { ANA.id = e.target.value; anaLoad(); };
   if (ANA.id) anaLoad(); else $("#anaBody").innerHTML = card('<p class="text-center text-slate-500 py-6">কোনো পরীক্ষা নেই।</p>');
 }
+// পরীক্ষার কার্ড থেকে সেই পরীক্ষারই বিশ্লেষণ (নিচ থেকে ওঠা পাতায়)
+async function anaSheet(x, again) {
+  ANA.id = x.id; ANA.cur = x; ANA.from = "card";
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-1">📊 ফল বিশ্লেষণ</p><p class="text-sm text-slate-600 mb-3">${esc(x.title)}</p><div id="anaBody">${loading()}</div><button type="button" class="${btnS} w-full mt-3" onclick="ANA.from='';sheetClose()">বন্ধ করুন</button>`);
+  if (again && ANA.data && ANA.data.exam && ANA.data.exam.id === x.id) { anaRender(); return; }
+  await anaLoad();
+}
 async function anaLoad() {
   $("#anaBody").innerHTML = loading();
   const r = await api({ action: "a_analysis", exam: ANA.id });
@@ -1498,7 +1505,7 @@ async function anaStudent(s) {
     <a href="${waLink(r.phone, msg)}" target="_blank" rel="noopener" class="${btnS} inline-block mb-3">📲 WhatsApp-এ ফল পাঠান</a>
     ${r.items.map((it, i) => { if (it.fill) { const lb = fillLabels(it.q), all = (it.hit || []).length && it.hit.every(Boolean), none = !(it.given || []).some(Boolean); return `<div class="rounded-xl border p-3 mb-2 ${all ? "border-emerald-200 bg-emerald-50" : none ? "border-slate-200 bg-slate-50" : "border-amber-200 bg-amber-50"}"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(it.q.split("\n")[0].slice(0, 100))} <span class="text-xs text-slate-500">• ${bn(it.pts || 0)}/${bn(it.marks)} নম্বর</span></p><div class="mt-2 grid gap-1">${(it.ans || []).map((a, k) => { const g = (it.given || [])[k] || "", ok = it.hit && it.hit[k]; return `<div class="text-xs rounded-lg px-2 py-1 ${ok ? "bg-emerald-100" : g ? "bg-red-100" : "bg-slate-100"}"><b>(${esc(lb[k] || bn(k + 1))})</b> ${g ? `তার উত্তর: <b>${esc(g)}</b>` : "<i>উত্তর দেয়নি</i>"} ${ok ? "✔" : `✘ → সঠিক: <b class="text-emerald-800">${esc(a)}</b>`}</div>`; }).join("")}</div>${it.topic ? `<p class="text-[11px] text-slate-500 mt-1">📚 ${esc(it.topic)}</p>` : ""}</div>`; } const okk = it.yours === it.correct, bl = it.yours < 0; return `<div class="rounded-xl border p-3 mb-2 ${okk ? "border-emerald-200 bg-emerald-50" : bl ? "border-slate-200 bg-slate-50" : "border-red-200 bg-red-50"}"><p class="text-sm"><b>${bn(i + 1)}.</b> ${esc(it.q.slice(0, 160))}</p><p class="text-xs mt-1">${bl ? "○ উত্তর দেয়নি" : `তার উত্তর: <b>${L[it.yours]}</b> ${esc(it.opts[it.yours])}`}</p>${okk ? "" : `<p class="text-xs text-emerald-800">সঠিক: <b>${L[it.correct]}</b> ${esc(it.opts[it.correct])}</p>`}${it.topic ? `<p class="text-[11px] text-slate-500 mt-1">📚 ${esc(it.topic)}</p>` : ""}</div>`; }).join("")}`
     : '<p class="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">এই জমাটি আগের ভার্সনের, তাই প্রশ্নভিত্তিক উত্তর সংরক্ষিত নেই।</p>'}
-    <button type="button" class="${btnS} w-full mt-3" onclick="sheetClose()">বন্ধ করুন</button>`);
+    <button type="button" class="${btnS} w-full mt-3" onclick="ANA.from === 'card' && ANA.cur ? anaSheet(ANA.cur, true) : sheetClose()">বন্ধ করুন</button>`);
 }
 
 /* ===================== আরও (মেনু) ===================== */
@@ -1563,13 +1570,18 @@ const MN = ["জানুয়ারি", "ফেব্রুয়ারি", 
 const exMonth = x => String(x.start || "").slice(0, 7);
 const monthLabel = ym => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) ? MN[+ym.slice(5) - 1] + " " + bn(ym.slice(0, 4)) : "তারিখ নেই";
 const exMs = t => new Date(t + "+06:00").getTime();
+// আইকন-বাটন: কম চেনা হলে নিচে ছোট লেখা; চেনা আইকনে (label ফাঁকা) শুধু চিহ্ন
+function ibtn(attr, i, icon, label, cls, aria) {
+  const a = esc(aria || label);
+  return `<button type="button" ${attr}="${i}" class="${cls} !px-1 !py-1.5 min-h-[3.1rem] flex flex-col items-center justify-center leading-none" aria-label="${a}" title="${a}"><span class="text-xl" aria-hidden="true">${icon}</span>${label ? `<span class="text-[10px] mt-1 font-semibold">${esc(label)}</span>` : ""}</button>`;
+}
 function exCard(x, i, now) {
   const s = exMs(x.start), e = exMs(x.end);
   const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
   return `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2">
     <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}${x.kind ? ` <span class="text-[11px] rounded-full bg-brand-50 text-brand-800 px-2 py-0.5 align-middle">${esc(x.kind)}</span>` : ""}</p>${x.chapter ? `<p class="text-xs text-brand-700">📖 ${esc(x.chapter)}</p>` : `<p class="text-[11px] text-amber-700">অধ্যায় দেওয়া নেই — ✏ চেপে যোগ করুন</p>`}<p class="text-xs text-slate-500">${x.clsAll ? "সকল শ্রেণি" : (x.clsList || []).map(n => CLS_BN[n - 1]).join(", ") || esc(x.cls)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
     <p class="text-xs text-slate-500 mt-1">প্রশ্ন <b>${bn(x.qcount)}</b> • অংশগ্রহণ <b>${bn(x.attempts)}</b></p>
-    <div class="grid grid-cols-3 gap-2 mt-2"><button type="button" data-q="${i}" class="${btnP} !py-2 !px-2 text-sm">প্রশ্ন</button><button type="button" data-e="${i}" class="${btnS}">✏ সম্পাদনা</button>${x.archived ? `<button type="button" data-ar="${i}" class="${btnS} !border-emerald-300 !text-emerald-800">↩ ফেরান</button>` : `<button type="button" data-ar="${i}" class="${btnS}">🗄 আর্কাইভ</button>`}</div></div>`;
+    <div class="grid grid-cols-4 gap-2 mt-2">${ibtn("data-q", i, "❓", "প্রশ্ন", btnP)}${ibtn("data-an", i, "📊", "বিশ্লেষণ", btnS)}${ibtn("data-e", i, "✏", "", btnS, "সম্পাদনা")}${x.archived ? ibtn("data-ar", i, "↩", "ফেরান", btnS + " !border-emerald-300 !text-emerald-800") : ibtn("data-ar", i, "🗄", "আর্কাইভ", btnS)}</div></div>`;
 }
 // শ্রেণি → মাস অনুযায়ী ভাঁজকরা তালিকা
 function exGroups(list, tag, now, searching) {
@@ -1615,8 +1627,8 @@ async function vExams() {
   $("#exSearch").oninput = e => { EXQ = e.target.value; exRender(); };
   $("#exList").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.k; if (k) EXOPEN[k] = e.target.open; }, true);
   $("#view").onclick = async e => {
-    const q = e.target.closest("[data-q]"), ed = e.target.closest("[data-e]"), ar = e.target.closest("[data-ar]");
-    if (q) go("qs", EX[+q.dataset.q]); else if (ed) exForm(EX[+ed.dataset.e]);
+    const q = e.target.closest("[data-q]"), ed = e.target.closest("[data-e]"), ar = e.target.closest("[data-ar]"), an = e.target.closest("[data-an]");
+    if (q) go("qs", EX[+q.dataset.q]); else if (ed) exForm(EX[+ed.dataset.e]); else if (an) anaSheet(EX[+an.dataset.an]);
     else if (ar) {
       const x = EX[+ar.dataset.ar], to = !x.archived;
       if (to && !confirm(`"${x.title}" আর্কাইভে সরাবেন?\nসাইট থেকে সরে যাবে; প্রশ্ন ও ফলাফল অক্ষত থাকবে। যেকোনো সময় ফিরিয়ে আনা যাবে।`)) return;
@@ -2010,7 +2022,7 @@ async function vRes() {
   const mc = m => m === "পেইড" ? "bg-amber-100 text-amber-800" : m === "ভর্তিকৃত" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800";
   $("#view").innerHTML = `<button id="rNew" type="button" class="${btnP} w-full mb-4">➕ নতুন রিসোর্স</button>` + (RS.length ? RS.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.title)}</p><p class="text-xs text-slate-500">${esc(x.cls)} • ${esc(x.subject || "—")} • ${esc(x.type)}</p></div><span class="shrink-0 text-xs px-2 py-1 rounded-full ${mc(x.mode)}">${esc(x.mode)}${x.mode === "পেইড" ? " " + money(x.fee) : ""}</span></div>
     <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
-    <button type="button" data-r="${i}" class="${btnS} mt-3">✏ সম্পাদনা</button>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো রিসোর্স নেই।</p>'));
+    <button type="button" data-r="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো রিসোর্স নেই।</p>'));
   $("#rNew").onclick = () => resForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-r]"); if (b) resForm(RS[+b.dataset.r]); };
 }
@@ -2071,7 +2083,7 @@ async function vNot() {
   NL = d.list;
   const cc = { "লাল": "border-red-300 bg-red-50", "হলুদ": "border-amber-300 bg-amber-50", "নীল": "border-sky-200 bg-sky-50" };
   $("#view").innerHTML = `<button id="nNew" type="button" class="${btnP} w-full mb-4">➕ নতুন নোটিশ</button><p class="text-xs text-slate-500 mb-3">সাইটে সবচেয়ে নতুন কয়েকটি দেখায়। এখানে ওপরেরটি সবচেয়ে নতুন।</p>`
-    + (NL.length ? NL.map((x, i) => `<div class="rounded-2xl border ${cc[x.color] || cc["নীল"]} p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p>${x.show ? "" : '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-700">লুকানো</span>'}</div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}</p>${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}<button type="button" data-n="${i}" class="${btnS} mt-3">✏ সম্পাদনা</button></div>`).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ নেই।</p>'));
+    + (NL.length ? NL.map((x, i) => `<div class="rounded-2xl border ${cc[x.color] || cc["নীল"]} p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p>${x.show ? "" : '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-700">লুকানো</span>'}</div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}</p>${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}<button type="button" data-n="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ নেই।</p>'));
   $("#nNew").onclick = () => noticeForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-n]"); if (b) noticeForm(NL[+b.dataset.n]); };
 }
@@ -2152,7 +2164,7 @@ async function vCr() {
   CRL = d.list;
   const cc = { "চালু": "bg-emerald-100 text-emerald-800", "শীঘ্রই": "bg-amber-100 text-amber-800", "ভর্তি বন্ধ": "bg-slate-200 text-slate-700" };
   $("#view").innerHTML = `<button id="cNew" type="button" class="${btnP} w-full mb-4">➕ নতুন অনলাইন কোর্স</button><p class="text-xs text-slate-500 mb-3">এখানকার কোর্সগুলো সাইটের "অনলাইন কোর্স" অংশে কার্ড হিসেবে দেখায়। ভর্তি/আগ্রহের বার্তা আপনার WhatsApp-এ আসে।</p>`
-    + (CRL.length ? CRL.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p><span class="shrink-0 text-xs px-2 py-1 rounded-full ${cc[x.status] || cc["শীঘ্রই"]}">${esc(x.status)}</span></div><p class="text-sm text-slate-500 mt-1">🎓 ${esc(x.cls)}${x.fee ? " • ৳" + esc(x.fee) + "/মাস" : ""}${x.show ? "" : " • <b>লুকানো</b>"}</p><button type="button" data-c="${i}" class="${btnS} mt-3 py-2">✏ বদলান</button></div>`).join("") : '<p class="text-center text-slate-500 py-8">এখনো কোনো কোর্স নেই।</p>');
+    + (CRL.length ? CRL.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p><span class="shrink-0 text-xs px-2 py-1 rounded-full ${cc[x.status] || cc["শীঘ্রই"]}">${esc(x.status)}</span></div><p class="text-sm text-slate-500 mt-1">🎓 ${esc(x.cls)}${x.fee ? " • ৳" + esc(x.fee) + "/মাস" : ""}${x.show ? "" : " • <b>লুকানো</b>"}</p><button type="button" data-c="${i}" class="${btnS} mt-3 py-2 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`).join("") : '<p class="text-center text-slate-500 py-8">এখনো কোনো কোর্স নেই।</p>');
   $("#cNew").onclick = () => courseForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-c]"); if (b) courseForm(CRL[+b.dataset.c]); };
 }
