@@ -116,7 +116,7 @@ let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", 
 let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
 const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
 let TEACH = null;
-const T_OK = new Set(["exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "doubt_list", "doubt_reply", "rt_list"]);
+const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "doubt_list", "doubt_reply", "rt_list"]);
 function tMap(params) {   // শিক্ষক হলে a_ কাজ → t_ কাজ (সার্ভার আবার যাচাই করে); অনুমতি নেই এমনটা পাঠানোই হয় না
   if (!TEACH || !/^a_/.test(params.action || "")) return null;
   const k = params.action.slice(2);
@@ -181,9 +181,9 @@ async function enterApp() {
 }
 function enterTeacher() {
   const hd = document.querySelector("header .text-gold-400"); if (hd) hd.textContent = "শিক্ষক";
-  S.ov = null; S.tab = "exm"; $("#who").textContent = (TEACH.name || "") + " • " + (TEACH.subjects || []).join(", ");
+  S.ov = null; S.tab = "home"; $("#who").textContent = (TEACH.name || "") + " • " + (TEACH.subjects || []).join(", ");
   $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
-  go("exm");
+  go("home");
 }
 $("#gCodeGo").addEventListener("click", async () => {
   const b = $("#gCodeGo"), er = $("#gCodeErr"); er.classList.add("hidden"); b.disabled = true;
@@ -203,17 +203,18 @@ $("#refresh").addEventListener("click", async () => { if (TEACH) return go(S.tab
 
 /* ===================== ট্যাব ===================== */
 const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
-const TTABS = [["exm", "📝", "পরীক্ষা"], ["res", "📚", "রিসোর্স"], ["dbt", "❓", "ডাউট"], ["rt", "🗓️", "রুটিন"]];
+const TTABS = [["home", "🏠", "হোম"], ["exm", "📝", "পরীক্ষা"], ["dbt", "❓", "ডাউট"], ["more", "⚙️", "আরও"]];
+const TSUB = ["res", "rt", "tnt", "tatt"];
 function go(tab, arg) {
-  if (TEACH && !["exm", "qs", "res", "dbt", "rt"].includes(tab)) tab = "exm";
+  if (TEACH && !["home", "exm", "qs", "dbt", "more"].concat(TSUB).includes(tab)) tab = "home";
   S.tab = tab; sheetClose();
-  const act = TEACH ? (tab === "qs" ? "exm" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
-  $("#back").classList.toggle("hidden", TEACH ? tab !== "qs" : !(SUBTABS.includes(tab) && tab !== "qs"));
+  const act = TEACH ? (tab === "qs" ? "exm" : TSUB.includes(tab) ? "more" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
+  $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
-$("#backBtn").addEventListener("click", () => go(TEACH ? "exm" : "more"));
+$("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
 const failView = d => { $("#view").innerHTML = card(`<p class="text-red-700 text-sm">${esc((d && d.error) || "লোড করা যায়নি।")}</p><button type="button" class="${btnS} mt-3" onclick="go(S.tab)">আবার চেষ্টা</button>`); };
 async function students() {
@@ -380,7 +381,7 @@ function stCard(x, mode) {
 async function stories(tab) {
   tab = tab || "p";
   sheet(loading());
-  const d = await api({ action: "a_stories" });
+  const d = TEACH ? { ok: true, pending: [], live: [], bans: [] } : await api({ action: "a_stories" });
   if (!d.ok) { sheetClose(); return toast(d.error || "খোলা যায়নি।", true); }
   if (S.ov) S.ov.stories = d.pending.length;
   const tb = (k, l) => `<button type="button" data-t="${k}" class="px-3 py-1.5 rounded-full text-sm border ${tab === k ? "bg-brand-700 text-white border-brand-700" : "bg-white text-slate-700 border-slate-300"}">${l}</button>`;
@@ -400,6 +401,7 @@ async function stories(tab) {
   sheet(`<div class="flex items-start justify-between gap-3 mb-3"><p class="font-bold text-lg text-brand-800">📖 স্টোরি</p><button type="button" class="${btnS}" onclick="sheetClose()">✕</button></div>
     <div class="flex flex-wrap gap-2 mb-3">${tb("p", "⏳ অপেক্ষায় (" + bn(d.pending.length) + ")")}${tb("l", "🟢 চলমান (" + bn(d.live.length) + ")")}${tb("n", "➕ নতুন")}${tb("b", "🚫 নিষিদ্ধ (" + bn(d.bans.length) + ")")}</div>${body}`);
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => stories(b.dataset.t));
+  if (TEACH) { const tr = document.querySelector("[data-t]"); if (tr) tr.parentElement.classList.add("hidden"); }
   const all = [...d.pending, ...d.live];
   (async () => { for (const x of all) { if (x.type !== "photo") continue; const el = document.querySelector(`[data-simg="${x.id}"]`); if (!el) continue; const r = await api({ action: "a_story_img", id: x.id }); if (r.ok && r.img) el.outerHTML = `<img src="${esc(r.img)}" alt="" class="rounded-xl mb-2 max-h-72 mx-auto">`; else el.textContent = "ছবি আনা যায়নি"; } })();
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
@@ -424,6 +426,7 @@ function stNewForm() {
   $("#nFile").onchange = async ev => { const file = ev.target.files[0]; if (!file) return; $("#nPv").textContent = "তৈরি হচ্ছে…"; try { f.img = await stShrink(file); $("#nPv").innerHTML = `<img src="${f.img}" alt="" class="mx-auto max-h-48 rounded-lg">`; } catch (e) { f.img = ""; $("#nPv").textContent = "ছবি বাছুন"; showErr("ছবিটি ব্যবহার করা গেল না — অন্য ছবি বাছুন।"); } };
   const sync = () => { const c = $("#nAud").value === "class"; $("#nClW").classList.toggle("hidden", !c); $("#nVisW").classList.toggle("hidden", c); };
   $("#nAud").onchange = sync; sync();
+  if (TEACH) { $("#nAud").parentElement.classList.add("hidden"); $("#nVisW").classList.add("hidden"); $("#nClW").classList.add("hidden"); $("#nSend").textContent = "অনুমোদনের জন্য পাঠান"; }
   $("#nSend").onclick = async () => {
     const text = f.type === "text" ? $("#nTxt").value.trim() : $("#nCap").value.trim(), aud = $("#nAud").value, cls = v$("nCl");
     if (f.type === "photo" && !f.img) return showErr("আগে একটি ছবি বাছুন।");
@@ -431,7 +434,8 @@ function stNewForm() {
     if (aud === "class" && !cls) return showErr("শ্রেণি লিখুন।");
     const b = $("#nSend"); b.disabled = true; b.textContent = "পাঠানো হচ্ছে…";
     const r = await apiPost({ action: "a_story_post", type: f.type, img: f.type === "photo" ? f.img : "", text, color: f.color, aud, cls, vis: $("#nVis").checked ? "1" : "" });
-    if (!r.ok) { b.disabled = false; b.textContent = "স্টোরি দিন (২৪ ঘণ্টা)"; return showErr(r.error || "হয়নি।"); }
+    if (!r.ok) { b.disabled = false; b.textContent = TEACH ? "অনুমোদনের জন্য পাঠান" : "স্টোরি দিন (২৪ ঘণ্টা)"; return showErr(r.error || "হয়নি।"); }
+    if (TEACH) { toast("জমা হয়েছে — মালিকের অনুমোদনের পর চালু হবে ✅"); sheetClose(); return vHomeT(); }
     toast("স্টোরি চালু হয়েছে ✅"); stories("l");
   };
 }
@@ -1375,6 +1379,139 @@ async function vRtT() {
     + (sorted.length ? sorted.map(x => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.subject || "ক্লাস")}</p><p class="text-xs text-slate-500">${esc(x.batch)}${x.kind === "ফ্রি" || x.kind === "free" ? " • ফ্রি ক্লাস" : ""}</p>${x.place ? `<p class="text-xs text-slate-500 break-all">📍 ${esc(x.place)}</p>` : ""}</div><div class="text-right shrink-0"><b class="text-brand-800 block">${esc(x.day)}</b><span class="text-xs text-slate-600">${esc(x.time)}</span></div></div>`)).join("") : card('<p class="text-center text-slate-500 py-8">রুটিনে আপনার নামে কোনো ক্লাস পাওয়া যায়নি।<br><span class="text-xs">রুটিনে শিক্ষকের নাম আপনার নিবন্ধিত নামের সাথে মিলতে হবে।</span></p>'));
 }
 
+
+/* ===================== শিক্ষকের হোম, আরও, নোটিশ, হাজিরা ===================== */
+const ymNow = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 7);
+const ymAdd = (ym, k) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+const ymLabel = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1)).toLocaleDateString("bn-BD", { month: "long", year: "numeric", timeZone: "UTC" });
+const TA_COL = { "উপস্থিত": "bg-emerald-100 text-emerald-800", "দেরি": "bg-amber-100 text-amber-800", "অনুপস্থিত": "bg-red-100 text-red-800", "ছুটি": "bg-sky-100 text-sky-800" };
+const taChips = c => `<div class="flex flex-wrap gap-1.5 text-xs">${[["উপস্থিত", c.present], ["দেরি", c.late], ["অনুপস্থিত", c.absent], ["ছুটি", c.leave]].map(x => `<span class="px-2.5 py-1 rounded-full ${TA_COL[x[0]]}">${x[0]} ${bn(x[1])}</span>`).join("")}</div>`;
+const taRate = c => c.rate == null ? "—" : bn(c.rate) + "%";
+const perfGrid = p => `<div class="grid grid-cols-2 gap-2 mt-3 text-sm">
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg text-brand-800">${bn(p.exams)}</b>এ মাসের পরীক্ষা <span class="text-xs text-slate-500">(চালু ${bn(p.examsLive)})</span></div>
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg text-brand-800">${bn(p.attempts)}</b>পরীক্ষায় অংশগ্রহণ</div>
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg text-brand-800">${bn(p.doubts)}</b>ডাউটের উত্তর দিয়েছেন</div>
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg text-brand-800">${p.avgHrs == null ? "—" : bn(p.avgHrs) + " ঘণ্টা"}</b>গড়ে উত্তরের সময়</div>
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg ${p.open ? "text-red-700" : "text-brand-800"}">${bn(p.open)}</b>উত্তরের অপেক্ষায় ডাউট</div>
+  <div class="rounded-xl bg-slate-50 p-3"><b class="block text-lg text-brand-800">${bn(p.resources)}</b>আপলোড করা রিসোর্স</div></div>`;
+
+function vMoreT() {
+  const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
+  $("#view").innerHTML = item("tatt", "📅", "আমার হাজিরা ও পারফরম্যান্স", "মাসে কত দিন এসেছেন ও কাজের হিসাব")
+    + item("tnt", "📢", "নোটিশ", "শিক্ষার্থীদের জন্য নোটিশ লিখুন — মালিকের অনুমোদনের পর যাবে")
+    + item("res", "📚", "রিসোর্স (PDF)", "নিজের বিষয়ের PDF আপলোড করুন")
+    + item("rt", "🗓️", "আমার ক্লাস রুটিন", "রুটিনে আপনার নামের ক্লাস")
+    + `<a href="../games.html" class="block w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><span class="flex items-center gap-4"><span class="text-3xl">🎮</span><span class="min-w-0"><span class="block font-semibold text-brand-800">গেমস</span><span class="block text-xs text-slate-500">সাইটের মজার গেমস খেলুন</span></span></span></a>`;
+  $("#view").onclick = e => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); };
+}
+
+async function vHomeT() {
+  const [a, st, nl] = await Promise.all([api({ action: "t_att", ym: ymNow() }), api({ action: "t_story_list" }), api({ action: "t_notice_list" })]);
+  const sc = { "অপেক্ষায়": ["⏳ অনুমোদনের অপেক্ষায়", "bg-amber-100 text-amber-800"], "অনুমোদিত": ["🟢 চলছে", "bg-emerald-100 text-emerald-800"], "বাতিল": ["❌ বাতিল", "bg-red-100 text-red-800"] };
+  const myS = (st.list || []);
+  const pend = ((nl.list || []).filter(x => !x.approved)).length;
+  $("#view").innerHTML = card(`<p class="font-bold text-lg text-brand-800">স্বাগতম, ${esc(TEACH.name)} 👋</p><p class="text-xs text-slate-500">📘 ${esc((TEACH.subjects || []).join(", "))}</p>`)
+    + card(`${h3("📖 স্টোরি")}<button type="button" id="hStNew" class="${btnP} w-full">＋ স্টোরি দিন</button><p class="text-xs text-slate-500 mt-2">আপনার স্টোরি মালিকের অনুমোদনের পর সবার স্টোরি-স্ট্রিপে "👨‍🏫 শিক্ষক" নামে দেখাবে।</p>`
+      + (myS.length ? myS.map(x => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 mt-2"><div class="min-w-0"><p class="text-sm truncate">${x.type === "text" ? esc(x.text) : "📷 ছবির স্টোরি"}</p><span class="text-[11px] px-2 py-0.5 rounded-full ${(sc[x.status] || sc["অপেক্ষায়"])[1]}">${(sc[x.status] || sc["অপেক্ষায়"])[0]}</span></div><button type="button" data-sd="${esc(x.id)}" class="${btnS} !px-3" aria-label="মুছুন" title="মুছুন">🗑</button></div>`).join("") : ""))
+    + (a.ok ? card(`${h3("📅 " + ymLabel(a.att.ym) + "-এর হাজিরা")}${taChips(a.att.sum)}<p class="text-sm mt-2">উপস্থিতির হার: <b>${taRate(a.att.sum)}</b></p><button type="button" data-go="tatt" class="${btnS} mt-3 w-full">বিস্তারিত ও পারফরম্যান্স দেখুন</button>`) : "")
+    + `<div class="grid grid-cols-2 gap-3"><button type="button" data-go="tnt" class="${btnS} py-3">📢 নোটিশ${pend ? ` <b class="ml-1 px-2 rounded-full bg-amber-500 text-white text-xs">${bn(pend)}</b>` : ""}</button><a href="../games.html" class="${btnS} py-3 text-center">🎮 গেমস</a></div>`;
+  $("#hStNew").onclick = () => stories("n");
+  $("#view").onclick = async e => {
+    const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
+    const d = e.target.closest("[data-sd]");
+    if (d && confirm("স্টোরিটি মুছবেন?")) { const r = await apiPost({ action: "t_story_del", id: d.dataset.sd }); if (!r.ok) return toast(r.error || "হয়নি।", true); toast("মোছা হয়েছে"); vHomeT(); }
+  };
+}
+
+let TNL = [];
+async function vNotT() {
+  const d = await api({ action: "t_notice_list" });
+  if (!d.ok) return failView(d);
+  TNL = d.list;
+  $("#view").innerHTML = `<button id="tnNew" type="button" class="${btnP} w-full mb-3">➕ নতুন নোটিশ</button><p class="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">ℹ️ আপনার নোটিশ আগে <b>অনুমোদনের অপেক্ষায়</b> থাকে। কোচিংয়ের মালিক অনুমোদন দিলে সাইটে আসবে এবং শিক্ষার্থীদের ফোনে নোটিফিকেশন যাবে। অনুমোদনের আগে বদলানো বা মোছা যায়।</p>`
+    + (TNL.length ? TNL.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p><span class="shrink-0 text-xs px-2 py-1 rounded-full ${x.approved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${x.approved ? "🟢 অনুমোদিত" : "⏳ অপেক্ষায়"}</span></div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}${x.cls ? " • শ্রেণি: " + esc(x.cls) : " • সব শ্রেণি"}</p>${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}${x.approved ? "" : `<button type="button" data-tn="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button>`}`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ দেননি।</p>'));
+  $("#tnNew").onclick = () => tNoticeForm(null);
+  $("#view").onclick = e => { const b = e.target.closest("[data-tn]"); if (b) tNoticeForm(TNL[+b.dataset.tn]); };
+}
+function tNoticeForm(x) {
+  const n = !x; x = x || { row: 0, type: "শিক্ষকের নোটিশ", title: "", body: "", color: "নীল", cls: "" };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন নোটিশ" : "নোটিশ সম্পাদনা"}</p>
+    <form id="tnF" class="grid gap-3" novalidate>
+      ${fld("শিরোনাম", `<input id="tnT" class="${inp}" maxlength="150" value="${esc(x.title)}">`)}
+      ${fld("বিবরণ", `<textarea id="tnB" rows="4" maxlength="800" class="${inp}">${esc(x.body)}</textarea>`)}
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="tnY" class="${inp}" maxlength="40" value="${esc(x.type)}">`)}${fld("রং", sel("tnC", ["নীল", "হলুদ", "লাল"], x.color), "লাল = জরুরি")}</div>
+      ${fld("কোন শ্রেণির জন্য", `<input id="tnS" class="${inp}" maxlength="80" value="${esc(x.cls)}" placeholder="খালি = সব শ্রেণি; অথবা নবম, দশম">`, "শুধু এই শ্রেণির শিক্ষার্থীদের কাছে নোটিফিকেশন যাবে।")}
+      ${errBox()}
+      <button id="tnGo" type="submit" class="${btnP}">অনুমোদনের জন্য পাঠান</button>
+      ${n ? "" : `<button id="tnDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 নোটিশ মুছুন</button>`}
+    </form>`);
+  $("#tnF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#tnGo"); b.disabled = true;
+    const r = await apiPost({ action: "t_notice_save", row: x.row, title: v$("tnT"), body: v$("tnB"), type: v$("tnY"), color: v$("tnC"), cls: v$("tnS") });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("জমা হয়েছে ✅ — অনুমোদনের অপেক্ষায়"); sheetClose(); vNotT();
+  };
+  if (!n) $("#tnDel").onclick = async () => {
+    if (!confirm("নোটিশটি মুছবেন?")) return;
+    const r = await apiPost({ action: "t_notice_del", row: x.row, title: x.title });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vNotT();
+  };
+}
+
+let TAYM = "";
+async function vTattT() {
+  TAYM = TAYM || ymNow();
+  const d = await api({ action: "t_att", ym: TAYM });
+  if (!d.ok) return failView(d);
+  const a = d.att;
+  $("#view").innerHTML = card(`<div class="flex items-center justify-between gap-2"><button type="button" id="taP" class="${btnS} !px-4" aria-label="আগের মাস">‹</button><b class="text-brand-800">${ymLabel(a.ym)}</b><button type="button" id="taN" class="${btnS} !px-4" aria-label="পরের মাস" ${a.ym >= ymNow() ? "disabled" : ""}>›</button></div>`)
+    + card(`${h3("📅 হাজিরা")}${taChips(a.sum)}<p class="text-sm mt-2">উপস্থিতির হার: <b>${taRate(a.sum)}</b> <span class="text-xs text-slate-500">(ছুটি বাদে)</span></p>`)
+    + card(`${h3("📈 পারফরম্যান্স")}<p class="text-xs text-slate-500">এই মাসের কাজের হিসাব (নিজে নিজে গোনা হয়)।</p>${perfGrid(a.perf)}`)
+    + card(`${h3("🗓️ দিন ধরে")}` + (a.days.length ? a.days.map(x => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 first:border-0"><span class="text-sm">${esc(x.date.slice(8, 10) ? bn(+x.date.slice(8, 10)) : "")} ${esc(ymLabel(a.ym).split(" ")[0])}${x.note ? ` <span class="text-xs text-slate-500">— ${esc(x.note)}</span>` : ""}</span><span class="text-xs px-2.5 py-1 rounded-full ${TA_COL[x.st] || ""}">${esc(x.st)}</span></div>`).join("") : '<p class="text-sm text-slate-500 text-center py-4">এ মাসে এখনো হাজিরা তোলা হয়নি।</p>'));
+  $("#taP").onclick = () => { TAYM = ymAdd(TAYM, -1); vTattT(); };
+  $("#taN").onclick = () => { TAYM = ymAdd(TAYM, 1); vTattT(); };
+}
+
+/* ---- অ্যাডমিন: শিক্ষকের হাজিরা ও মাসিক পারফরম্যান্স ---- */
+let TAH = { mode: "day", date: "", ym: "" };
+async function vTah() {
+  const todayS = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  TAH.date = TAH.date || todayS; TAH.ym = TAH.ym || ymNow();
+  const seg = `<div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 mb-3"><button type="button" data-m="day" class="py-2 rounded-lg text-sm font-semibold ${TAH.mode === "day" ? "bg-white text-brand-800 shadow-sm" : "text-slate-600"}">✅ হাজিরা দিন</button><button type="button" data-m="mon" class="py-2 rounded-lg text-sm font-semibold ${TAH.mode === "mon" ? "bg-white text-brand-800 shadow-sm" : "text-slate-600"}">📈 মাসিক হিসাব</button></div>`;
+  const wire = () => { $("#view").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { TAH.mode = b.dataset.m; vTah(); }); };
+  if (TAH.mode === "mon") {
+    const d = await api({ action: "a_ta_month", ym: TAH.ym });
+    if (!d.ok) return failView(d);
+    $("#view").innerHTML = seg + card(`<div class="flex items-center justify-between gap-2"><button type="button" id="tmP" class="${btnS} !px-4" aria-label="আগের মাস">‹</button><b class="text-brand-800">${ymLabel(d.ym)}</b><button type="button" id="tmN" class="${btnS} !px-4" aria-label="পরের মাস" ${d.ym >= ymNow() ? "disabled" : ""}>›</button></div>`)
+      + (d.list.length ? d.list.map(t => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(t.name)}</p><p class="text-xs text-violet-700">📘 ${esc(t.subjects.join(", "))}</p></div><div class="text-right shrink-0"><b class="text-lg text-brand-800">${taRate(t.sum)}</b><span class="block text-[11px] text-slate-500">উপস্থিতি</span></div></div><div class="mt-2">${taChips(t.sum)}</div>${perfGrid(t.perf)}`)).join("") : card('<p class="text-center text-slate-500 py-6">আগে "শিক্ষক" পাতা থেকে শিক্ষক যোগ করুন।</p>'));
+    wire(); $("#tmP").onclick = () => { TAH.ym = ymAdd(TAH.ym, -1); vTah(); }; $("#tmN").onclick = () => { TAH.ym = ymAdd(TAH.ym, 1); vTah(); };
+    return;
+  }
+  const d = await api({ action: "a_ta_day", date: TAH.date });
+  if (!d.ok) return failView(d);
+  const cur = {}; d.list.forEach(t => cur[t.id] = { st: t.st, note: t.note });
+  const draw = () => {
+    $("#view").innerHTML = seg + card(`${fld("তারিখ", `<input id="tdD" type="date" class="${inp}" max="${todayS}" value="${esc(TAH.date)}">`)}`)
+      + (d.list.length ? d.list.map(t => card(`<p class="font-semibold">${esc(t.name)} <span class="text-xs text-violet-700 font-normal">📘 ${esc(t.subjects.join(", "))}</span></p>
+        <div class="grid grid-cols-4 gap-1.5 mt-2">${["উপস্থিত", "দেরি", "অনুপস্থিত", "ছুটি"].map(s => `<button type="button" data-t="${esc(t.id)}" data-s="${s}" class="py-2 rounded-lg text-xs font-semibold border ${cur[t.id].st === s ? TA_COL[s] + " border-transparent ring-2 ring-offset-1 ring-brand-500" : "bg-white text-slate-600 border-slate-300"}">${s}</button>`).join("")}</div>
+        <input data-nt="${esc(t.id)}" class="${inp} mt-2 text-sm" maxlength="120" placeholder="মন্তব্য (ঐচ্ছিক)" value="${esc(cur[t.id].note)}">`)).join("") + `${errBox()}<button type="button" id="tdSave" class="${btnP} w-full">হাজিরা সংরক্ষণ করুন</button>` : card('<p class="text-center text-slate-500 py-6">আগে "শিক্ষক" পাতা থেকে শিক্ষক যোগ করুন।</p>'));
+    wire();
+    $("#tdD").onchange = () => { if ($("#tdD").value) { TAH.date = $("#tdD").value; vTah(); } };
+    $("#view").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const o = cur[b.dataset.t]; o.st = o.st === b.dataset.s ? "" : b.dataset.s; draw(); });
+    $("#view").querySelectorAll("[data-nt]").forEach(i => i.oninput = () => { cur[i.dataset.nt].note = i.value; });
+    const sv = $("#tdSave"); if (sv) sv.onclick = async () => {
+      sv.disabled = true;
+      const r = await apiPost({ action: "a_ta_save", date: TAH.date, items: JSON.stringify(d.list.map(t => ({ id: t.id, st: cur[t.id].st, note: cur[t.id].note }))) });
+      sv.disabled = false;
+      if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+      toast("হাজিরা সংরক্ষিত ✅");
+    };
+  };
+  draw();
+}
+
 /* ===================== পরিসংখ্যান ===================== */
 function barChart(items, opt = {}) {   // items: [{l, v, v2?}]
   const W = 320, H = 130, L = 6, B = 20, T = 8, max = Math.max(opt.max || 0, ...items.map(x => Math.max(x.v || 0, x.v2 || 0)), 1), n = items.length, bw = (W - L * 2) / n;
@@ -1585,11 +1722,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
-  $("#view").innerHTML = item("th", "👨‍🏫", "শিক্ষক", "শিক্ষক যোগ করুন, বিষয় ঠিক করুন — তাঁরা নিজের বিষয়ের পরীক্ষা, রিসোর্স ও ডাউট দেখবেন")
+  $("#view").innerHTML = item("tah", "📅", "শিক্ষকের হাজিরা ও পারফরম্যান্স", "প্রতিদিনের হাজিরা দিন, মাসে কে কত দিন এলেন ও কাজের হিসাব দেখুন")
+    + item("th", "👨‍🏫", "শিক্ষক", "শিক্ষক যোগ করুন, বিষয় ঠিক করুন — তাঁরা নিজের বিষয়ের পরীক্ষা, রিসোর্স ও ডাউট দেখবেন")
     + item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
     + item("pw", "🔑", "পাসওয়ার্ড রিসেট", "শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড বসান")
     + item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
@@ -2165,9 +2303,18 @@ async function vNot() {
   NL = d.list;
   const cc = { "লাল": "border-red-300 bg-red-50", "হলুদ": "border-amber-300 bg-amber-50", "নীল": "border-sky-200 bg-sky-50" };
   $("#view").innerHTML = `<button id="nNew" type="button" class="${btnP} w-full mb-4">➕ নতুন নোটিশ</button><p class="text-xs text-slate-500 mb-3">সাইটে সবচেয়ে নতুন কয়েকটি দেখায়। এখানে ওপরেরটি সবচেয়ে নতুন।</p>`
-    + (NL.length ? NL.map((x, i) => `<div class="rounded-2xl border ${cc[x.color] || cc["নীল"]} p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p>${x.show ? "" : '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-700">লুকানো</span>'}</div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}</p>${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}<button type="button" data-n="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ নেই।</p>'));
+    + (NL.length ? NL.map((x, i) => `<div class="rounded-2xl border ${cc[x.color] || cc["নীল"]} p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.title)}</p>${x.show ? "" : x.owner ? '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">অনুমোদনের অপেক্ষায়</span>' : '<span class="shrink-0 text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-700">লুকানো</span>'}</div><p class="text-xs text-slate-500">${esc(x.type)} • ${esc(x.date)}</p>${x.owner ? `<p class="text-[11px] text-violet-700 mt-1">👨‍🏫 ${esc(x.ownerName || x.owner)}${x.cls ? " • শ্রেণি: " + esc(x.cls) : ""}</p>` : ""}${x.body ? `<p class="text-sm mt-2 whitespace-pre-line">${esc(x.body)}</p>` : ""}<div class="flex gap-2 mt-3"><button type="button" data-n="${i}" class="${btnS} !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button>${!x.show && x.owner ? `<button type="button" data-ok="${i}" class="${btnP} !px-4">✅ অনুমোদন দিন</button>` : ""}</div></div>`).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো নোটিশ নেই।</p>'));
   $("#nNew").onclick = () => noticeForm(null);
-  $("#view").onclick = e => { const b = e.target.closest("[data-n]"); if (b) noticeForm(NL[+b.dataset.n]); };
+  $("#view").onclick = async e => {
+    const a = e.target.closest("[data-ok]");
+    if (a) {
+      const x = NL[+a.dataset.ok]; a.disabled = true;
+      const r = await apiPost({ action: "a_notice_save", row: x.row, title: x.title, body: x.body, type: x.type, color: x.color, date: x.date, show: "হ্যাঁ" });
+      if (!r.ok) { a.disabled = false; return toast(r.error || "হয়নি।", true); }
+      toast("অনুমোদিত ✅ — শিক্ষার্থীদের কাছে নোটিফিকেশন যাবে"); return vNot();
+    }
+    const b = e.target.closest("[data-n]"); if (b) noticeForm(NL[+b.dataset.n]);
+  };
 }
 function noticeForm(x) {
   const n = !x; x = x || { row: 0, type: "সাধারণ নোটিশ", date: new Date().toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }), title: "", body: "", color: "নীল", show: true };
