@@ -1503,6 +1503,16 @@ function exAuth(mode, msg, then) {
   if (!au.fb) { exOpen(`${exTop("সাইন ইন")}<p class="text-center text-slate-600 py-16">সাইন ইন এই মুহূর্তে চালু করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</p>`); return; }
   exOpen(`${exTop(up ? "সাইন আপ (নতুন অ্যাকাউন্ট)" : "সাইন ইন")}
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 grid gap-4">
+      <div role="group" aria-label="আপনি কে" class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+        <button type="button" id="auRoleS" aria-pressed="true" class="py-2.5 rounded-lg text-sm font-semibold bg-white text-brand-800 shadow-sm">🎓 শিক্ষার্থী</button>
+        <button type="button" id="auRoleT" aria-pressed="false" class="py-2.5 rounded-lg text-sm font-semibold text-slate-600">👨‍🏫 শিক্ষক</button>
+      </div>
+      <div id="auTea" class="hidden grid gap-3">
+        <p class="text-sm text-slate-700">আপনি কোচিংয়ের নিবন্ধিত শিক্ষক হলে নিজের Google অ্যাকাউন্ট দিয়ে শিক্ষক-প্যানেলে সাইন ইন করুন। সেখানে নিজের বিষয়ের পরীক্ষা বানানো, ফল বিশ্লেষণ, রিসোর্স আপলোড, ডাউটের উত্তর ও ক্লাস রুটিন দেখা যায়।</p>
+        <a href="admin/" class="w-full text-center py-3.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-lg">👨‍🏫 শিক্ষক-প্যানেলে যান</a>
+        <p class="text-xs text-slate-500">শিক্ষক হিসেবে নিবন্ধিত না থাকলে কোচিংয়ের মালিকের সাথে যোগাযোগ করুন।</p>
+      </div>
+      <div id="auStu" class="grid gap-4">
       <p class="text-sm text-slate-600">${au.then ? "পরীক্ষা দিতে সাইন ইন ও মোবাইল যাচাই করতে হয়। " : ""}সাইন ইন করলে আপনার ফল জমা থাকে, নাম-মোবাইল নিজে থেকে বসে যায়, এবং জমা দেওয়ার পরপরই সঠিক উত্তর ও ব্যাখ্যা দেখা যায়।</p>
       ${/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent) ? '<p class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">⚠ আপনি ফেসবুক/মেসেঞ্জারের ভেতরের ব্রাউজারে আছেন। এখানে "Google দিয়ে চালিয়ে যান" কাজ নাও করতে পারে। ওপরের ⋮ বা ••• মেনু থেকে <b>"Chrome-এ খুলুন"</b> চাপুন, অথবা নিচে ইমেইল দিয়ে সাইন ইন করুন।</p>' : ""}
       <p class="text-xs text-slate-500">সাইন ইন বা সাইন আপ করে আপনি আমাদের <button type="button" data-legal="privacy" class="underline text-brand-700">গোপনীয়তা নীতি</button> ও <button type="button" data-legal="terms" class="underline text-brand-700">শর্তাবলি</button> মেনে নিচ্ছেন। ১৮ বছরের কম বয়সীরা অভিভাবকের জানা অনুযায়ী সাইন ইন করবে।</p>
@@ -1523,7 +1533,15 @@ function exAuth(mode, msg, then) {
         ${up ? "" : '<button type="button" id="auForgot" class="text-slate-500 underline">পাসওয়ার্ড ভুলে গেছেন?</button>'}
       </div>
       <p class="text-xs text-slate-500">Facebook/Messenger-এর ভেতরের ব্রাউজারে Google সাইন ইন নাও চলতে পারে — তখন Chrome-এ সাইটটি খুলুন অথবা ইমেইল দিয়ে সাইন ইন করুন। আমরা আপনার পাসওয়ার্ড দেখতে বা জমা রাখতে পারি না।</p>
+      </div>
     </div>`);
+  const roleSet = t => {
+    $("#auStu").classList.toggle("hidden", t); $("#auTea").classList.toggle("hidden", !t);
+    const on = "bg-white text-brand-800 shadow-sm", off = "text-slate-600";
+    $("#auRoleS").className = "py-2.5 rounded-lg text-sm font-semibold " + (t ? off : on); $("#auRoleT").className = "py-2.5 rounded-lg text-sm font-semibold " + (t ? on : off);
+    $("#auRoleS").setAttribute("aria-pressed", String(!t)); $("#auRoleT").setAttribute("aria-pressed", String(t));
+  };
+  $("#auRoleS").addEventListener("click", () => roleSet(false)); $("#auRoleT").addEventListener("click", () => roleSet(true));
   const err = (t, good) => { const p = $("#auErr"); if (!p) return; p.textContent = t; p.className = "text-sm rounded-lg px-3 py-2 " + (good ? "text-emerald-800 bg-emerald-50 border border-emerald-200" : "text-red-700 bg-red-50 border border-red-200"); };
   const busy = on => { const b = $("#auGo"); if (b) { b.disabled = on; b.textContent = on ? "অপেক্ষা করুন…" : (up ? "সাইন আপ করুন" : "সাইন ইন করুন"); } };
   $("#auSwitch").addEventListener("click", () => exAuth(up ? "in" : "up"));

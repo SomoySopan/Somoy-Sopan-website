@@ -115,7 +115,16 @@ const h3 = t => `<h3 class="font-semibold text-brand-800 mb-3">${t}</h3>`;
 let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", tab: "home" };
 let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
 const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
-async function api(params) {
+let TEACH = null;
+const T_OK = new Set(["exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "doubt_list", "doubt_reply", "rt_list"]);
+function tMap(params) {   // শিক্ষক হলে a_ কাজ → t_ কাজ (সার্ভার আবার যাচাই করে); অনুমতি নেই এমনটা পাঠানোই হয় না
+  if (!TEACH || !/^a_/.test(params.action || "")) return null;
+  const k = params.action.slice(2);
+  if (!T_OK.has(k)) return { ok: false, error: "এটি শিক্ষকের জন্য নয়।", code: "input" };
+  params.action = "t_" + k; return null;
+}
+async function api(params, quiet) {
+  const bad = tMap(params); if (bad) return bad;
   const u = new URL(CONFIG.examApi);
   if (user) { try { params.idt = await user.getIdToken(); } catch (e) {} }
   if (S2) params.s2 = S2;
@@ -124,7 +133,7 @@ async function api(params) {
   let d;
   try { const r = await fetch(u.toString(), { cache: "no-store" }); d = await r.json(); } catch (e) { return { ok: false, error: "ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।", code: "net" }; }
   if (d && d.code === "auth" && fb) fb.signOut().catch(() => {});
-  if (d && d.code === "forbidden") gate("denied");
+  if (d && d.code === "forbidden" && !quiet && !TEACH) gate("denied");
   if (d && d.code === "need2fa") { s2Set(""); gate("code"); }
   return d;
 }
@@ -135,8 +144,8 @@ function gate(mode) {
   const msg = $("#gateMsg"), gi = $("#gIn"), go = $("#gOut");
   gi.classList.add("hidden"); go.classList.add("hidden"); $("#gCodeBox").classList.add("hidden");
   if (mode === "code") { msg.textContent = "অথেন্টিকেটর অ্যাপ খুলে ৬ অঙ্কের কোডটি দিন।"; $("#gCodeBox").classList.remove("hidden"); go.classList.remove("hidden"); $("#gCode").value = ""; setTimeout(() => $("#gCode").focus(), 50); return; }
-  if (mode === "in") { msg.textContent = "মালিকের Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"; gi.classList.remove("hidden"); }
-  else if (mode === "denied") { msg.innerHTML = "এই অংশ শুধু কোচিংয়ের মালিকের জন্য।<br><span class='text-xs text-slate-500'>" + esc((user && user.email) || "") + "</span>"; go.classList.remove("hidden"); }
+  if (mode === "in") { msg.textContent = "মালিক বা নিবন্ধিত শিক্ষক — আপনার Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"; gi.classList.remove("hidden"); }
+  else if (mode === "denied") { msg.innerHTML = "এই অংশ শুধু কোচিংয়ের মালিক ও নিবন্ধিত শিক্ষকদের জন্য।<br><span class='text-xs text-slate-500'>" + esc((user && user.email) || "") + "</span>"; go.classList.remove("hidden"); }
   else if (mode === "fail") { msg.textContent = "সাইন ইন ব্যবস্থা চালু করা যায়নি। ইন্টারনেট দেখে পাতাটি রিফ্রেশ করুন।"; }
   else msg.textContent = "লোড হচ্ছে…";
 }
@@ -158,10 +167,23 @@ async function init() {
 }
 async function enterApp() {
   $("#gateMsg").textContent = "যাচাই করা হচ্ছে…";
-  const d = await api({ action: "a_overview" });
-  if (!d.ok) { if (d.code === "forbidden" || d.code === "need2fa") return; $("#gateMsg").textContent = d.error || "লোড করা যায়নি।"; $("#gOut").classList.remove("hidden"); return; }
+  TEACH = null;
+  const d = await api({ action: "a_overview" }, true);
+  if (!d.ok && d.code === "forbidden") {
+    const t = await api({ action: "t_me" }, true);
+    if (t.ok) { TEACH = t; return enterTeacher(); }
+    return gate("denied");
+  }
+  if (!d.ok) { if (d.code === "need2fa") return; $("#gateMsg").textContent = d.error || "লোড করা যায়নি।"; $("#gOut").classList.remove("hidden"); return; }
+  document.querySelector("header .text-gold-400").textContent = "অ্যাডমিন";
   S.ov = d; $("#who").textContent = user.email; $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
   go(S.tab || "home");
+}
+function enterTeacher() {
+  const hd = document.querySelector("header .text-gold-400"); if (hd) hd.textContent = "শিক্ষক";
+  S.ov = null; S.tab = "exm"; $("#who").textContent = (TEACH.name || "") + " • " + (TEACH.subjects || []).join(", ");
+  $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
+  go("exm");
 }
 $("#gCodeGo").addEventListener("click", async () => {
   const b = $("#gCodeGo"), er = $("#gCodeErr"); er.classList.add("hidden"); b.disabled = true;
@@ -177,19 +199,21 @@ $("#gIn").addEventListener("click", async () => {
 });
 const signOut = async () => { try { await fb.signOut(); } catch (e) {} };
 $("#gOut").addEventListener("click", signOut); $("#out").addEventListener("click", signOut);
-$("#refresh").addEventListener("click", async () => { S.students = null; const d = await api({ action: "a_overview" }); if (d.ok) S.ov = d; go(S.tab); });
+$("#refresh").addEventListener("click", async () => { if (TEACH) return go(S.tab); S.students = null; const d = await api({ action: "a_overview" }); if (d.ok) S.ov = d; go(S.tab); });
 
 /* ===================== ট্যাব ===================== */
 const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
+const TTABS = [["exm", "📝", "পরীক্ষা"], ["res", "📚", "রিসোর্স"], ["dbt", "❓", "ডাউট"], ["rt", "🗓️", "রুটিন"]];
 function go(tab, arg) {
+  if (TEACH && !["exm", "qs", "res", "dbt", "rt"].includes(tab)) tab = "exm";
   S.tab = tab; sheetClose();
-  const act = SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
-  $("#back").classList.toggle("hidden", !(SUBTABS.includes(tab) && tab !== "qs"));
-  $("#tabs > div").innerHTML = TABS.map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
+  const act = TEACH ? (tab === "qs" ? "exm" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
+  $("#back").classList.toggle("hidden", TEACH ? tab !== "qs" : !(SUBTABS.includes(tab) && tab !== "qs"));
+  $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, rt: vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ home: vHome, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
-$("#backBtn").addEventListener("click", () => go("more"));
+$("#backBtn").addEventListener("click", () => go(TEACH ? "exm" : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
 const failView = d => { $("#view").innerHTML = card(`<p class="text-red-700 text-sm">${esc((d && d.error) || "লোড করা যায়নি।")}</p><button type="button" class="${btnS} mt-3" onclick="go(S.tab)">আবার চেষ্টা</button>`); };
 async function students() {
@@ -1288,15 +1312,67 @@ async function vDbt() {
   if (!d.ok) return failView(d);
   const pend = d.list.filter(x => !x.answer).length;
   $("#view").innerHTML = card(`${h3("❓ ডাউট বক্স")}<p class="text-sm text-slate-600">উত্তরের অপেক্ষায় <b>${bn(pend)}টি</b>। উত্তর দিলে শিক্ষার্থী নিজের "আমার পাতা" থেকে দেখবে।</p>`)
-    + (d.list.length ? d.list.map((x, i) => `<div class="rounded-2xl border p-4 mb-3 ${x.answer ? "bg-white border-slate-100" : "bg-amber-50 border-amber-200"}"><div class="flex justify-between gap-2"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.roll)} • ${esc(x.cls)}</span></p>${x.subject ? `<span class="text-xs rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 h-fit">${esc(x.subject)}</span>` : ""}</div>
+    + (d.list.length ? d.list.map((x, i) => `<div class="rounded-2xl border p-4 mb-3 ${x.answer ? "bg-white border-slate-100" : "bg-amber-50 border-amber-200"}"><div class="flex justify-between gap-2"><p class="font-semibold">${esc(x.name || "শিক্ষার্থী")} <span class="text-xs text-slate-500">${esc(x.roll || "")}${x.roll ? " • " : ""}${esc(x.cls)}</span></p>${x.subject ? `<span class="text-xs rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 h-fit">${esc(x.subject)}</span>` : ""}</div>
       <p class="text-sm mt-1" style="white-space:pre-line">${esc(x.q)}</p>${x.answer ? `<p class="text-sm mt-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2" style="white-space:pre-line">✅ ${esc(x.answer)}</p>` : ""}
       <button type="button" data-d="${i}" class="${btnS} mt-3">${x.answer ? "উত্তর বদলান" : "উত্তর দিন"}</button></div>`).join("") : '<p class="text-center text-slate-500 py-10">এখনো কোনো প্রশ্ন আসেনি।</p>');
   $("#view").onclick = e => {
     const b = e.target.closest("[data-d]"); if (!b) return;
     const x = d.list[+b.dataset.d];
-    sheet(`<p class="font-bold text-brand-800">${esc(x.name)}-এর প্রশ্ন</p><p class="text-sm my-2" style="white-space:pre-line">${esc(x.q)}</p><div class="grid gap-3"><textarea id="dbA" rows="5" maxlength="1500" class="${inp}" placeholder="উত্তর লিখুন">${esc(x.answer)}</textarea>${errBox()}<button id="dbGo" type="button" class="${btnP}">উত্তর পাঠান</button></div>`);
+    sheet(`<p class="font-bold text-brand-800">${esc(x.name || "শিক্ষার্থী")}-এর প্রশ্ন</p><p class="text-sm my-2" style="white-space:pre-line">${esc(x.q)}</p><div class="grid gap-3"><textarea id="dbA" rows="5" maxlength="1500" class="${inp}" placeholder="উত্তর লিখুন">${esc(x.answer)}</textarea>${errBox()}<button id="dbGo" type="button" class="${btnP}">উত্তর পাঠান</button></div>`);
     $("#dbGo").onclick = async () => { const r = await api({ action: "a_doubt_reply", id: x.id, answer: $("#dbA").value }); if (!r.ok) return showErr(r.error || "হয়নি।"); toast("উত্তর পাঠানো হয়েছে ✅"); sheetClose(); S.ov = null; vDbt(); };
   };
+}
+
+
+/* ===================== শিক্ষক (অ্যাডমিন) ===================== */
+let THL = [];
+async function vTh() {
+  const d = await api({ action: "a_teachers" });
+  if (!d.ok) return failView(d);
+  THL = d.list;
+  $("#view").innerHTML = `<button id="thNew" type="button" class="${btnP} w-full mb-3">➕ নতুন শিক্ষক</button>
+    <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-3">শিক্ষক এই অ্যাপের (/admin/) লিংকে নিজের Google ইমেইল দিয়ে সাইন ইন করলেই শিক্ষক-প্যানেল পাবেন। তিনি শুধু নিজের বিষয়ে পরীক্ষা বানাতে, নিজের পরীক্ষার ফল (নাম ছাড়া) দেখতে, নিজের রিসোর্স আপলোড করতে, নিজের বিষয়ের ডাউটে উত্তর দিতে ও নিজের ক্লাসের রুটিন দেখতে পারবেন। শিক্ষার্থীদের কোনো তথ্য, ফি, উপস্থিতি, আর্কাইভ বা অন্যের রিসোর্স দেখতে পাবেন না।</p>`
+    + (THL.length ? THL.map((t, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(t.name)}${t.on ? "" : ' <span class="text-[11px] rounded-full bg-slate-200 px-2 py-0.5">বন্ধ</span>'}</p><p class="text-xs text-slate-500 break-all">${esc(t.email)}</p><p class="text-xs text-violet-700 mt-1">📘 ${esc(t.subjects.join(", "))}</p></div><button type="button" data-th="${i}" class="${btnS} !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>'));
+  $("#thNew").onclick = () => thForm(null);
+  $("#view").onclick = e => { const b = e.target.closest("[data-th]"); if (b) thForm(THL[+b.dataset.th]); };
+}
+function thForm(x) {
+  const n = !x; x = x || { id: "", name: "", email: "", subjects: [], phone: "", on: true };
+  sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন শিক্ষক" : "শিক্ষক সম্পাদনা"}</p>
+    <form id="thF" class="grid gap-3" novalidate>
+      ${fld("নাম", `<input id="thN" class="${inp}" maxlength="60" value="${esc(x.name)}" placeholder="যেমন: সজীব কুমার বিশ্বাস">`, "রুটিনে শিক্ষকের যে নাম লেখা আছে ঠিক সেটাই লিখুন — নইলে তাঁর রুটিন মিলবে না।")}
+      ${fld("Google ইমেইল", `<input id="thE" type="email" class="${inp}" maxlength="120" value="${esc(x.email)}" placeholder="name@gmail.com" autocapitalize="none">`, "এই ইমেইল দিয়েই তিনি সাইন ইন করবেন।")}
+      ${fld("বিষয় (কমা দিয়ে)", `<input id="thS" class="${inp}" maxlength="120" value="${esc(x.subjects.join(", "))}" placeholder="গণিত, অর্থনীতি">`, "ডাউট বক্সে শিক্ষার্থী যে বিষয়ের নাম লেখে বা বাছে, তার সাথে মিল থাকলে প্রশ্নটি এই শিক্ষকের কাছে যাবে।")}
+      ${fld("ফোন (ঐচ্ছিক)", `<input id="thP" class="${inp}" inputmode="tel" maxlength="30" value="${esc(x.phone)}">`)}
+      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="thO" type="checkbox" class="w-5 h-5" ${x.on ? "checked" : ""}><span>সক্রিয় <span class="text-xs text-slate-500">(বন্ধ করলে সাইন ইন করতে পারবেন না)</span></span></label>
+      ${errBox()}
+      <button id="thGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
+      ${n ? "" : `<button id="thDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 শিক্ষক মুছুন</button>`}
+    </form>`);
+  $("#thF").onsubmit = async ev => {
+    ev.preventDefault(); const b = $("#thGo"); b.disabled = true;
+    const r = await apiPost({ action: "a_teacher_save", id: x.id, name: v$("thN"), email: v$("thE"), subjects: v$("thS"), phone: v$("thP"), on: $("#thO").checked ? "হ্যাঁ" : "না" });
+    b.disabled = false;
+    if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
+    toast("সংরক্ষিত ✅"); sheetClose(); vTh();
+  };
+  if (!n) $("#thDel").onclick = async () => {
+    if (!confirm(`"${x.name}"-কে শিক্ষকের তালিকা থেকে মুছবেন? (তাঁর বানানো পরীক্ষা ও রিসোর্স থেকে যাবে)`)) return;
+    const r = await apiPost({ action: "a_teacher_del", id: x.id });
+    if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
+    toast("মোছা হয়েছে"); sheetClose(); vTh();
+  };
+}
+
+/* ===================== শিক্ষকের রুটিন (শুধু দেখা) ===================== */
+async function vRtT() {
+  const d = await api({ action: "a_rt_list" });
+  if (!d.ok) return failView(d);
+  const items = d.items || [], DN = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহস্পতি", "শুক্র", "শনি"];
+  const key = x => { const a = (x.days || []).filter(n => n >= 0); return a.length ? Math.min.apply(null, a) : 9; };
+  const sorted = items.slice().sort((a, b) => key(a) - key(b) || String(a.time).localeCompare(String(b.time)));
+  $("#view").innerHTML = card(`${h3("🗓️ আমার ক্লাস রুটিন")}<p class="text-xs text-slate-500">রুটিনে আপনার নামে থাকা ক্লাসগুলো। বদলাতে হলে কোচিংয়ের মালিককে বলুন।</p>`)
+    + (sorted.length ? sorted.map(x => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.subject || "ক্লাস")}</p><p class="text-xs text-slate-500">${esc(x.batch)}${x.kind === "ফ্রি" || x.kind === "free" ? " • ফ্রি ক্লাস" : ""}</p>${x.place ? `<p class="text-xs text-slate-500 break-all">📍 ${esc(x.place)}</p>` : ""}</div><div class="text-right shrink-0"><b class="text-brand-800 block">${esc(x.day)}</b><span class="text-xs text-slate-600">${esc(x.time)}</span></div></div>`)).join("") : card('<p class="text-center text-slate-500 py-8">রুটিনে আপনার নামে কোনো ক্লাস পাওয়া যায়নি।<br><span class="text-xs">রুটিনে শিক্ষকের নাম আপনার নিবন্ধিত নামের সাথে মিলতে হবে।</span></p>'));
 }
 
 /* ===================== পরিসংখ্যান ===================== */
@@ -1473,7 +1549,7 @@ function anaRender() {
     ${q.fill ? `<div class="mt-2 grid gap-1.5">${q.fb.map((f, k) => { const lb = fillLabels(q.q)[k] || bn(k + 1), c = f.ok == null ? "bg-slate-400" : f.ok >= 70 ? "bg-emerald-500" : f.ok >= 40 ? "bg-amber-500" : "bg-red-500"; return `<div class="text-xs"><div class="flex items-center gap-2"><span class="w-8 shrink-0 font-bold text-brand-800">(${esc(lb)})</span><div class="flex-1 h-4 rounded bg-slate-100 overflow-hidden"><div class="h-4 ${c}" style="width:${f.ok || 0}%"></div></div><span class="w-12 text-right font-semibold">${f.ok == null ? "—" : bn(f.ok) + "%"}</span></div><p class="ml-10 text-[11px] text-slate-500">সঠিক: <b class="text-emerald-700">${esc((q.ans || [])[k] || "")}</b>${f.top ? ` • সবচেয়ে বেশি ভুল: <b class="text-red-700">"${esc(f.top)}"</b> (${bn(f.topPct)}%)` : ""}${f.bl ? ` • ফাঁকা ${bn(f.bl)}%` : ""}</p></div>`; }).join("")}</div>` : ""}
     <div class="mt-2 grid gap-1">${q.opts.map((o, k) => o ? `<div class="flex items-center gap-2 text-xs"><span class="w-5 shrink-0 font-bold ${k === q.correct ? "text-emerald-700" : k === q.topWrong ? "text-red-700" : ""}">${L[k]}</span><div class="flex-1 h-4 rounded bg-slate-100 overflow-hidden"><div class="h-4 ${k === q.correct ? "bg-emerald-500" : k === q.topWrong ? "bg-red-400" : "bg-slate-400"}" style="width:${q.n ? Math.round(q.cnt[k] * 100 / q.n) : 0}%"></div></div><span class="w-14 text-right">${bn(q.cnt[k])} জন</span></div><p class="text-[11px] text-slate-500 -mt-0.5 ml-7 truncate">${esc(o)}</p>` : "").join("")}</div>
     ${q.topWrong >= 0 && q.topWrongPct >= 15 ? `<p class="text-xs text-red-700 mt-2">⚠ সবচেয়ে বেশি ভুল উত্তর: ${L[q.topWrong]} (${bn(q.topWrongPct)}%) — এই ভুল ধারণা নিয়ে ক্লাসে আলোচনা করতে পারেন।</p>` : ""}`)).join("");
-  h += `<p class="font-semibold text-brand-800 mb-2 mt-4">👥 শিক্ষার্থী ধরে (নামে চাপুন)</p>` + r.students.map((s, i) => `<button type="button" data-st="${i}" class="w-full text-left bg-white rounded-xl border border-slate-200 p-3 mb-2 flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${bn(i + 1)}. ${esc(s.name)}</b><span class="text-xs text-slate-500">${esc(s.cls)} • ${esc(s.phone)}${s.has ? "" : " • বিস্তারিত নেই"}${s.sw ? " • ⚠ অন্য ট্যাবে " + bn(s.sw) + " বার" : ""}</span></span><span class="shrink-0 text-right"><b class="text-brand-800">${bn(s.score)}/${bn(s.total)}</b><span class="block text-xs text-slate-500">${mm(s.secs)}</span></span></button>`).join("");
+  h += `<p class="font-semibold text-brand-800 mb-2 mt-4">${TEACH ? "👥 অংশগ্রহণকারী (নাম গোপন)" : "👥 শিক্ষার্থী ধরে (নামে চাপুন)"}</p>` + r.students.map((s, i) => `<button type="button" ${TEACH ? "" : `data-st="${i}"`} class="w-full text-left bg-white rounded-xl border border-slate-200 p-3 mb-2 flex items-center justify-between gap-2"><span class="min-w-0"><b class="block truncate">${bn(i + 1)}. ${esc(s.name)}</b><span class="text-xs text-slate-500">${[s.cls, s.phone].filter(Boolean).map(esc).join(" • ")}${s.has ? "" : " • বিস্তারিত নেই"}${s.sw ? " • ⚠ অন্য ট্যাবে " + bn(s.sw) + " বার" : ""}</span></span><span class="shrink-0 text-right"><b class="text-brand-800">${bn(s.score)}/${bn(s.total)}</b><span class="block text-xs text-slate-500">${mm(s.secs)}</span></span></button>`).join("");
   $("#anaBody").innerHTML = h;
   $("#anaBody").onclick = async e => {
     const so = e.target.closest("[data-sort]"), st = e.target.closest("[data-st]");
@@ -1509,11 +1585,12 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
-  $("#view").innerHTML = item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+  $("#view").innerHTML = item("th", "👨‍🏫", "শিক্ষক", "শিক্ষক যোগ করুন, বিষয় ঠিক করুন — তাঁরা নিজের বিষয়ের পরীক্ষা, রিসোর্স ও ডাউট দেখবেন")
+    + item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
     + item("pw", "🔑", "পাসওয়ার্ড রিসেট", "শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড বসান")
     + item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
     + item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
@@ -1542,6 +1619,7 @@ function vMore() {
 
 /* ===================== POST (বড় অনুরোধ) ===================== */
 async function apiPost(params) {
+  const bad = tMap(params); if (bad) return bad;
   if (user) { try { params.idt = await user.getIdToken(); } catch (e) {} }
   if (S2) params.s2 = S2;
   let d;
@@ -1550,7 +1628,7 @@ async function apiPost(params) {
     d = await r.json();
   } catch (e) { return { ok: false, error: "ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।", code: "net" }; }
   if (d && d.code === "auth" && fb) fb.signOut().catch(() => {});
-  if (d && d.code === "forbidden") gate("denied");
+  if (d && d.code === "forbidden" && !TEACH) gate("denied");
   if (d && d.code === "need2fa") { s2Set(""); gate("code"); }
   return d;
 }
@@ -1577,11 +1655,12 @@ function ibtn(attr, i, icon, label, cls, aria) {
 }
 function exCard(x, i, now) {
   const s = exMs(x.start), e = exMs(x.end);
-  const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
+  const st = x.archived ? ["আর্কাইভ", "bg-slate-200 text-slate-600"] : (!x.show && (x.owner || TEACH)) ? ["খসড়া — অনুমোদনের অপেক্ষায়", "bg-amber-100 text-amber-800"] : !x.show ? ["লুকানো", "bg-slate-200 text-slate-700"] : now < s ? ["আসছে", "bg-sky-100 text-sky-800"] : now > e ? ["শেষ", "bg-slate-100 text-slate-600"] : ["চলছে", "bg-emerald-100 text-emerald-800"];
   return `<div class="bg-white rounded-xl border border-slate-200 p-3 mb-2">
     <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold leading-snug">${esc(x.title)}${x.kind ? ` <span class="text-[11px] rounded-full bg-brand-50 text-brand-800 px-2 py-0.5 align-middle">${esc(x.kind)}</span>` : ""}</p>${x.chapter ? `<p class="text-xs text-brand-700">📖 ${esc(x.chapter)}</p>` : `<p class="text-[11px] text-amber-700">অধ্যায় দেওয়া নেই — ✏ চেপে যোগ করুন</p>`}<p class="text-xs text-slate-500">${x.clsAll ? "সকল শ্রেণি" : (x.clsList || []).map(n => CLS_BN[n - 1]).join(", ") || esc(x.cls)}</p><p class="text-xs text-slate-500">${bn(x.dur)} মিনিট${x.paid ? " • পেইড " + bn(x.fee) + " টোকেন" : " • ফ্রি"} • ${esc(x.start.replace("T", " "))}</p></div><span class="shrink-0 text-xs px-2 py-0.5 rounded-full font-semibold ${st[1]}">${st[0]}</span></div>
     <p class="text-xs text-slate-500 mt-1">প্রশ্ন <b>${bn(x.qcount)}</b> • অংশগ্রহণ <b>${bn(x.attempts)}</b></p>
-    <div class="grid grid-cols-4 gap-2 mt-2">${ibtn("data-q", i, "❓", "প্রশ্ন", btnP)}${ibtn("data-an", i, "📊", "বিশ্লেষণ", btnS)}${ibtn("data-e", i, "✏", "", btnS, "সম্পাদনা")}${x.archived ? ibtn("data-ar", i, "↩", "ফেরান", btnS + " !border-emerald-300 !text-emerald-800") : ibtn("data-ar", i, "🗄", "আর্কাইভ", btnS)}</div></div>`;
+    ${x.ownerName || x.owner ? `<p class="text-[11px] text-violet-700 mt-1">👨‍🏫 ${esc(x.ownerName || x.owner)}${x.subject ? " • " + esc(x.subject) : ""}</p>` : (TEACH && x.subject ? `<p class="text-[11px] text-violet-700 mt-1">📘 ${esc(x.subject)}</p>` : "")}
+    <div class="grid ${TEACH ? "grid-cols-3" : "grid-cols-4"} gap-2 mt-2">${ibtn("data-q", i, "❓", "প্রশ্ন", btnP)}${ibtn("data-an", i, "📊", "বিশ্লেষণ", btnS)}${ibtn("data-e", i, "✏", "", btnS, "সম্পাদনা")}${TEACH ? "" : x.archived ? ibtn("data-ar", i, "↩", "ফেরান", btnS + " !border-emerald-300 !text-emerald-800") : ibtn("data-ar", i, "🗄", "আর্কাইভ", btnS)}</div></div>`;
 }
 // শ্রেণি → মাস অনুযায়ী ভাঁজকরা তালিকা
 function exGroups(list, tag, now, searching) {
@@ -1618,12 +1697,12 @@ async function vExams() {
   const d = await api({ action: "a_exam_list" });
   if (!d.ok) return failView(d);
   EX = d.list;
-  $("#view").innerHTML = `<div class="grid grid-cols-2 gap-2 mb-3"><button id="exNew" type="button" class="${btnP}">➕ নতুন পরীক্ষা</button><button id="exBld" type="button" class="${btnS} py-2.5">🎲 প্রশ্নব্যাংক থেকে বানান</button></div>
+  $("#view").innerHTML = (TEACH ? `<p class="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">ℹ️ আপনার বানানো পরীক্ষা প্রথমে <b>খসড়া (লুকানো)</b> থাকে। কোচিংয়ের মালিক অনুমোদন দিলে শিক্ষার্থীরা দেখতে পাবে।</p><button id="exNew" type="button" class="${btnP} w-full mb-3">➕ নতুন পরীক্ষা</button>` : `<div class="grid grid-cols-2 gap-2 mb-3"><button id="exNew" type="button" class="${btnP}">➕ নতুন পরীক্ষা</button><button id="exBld" type="button" class="${btnS} py-2.5">🎲 প্রশ্নব্যাংক থেকে বানান</button></div>`) + `
     <div class="relative mb-1"><input id="exSearch" type="search" class="${inp} pr-10" placeholder="🔎 পরীক্ষা খুঁজুন (নাম, শ্রেণি, মাস)" value="${esc(EXQ)}" aria-label="পরীক্ষা খুঁজুন"></div>
     <p id="exCount" class="text-xs text-slate-500 mb-3 px-1"></p><div id="exList"></div>`;
   exRender();
   $("#exNew").onclick = () => exForm(null);
-  $("#exBld").onclick = () => bankForm();
+  if ($("#exBld")) $("#exBld").onclick = () => bankForm();
   $("#exSearch").oninput = e => { EXQ = e.target.value; exRender(); };
   $("#exList").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.k; if (k) EXOPEN[k] = e.target.open; }, true);
   $("#view").onclick = async e => {
@@ -1659,8 +1738,11 @@ function clsPicked() {
 function exForm(x) {
   const n = !x, t = Date.now();
   x = x || { id: "", title: "", cls: "সকল শ্রেণি", start: localDT(t), end: localDT(t + 7 * 86400e3), dur: 20, shuffle: "সব", ans: "সময়সীমা শেষে", show: true, info: "", paid: false, fee: "" };
+  const draftByT = !TEACH && !n && x.owner && !x.show;   // শিক্ষকের খসড়া: অ্যাডমিনের জন্য এক ট্যাপে অনুমোদন
   sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন পরীক্ষা" : "পরীক্ষা সম্পাদনা"}</p>${clsList}
+    ${draftByT ? `<p class="text-sm bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">👨‍🏫 <b>${esc(x.ownerName || x.owner)}</b>-এর খসড়া। প্রশ্ন দেখে নিন; নিচে "সাইটে দেখান" টিক দিয়ে সংরক্ষণ করলে অনুমোদন হবে।</p>` : ""}
     <form id="exF" class="grid gap-3" novalidate>
+      ${TEACH ? fld("বিষয়", sel("xSj", TEACH.subjects, x.subject || TEACH.subjects[0]), "শুধু আপনার নিজের বিষয়ে পরীক্ষা বানানো যাবে।") : ""}
       ${fld("পরীক্ষার নাম", `<input id="xT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত মডেল টেস্ট ১">`)}
       ${fld("কোন কোন শ্রেণির জন্য", clsBoxes(x), "একাধিক শ্রেণি টিক দিতে পারেন। 'সকল শ্রেণি' টিক দিলে সবাই দেখবে।")}
       ${fld("পরীক্ষার ধরন (ঐচ্ছিক)", `<input id="xKd" list="kindl" class="${inp}" maxlength="40" value="${esc(x.kind || "")}" placeholder="তালিকা থেকে বাছুন বা নিজে লিখুন"><datalist id="kindl">${EX_KINDS.map(k => `<option value="${k}">`).join("")}</datalist>`, "যেমন মডেল টেস্ট, সাপ্তাহিক পরীক্ষা। নিজের মতো নতুন ধরনও লিখতে পারেন।")}
@@ -1668,26 +1750,26 @@ function exForm(x) {
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${fld("শুরু", `<input id="xS" type="datetime-local" class="${inp}" value="${esc(x.start)}">`)}${fld("শেষ", `<input id="xE" type="datetime-local" class="${inp}" value="${esc(x.end)}">`)}</div>
       ${fld("পরীক্ষার সময় (মিনিট)", `<input id="xD" type="number" inputmode="numeric" min="1" max="600" class="${inp}" value="${esc(x.dur)}">`)}
       <div class="grid grid-cols-2 gap-3">${fld("এলোমেলো", sel("xH", ["সব", "শুধু প্রশ্ন", "না"], x.shuffle), "")}${fld("উত্তর কখন দেখাবে", sel("xA", ["সময়সীমা শেষে", "জমার পরপরই"], x.ans))}</div>
-      <div class="grid grid-cols-2 gap-3">${fld("ফ্রি / পেইড", sel("xP", ["ফ্রি", "পেইড"], x.paid ? "পেইড" : "ফ্রি"), "ফ্রি = সবাই দেখবে। পেইড = শুধু বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="xF" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`)}</div>
+      <div class="${TEACH ? "hidden " : ""}grid grid-cols-2 gap-3">${fld("ফ্রি / পেইড", sel("xP", ["ফ্রি", "পেইড"], x.paid ? "পেইড" : "ফ্রি"), "ফ্রি = সবাই দেখবে। পেইড = শুধু বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="xF" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`)}</div>
       ${fld("নির্দেশনা (ঐচ্ছিক)", `<textarea id="xI" rows="3" maxlength="400" class="${inp}">${esc(x.info)}</textarea>`)}
-      <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="xW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান <span class="text-xs text-slate-500">(বন্ধ করলে লুকানো থাকবে)</span></span></label>
+      <label class="${TEACH ? "hidden " : ""}flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="xW" type="checkbox" class="w-5 h-5" ${x.show || draftByT ? "checked" : ""}><span>সাইটে দেখান <span class="text-xs text-slate-500">(বন্ধ করলে লুকানো থাকবে)</span></span></label>
       ${errBox()}
       <button id="xGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
-      ${n ? "" : `<button id="xDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 পরীক্ষাটি মুছুন</button>`}
+      ${n || TEACH ? "" : `<button id="xDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 পরীক্ষাটি মুছুন</button>`}
     </form>`);
   $("#exF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#xGo"); b.disabled = true; b.textContent = "সংরক্ষণ হচ্ছে…";
     if (!clsPicked()) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr("অন্তত একটি শ্রেণি টিক দিন (বা 'সকল শ্রেণি')।"); }
-    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: clsPicked(), kind: v$("xKd"), chapter: v$("xCh"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_exam_save", id: x.id, title: v$("xT"), cls: clsPicked(), kind: v$("xKd"), chapter: v$("xCh"), start: v$("xS"), end: v$("xE"), dur: v$("xD"), shuffle: v$("xH"), ans: v$("xA"), paid: v$("xP"), fee: v$("xF"), info: v$("xI"), show: $("#xW").checked ? "হ্যাঁ" : "না", subject: TEACH ? v$("xSj") : undefined });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
     const ttl = v$("xT");
-    toast("সংরক্ষিত ✅"); sheetClose(); if (n) go("qs", { id: r.id, title: ttl }); else vExams();
+    toast(TEACH && n ? "খসড়া সংরক্ষিত ✅ এবার প্রশ্ন যোগ করুন" : "সংরক্ষিত ✅"); sheetClose(); if (n) go("qs", { id: r.id, title: ttl }); else vExams();
   };
   const xa = $("#xAll"), xb = [...document.querySelectorAll(".xcb")];
   xa.onchange = () => { xb.forEach(c => { c.disabled = xa.checked; if (xa.checked) c.checked = false; }); };
   xb.forEach(c => c.onchange = () => { if (c.checked) { xa.checked = false; } });
-  if (!n) $("#xDel").onclick = async () => {
+  if (!n && !TEACH) $("#xDel").onclick = async () => {
     if (!confirm(`"${x.title}" এবং এর সব প্রশ্ন মুছে যাবে। নিশ্চিত?`)) return;
     const r = await apiPost({ action: "a_exam_del", id: x.id });
     if (!r.ok) return showErr(r.error || "মোছা যায়নি।");
@@ -2032,10 +2114,10 @@ function resForm(x) {
     <form id="rF" class="grid gap-3" novalidate>
       ${fld("নাম", `<input id="rT" class="${inp}" maxlength="120" value="${esc(x.title)}" placeholder="যেমন: গণিত অধ্যায় ১ নোট">`)}
       ${fld("কোন কোন শ্রেণির জন্য", clsBoxes(x), "একাধিক শ্রেণি টিক দিতে পারেন। 'সকল শ্রেণি' টিক দিলে সব শ্রেণির শিক্ষার্থী পাবে।")}
-      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="rY" list="tpl" class="${inp}" maxlength="40" value="${esc(x.type)}" placeholder="নোট, শিট…">`)}${fld("বিষয়", `<input id="rS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("ধরন", `<input id="rY" list="tpl" class="${inp}" maxlength="40" value="${esc(x.type)}" placeholder="নোট, শিট…">`)}${fld("বিষয়", TEACH ? sel("rS", TEACH.subjects, x.subject || TEACH.subjects[0]) : `<input id="rS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}</div>
       ${fld("অধ্যায় (ঐচ্ছিক)", `<input id="rCh" class="${inp}" maxlength="80" value="${esc(x.chapter || "")}" placeholder="যেমন: অধ্যায় ২: ত্রিকোণমিতি">`, "শিক্ষার্থীরা এই লেখা দিয়ে খুঁজতে পারবে।")}
       ${fld("তারিখ", `<input id="rD" type="date" class="${inp}" value="${esc(x.date)}">`)}
-      <div class="grid grid-cols-2 gap-3">${fld("কারা পাবে", sel("rM", ["সাইন ইন", "ভর্তিকৃত", "পেইড"], x.mode), "সাইন ইন = সব শ্রেণির সবাই (সাইন ইন করে) দেখবে। ভর্তিকৃত ও পেইড = শুধু ওপরে বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="rF2" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`, "শুধু পেইডের জন্য")}</div>
+      <div class="grid grid-cols-2 gap-3">${fld("কারা পাবে", sel("rM", TEACH ? ["সাইন ইন", "ভর্তিকৃত"] : ["সাইন ইন", "ভর্তিকৃত", "পেইড"], x.mode === "পেইড" && TEACH ? "সাইন ইন" : x.mode), "সাইন ইন = সব শ্রেণির সবাই (সাইন ইন করে) দেখবে। ভর্তিকৃত ও পেইড = শুধু ওপরে বাছা শ্রেণির শিক্ষার্থীরা দেখবে।")}${fld("ফি (টোকেন)", `<input id="rF2" type="number" inputmode="numeric" min="0" class="${inp}" value="${esc(x.fee)}">`, "শুধু পেইডের জন্য")}</div>
       <div class="rounded-xl border border-slate-200 p-3 grid gap-2">
         <p class="text-sm font-medium">📎 PDF ফাইল</p>
         <input id="rFile" type="file" accept="application/pdf" class="text-sm">
