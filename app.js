@@ -138,7 +138,6 @@ $("#mentors").innerHTML = MENTORS.map(m => `
     ${m.photo ? `<img src="${m.photo}" alt="${esc(m.name)}" width="112" height="112" loading="lazy" class="w-28 h-28 mx-auto rounded-full object-cover ring-4 ring-brand-100 shadow">` : `<div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-white grid place-items-center text-4xl font-bold">${esc(m.name.trim().charAt(0))}</div>`}
     <div class="font-semibold mt-2 text-base md:text-lg">${esc(m.name)}</div>
     <div class="text-xs text-slate-500">${esc(m.degree)}</div>
-    <div class="text-sm text-brand-700 font-medium mt-0.5">${esc(m.subject)}</div>
     <div class="text-xs text-slate-500 mt-0.5">${esc(m.exp)}</div>
   </div>`).join("");
 
