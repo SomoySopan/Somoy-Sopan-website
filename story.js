@@ -3,7 +3,7 @@
   "use strict";
   const isHome = /(^|\/)(index\.html)?$/.test(location.pathname);
   if (typeof exApi !== "function" || !isHome || !document.querySelector("main")) return;
-  const st = { list: [], canPost: false, left: 0, hasCls: false, uid: "__init", imgs: {}, groups: [], view: null, timer: 0, t0: 0, paused: 0 };
+  const st = { list: [], canPost: false, left: 0, hasCls: false, tph: {}, uid: "__init", imgs: {}, groups: [], view: null, timer: 0, t0: 0, paused: 0 };
   const COLORS = ["#1e3a8a", "#b45309", "#047857", "#9d174d", "#5b21b6", "#0f766e", "#334155", "#b91c1c"];
   const DUR = 6000;
   const EM = [["love", "❤️", "লাভ"], ["like", "👍", "লাইক"], ["respect", "🙏", "সম্মান"], ["angry", "😡", "রাগ"]];
@@ -26,7 +26,7 @@
     group();
     if (!st.groups.length && !st.canPost) { el.innerHTML = ""; return; }
     const seen = seenSet(), mineG = st.groups.find(g => g.mine);
-    const circle = (g, i) => `<button type="button" data-g="${i}" class="shrink-0 w-[68px] text-center"><span class="block mx-auto rounded-full p-[3px]" style="width:62px;height:62px;background:${ring(g.adm, g.items.every(x => seen[x.id]), g.mine)}"><span class="block w-full h-full rounded-full bg-white p-[2px]">${g.adm ? '<img src="icon-192.png" alt="" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'grid place-items-center w-full h-full rounded-full bg-brand-800 text-white font-bold\',textContent:\'স\'}))">' : avatarHtml("", g.name, 54).replace('style="', 'style="width:100%;height:100%;')}</span></span><span class="block text-[11px] mt-1 truncate text-slate-700">${g.mine ? "আপনার স্টোরি" : esc(g.name)}</span></button>`;
+    const circle = (g, i) => `<button type="button" data-g="${i}" class="shrink-0 w-[68px] text-center"><span class="block mx-auto rounded-full p-[3px]" style="width:62px;height:62px;background:${ring(g.adm, g.items.every(x => seen[x.id]), g.mine)}"><span class="block w-full h-full rounded-full bg-white p-[2px]">${g.adm ? '<img src="icon-192.png" alt="" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'grid place-items-center w-full h-full rounded-full bg-brand-800 text-white font-bold\',textContent:\'স\'}))">' : avatarHtml(st.tph[g.k] || "", g.name, 54).replace('style="', 'style="width:100%;height:100%;')}</span></span><span class="block text-[11px] mt-1 truncate text-slate-700">${g.mine ? "আপনার স্টোরি" : esc(g.name)}</span></button>`;
     el.innerHTML = `<div class="max-w-6xl mx-auto px-4 pt-3 pb-3"><div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">
       ${st.canPost ? `<button type="button" id="stAdd" class="shrink-0 w-[68px] text-center"><span class="block mx-auto rounded-full grid place-items-center text-2xl text-brand-700 bg-brand-50 border-2 border-dashed border-brand-300" style="width:62px;height:62px">＋</span><span class="block text-[11px] mt-1 text-slate-700">স্টোরি দিন</span></button>` : ""}
       ${st.groups.map((g, i) => circle(g, i)).join("")}</div></div>`;
@@ -37,7 +37,7 @@
     try {
       const d = await exApi({ action: "stories" });
       if (!d || !d.ok) return;
-      st.list = d.list; st.canPost = !!d.canPost && !!au.user; st.left = d.left; st.hasCls = d.hasCls;
+      st.list = d.list; st.tph = d.tph || {}; st.canPost = !!d.canPost && !!au.user; st.left = d.left; st.hasCls = d.hasCls;
       strip();
     } catch (e) {}
   }

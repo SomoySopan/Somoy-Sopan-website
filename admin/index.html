@@ -370,6 +370,28 @@ function stShrink(file) {
 }
 const stAud = x => x.aud === "all" ? "🌍 সাইন-ইন করা সবাই" + (x.vis ? " + ভিজিটর" : "") : "🎓 " + esc(x.clsList || x.cls || "—");
 const stAgo = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? bn(m) + " মিনিট আগে" : bn(Math.floor(m / 60)) + " ঘণ্টা আগে"; };
+const avatar = (ph, name, sz) => { sz = sz || 40; return ph ? `<img src="${esc(ph)}" alt="" class="rounded-full object-cover shrink-0" style="width:${sz}px;height:${sz}px">` : `<span class="rounded-full grid place-items-center bg-brand-100 text-brand-800 font-bold shrink-0" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .42)}px">${esc((name || "শ").trim().charAt(0))}</span>`; };
+function shrinkPhoto(file) {
+  return new Promise((ok, no) => {
+    if (!file || !/^image\//.test(file.type)) return no(new Error("type"));
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = 256, q = 0.8;
+      for (let k = 0; k < 8; k++) {
+        const c = document.createElement("canvas"); c.width = c.height = side;
+        const g = c.getContext("2d"), m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+        g.fillStyle = "#fff"; g.fillRect(0, 0, side, side); g.drawImage(img, sx, sy, m, m, 0, 0, side, side);
+        const d = c.toDataURL("image/jpeg", q);
+        if (d.length <= 40000) return ok(d);
+        if (q > 0.45) q -= 0.1; else side = Math.round(side * 0.85);
+      }
+      no(new Error("big"));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("load")); };
+    img.src = url;
+  });
+}
 const RXE = { love: "❤️", like: "👍", respect: "🙏", angry: "😡" };
 const rxLine = rc => rc ? Object.keys(RXE).map(k => `${RXE[k]} ${bn(rc[k] || 0)}`).join("  ") : "";
 const rxTotal = rc => rc ? Object.keys(RXE).reduce((n, k) => n + (rc[k] || 0), 0) : 0;
@@ -1342,7 +1364,7 @@ async function vTh() {
   THL = d.list;
   $("#view").innerHTML = `<button id="thNew" type="button" class="${btnP} w-full mb-3">➕ নতুন শিক্ষক</button>
     <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 mb-3">শিক্ষক এই অ্যাপের (/admin/) লিংকে নিজের Google ইমেইল দিয়ে সাইন ইন করলেই শিক্ষক-প্যানেল পাবেন। তিনি শুধু নিজের বিষয়ে পরীক্ষা বানাতে, নিজের পরীক্ষার ফল (নাম ছাড়া) দেখতে, নিজের রিসোর্স আপলোড করতে, নিজের বিষয়ের ডাউটে উত্তর দিতে ও নিজের ক্লাসের রুটিন দেখতে পারবেন। শিক্ষার্থীদের কোনো তথ্য, ফি, উপস্থিতি, আর্কাইভ বা অন্যের রিসোর্স দেখতে পাবেন না।</p>`
-    + (THL.length ? THL.map((t, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(t.name)}${t.on ? "" : ' <span class="text-[11px] rounded-full bg-slate-200 px-2 py-0.5">বন্ধ</span>'}</p><p class="text-xs text-slate-500 break-all">${esc(t.email)}</p><p class="text-xs text-violet-700 mt-1">📘 ${esc(t.subjects.join(", "))}</p></div><button type="button" data-th="${i}" class="${btnS} !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>'));
+    + (THL.length ? THL.map((t, i) => card(`<div class="flex items-start justify-between gap-2">${avatar(t.photo, t.name, 44)}<div class="min-w-0 flex-1"><p class="font-semibold">${esc(t.name)}${t.on ? "" : ' <span class="text-[11px] rounded-full bg-slate-200 px-2 py-0.5">বন্ধ</span>'}</p><p class="text-xs text-slate-500 break-all">${esc(t.email)}</p><p class="text-xs text-violet-700 mt-1">📘 ${esc(t.subjects.join(", "))}</p></div><button type="button" data-th="${i}" class="${btnS} !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button></div>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>'));
   $("#thNew").onclick = () => thForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-th]"); if (b) thForm(THL[+b.dataset.th]); };
 }
@@ -1416,12 +1438,20 @@ async function vHomeT() {
   const sc = { "অপেক্ষায়": ["⏳ অনুমোদনের অপেক্ষায়", "bg-amber-100 text-amber-800"], "অনুমোদিত": ["🟢 চলছে", "bg-emerald-100 text-emerald-800"], "বাতিল": ["❌ বাতিল", "bg-red-100 text-red-800"] };
   const myS = (st.list || []);
   const pend = ((nl.list || []).filter(x => !x.approved)).length;
-  $("#view").innerHTML = card(`<p class="font-bold text-lg text-brand-800">স্বাগতম, ${esc(TEACH.name)} 👋</p><p class="text-xs text-slate-500">📘 ${esc((TEACH.subjects || []).join(", "))}</p>`)
+  $("#view").innerHTML = card(`<div class="flex items-center gap-3">${avatar(TEACH.photo, TEACH.name, 64)}<div class="min-w-0"><p class="font-bold text-lg text-brand-800">স্বাগতম, ${esc(TEACH.name)} 👋</p><p class="text-xs text-slate-500">📘 ${esc((TEACH.subjects || []).join(", "))}</p></div></div>
+      <div class="flex gap-2 mt-3"><label class="${btnS} flex-1 text-center text-sm cursor-pointer">📷 ${TEACH.photo ? "ছবি বদলান" : "ছবি দিন"}<input id="thPhoto" type="file" accept="image/*" class="hidden"></label>${TEACH.photo ? `<button type="button" id="thPhotoDel" class="${btnS} text-sm">🗑 সরান</button>` : ""}</div>`)
     + card(`${h3("📖 স্টোরি")}<button type="button" id="hStNew" class="${btnP} w-full">＋ স্টোরি দিন</button><p class="text-xs text-slate-500 mt-2">আপনার স্টোরি মালিকের অনুমোদনের পর সবার স্টোরি-স্ট্রিপে "👨‍🏫 শিক্ষক" নামে দেখাবে।</p>`
       + (myS.length ? myS.map(x => `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-100 mt-2"><div class="min-w-0"><p class="text-sm truncate">${x.type === "text" ? esc(x.text) : "📷 ছবির স্টোরি"}</p><span class="text-[11px] px-2 py-0.5 rounded-full ${(sc[x.status] || sc["অপেক্ষায়"])[1]}">${(sc[x.status] || sc["অপেক্ষায়"])[0]}</span>${rxTotal(x.rc) ? `<p class="text-xs mt-1">${rxLine(x.rc)}</p>` : ""}</div><button type="button" data-sd="${esc(x.id)}" class="${btnS} !px-3" aria-label="মুছুন" title="মুছুন">🗑</button></div>`).join("") : ""))
     + (a.ok ? card(`${h3("📅 " + ymLabel(a.att.ym) + "-এর হাজিরা")}${taChips(a.att.sum)}<p class="text-sm mt-2">উপস্থিতির হার: <b>${taRate(a.att.sum)}</b></p><button type="button" data-go="tatt" class="${btnS} mt-3 w-full">বিস্তারিত ও পারফরম্যান্স দেখুন</button>`) : "")
     + `<div class="grid grid-cols-2 gap-3"><button type="button" data-go="tnt" class="${btnS} py-3">📢 নোটিশ${pend ? ` <b class="ml-1 px-2 rounded-full bg-amber-500 text-white text-xs">${bn(pend)}</b>` : ""}</button><a href="../games.html" class="${btnS} py-3 text-center">🎮 গেমস</a></div>`;
   $("#hStNew").onclick = () => stories("n");
+  $("#thPhoto").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    let d; try { d = await shrinkPhoto(f); } catch (e) { return toast("ছবিটি ব্যবহার করা গেল না — অন্য ছবি বাছুন।", true); }
+    const r = await apiPost({ action: "t_photo_set", photo: d }); if (!r.ok) return toast(r.error || "হয়নি।", true);
+    TEACH.photo = d; toast("ছবি সংরক্ষিত ✅"); vHomeT();
+  };
+  if ($("#thPhotoDel")) $("#thPhotoDel").onclick = async () => { if (!confirm("ছবিটি সরাবেন?")) return; const r = await apiPost({ action: "t_photo_del" }); if (!r.ok) return toast(r.error || "হয়নি।", true); TEACH.photo = ""; toast("সরানো হয়েছে"); vHomeT(); };
   $("#view").onclick = async e => {
     const g = e.target.closest("[data-go]"); if (g) return go(g.dataset.go);
     const d = e.target.closest("[data-sd]");
@@ -1491,7 +1521,7 @@ async function vTah() {
     const d = await api({ action: "a_ta_month", ym: TAH.ym });
     if (!d.ok) return failView(d);
     $("#view").innerHTML = seg + card(`<div class="flex items-center justify-between gap-2"><button type="button" id="tmP" class="${btnS} !px-4" aria-label="আগের মাস">‹</button><b class="text-brand-800">${ymLabel(d.ym)}</b><button type="button" id="tmN" class="${btnS} !px-4" aria-label="পরের মাস" ${d.ym >= ymNow() ? "disabled" : ""}>›</button></div>`)
-      + (d.list.length ? d.list.map(t => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(t.name)}</p><p class="text-xs text-violet-700">📘 ${esc(t.subjects.join(", "))}</p></div><div class="text-right shrink-0"><b class="text-lg text-brand-800">${taRate(t.sum)}</b><span class="block text-[11px] text-slate-500">উপস্থিতি</span></div></div><div class="mt-2">${taChips(t.sum)}</div>${perfGrid(t.perf)}`)).join("") : card('<p class="text-center text-slate-500 py-6">আগে "শিক্ষক" পাতা থেকে শিক্ষক যোগ করুন।</p>'));
+      + (d.list.length ? d.list.map(t => card(`<div class="flex items-start justify-between gap-2">${avatar(t.ph, t.name, 40)}<div class="min-w-0 flex-1"><p class="font-semibold">${esc(t.name)}</p><p class="text-xs text-violet-700">📘 ${esc(t.subjects.join(", "))}</p></div><div class="text-right shrink-0"><b class="text-lg text-brand-800">${taRate(t.sum)}</b><span class="block text-[11px] text-slate-500">উপস্থিতি</span></div></div><div class="mt-2">${taChips(t.sum)}</div>${perfGrid(t.perf)}`)).join("") : card('<p class="text-center text-slate-500 py-6">আগে "শিক্ষক" পাতা থেকে শিক্ষক যোগ করুন।</p>'));
     wire(); $("#tmP").onclick = () => { TAH.ym = ymAdd(TAH.ym, -1); vTah(); }; $("#tmN").onclick = () => { TAH.ym = ymAdd(TAH.ym, 1); vTah(); };
     return;
   }
@@ -1500,7 +1530,7 @@ async function vTah() {
   const cur = {}; d.list.forEach(t => cur[t.id] = { st: t.st, note: t.note });
   const draw = () => {
     $("#view").innerHTML = seg + card(`${fld("তারিখ", `<input id="tdD" type="date" class="${inp}" max="${todayS}" value="${esc(TAH.date)}">`)}`)
-      + (d.list.length ? d.list.map(t => card(`<p class="font-semibold">${esc(t.name)} <span class="text-xs text-violet-700 font-normal">📘 ${esc(t.subjects.join(", "))}</span></p>
+      + (d.list.length ? d.list.map(t => card(`<p class="font-semibold flex items-center gap-2">${avatar(t.ph, t.name, 32)}<span>${esc(t.name)} <span class="text-xs text-violet-700 font-normal">📘 ${esc(t.subjects.join(", "))}</span></span></p>
         <div class="grid grid-cols-4 gap-1.5 mt-2">${["উপস্থিত", "দেরি", "অনুপস্থিত", "ছুটি"].map(s => `<button type="button" data-t="${esc(t.id)}" data-s="${s}" class="py-2 rounded-lg text-xs font-semibold border ${cur[t.id].st === s ? TA_COL[s] + " border-transparent ring-2 ring-offset-1 ring-brand-500" : "bg-white text-slate-600 border-slate-300"}">${s}</button>`).join("")}</div>
         <input data-nt="${esc(t.id)}" class="${inp} mt-2 text-sm" maxlength="120" placeholder="মন্তব্য (ঐচ্ছিক)" value="${esc(cur[t.id].note)}">`)).join("") + `${errBox()}<button type="button" id="tdSave" class="${btnP} w-full">হাজিরা সংরক্ষণ করুন</button>` : card('<p class="text-center text-slate-500 py-6">আগে "শিক্ষক" পাতা থেকে শিক্ষক যোগ করুন।</p>'));
     wire();
