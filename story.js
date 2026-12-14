@@ -6,6 +6,7 @@
   const st = { list: [], canPost: false, left: 0, hasCls: false, uid: "__init", imgs: {}, groups: [], view: null, timer: 0, t0: 0, paused: 0 };
   const COLORS = ["#1e3a8a", "#b45309", "#047857", "#9d174d", "#5b21b6", "#0f766e", "#334155", "#b91c1c"];
   const DUR = 6000;
+  const EM = [["love", "❤️", "লাভ"], ["like", "👍", "লাইক"], ["respect", "🙏", "সম্মান"], ["angry", "😡", "রাগ"]];
   const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "এইমাত্র" : m < 60 ? bnD(m) + " মিনিট আগে" : bnD(Math.floor(m / 60)) + " ঘণ্টা আগে"; };
   const ring = (adm, seen, own) => adm ? "linear-gradient(135deg,#d99a1c,#f6d365)" : own ? "linear-gradient(135deg,#64748b,#94a3b8)" : seen ? "#cbd5e1" : "linear-gradient(135deg,#1e3a8a,#3b82f6)";
   const seenSet = () => { try { return JSON.parse(sessionStorage.getItem("ss_st_seen") || "{}"); } catch (e) { return {}; } };
@@ -89,7 +90,19 @@
     $("#stWho", root).innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">${s.mine ? "আপনার স্টোরি" : esc(s.name)}</b><span style="font-size:12px;opacity:.7">${s.adm ? "" : esc(s.cls)} ${ago(s.at)}</span></div>`;
     const body = $("#stBody", root), foot = $("#stFoot", root);
     const badge = s.mine && s.status && s.status !== "অনুমোদিত" ? `<span style="background:#f59e0b;color:#000;border-radius:999px;padding:2px 10px;font-size:12px">${s.status === "অপেক্ষায়" ? "⏳ অনুমোদনের অপেক্ষায় — এখনো কেউ দেখছে না" : "✖ অনুমোদন হয়নি"}</span>` : "";
-    foot.innerHTML = `<span>${badge}</span>` + (s.mine ? `<button type="button" id="stDel" style="background:rgba(255,255,255,.15);border-radius:10px;padding:6px 12px">🗑 মুছুন</button>` : `<button type="button" id="stRep" style="background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px">🚩 রিপোর্ট</button>`);
+    const rxBar = () => s.mine
+      ? (s.rc ? `<div style="display:flex;gap:14px;font-size:15px;flex-wrap:wrap">${EM.map(e => `<span title="${e[2]}">${e[1]} ${bnD(s.rc[e[0]] || 0)}</span>`).join("")}</div>` : "")
+      : `<div id="stRx" style="display:flex;gap:8px">${EM.map(e => `<button type="button" data-r="${e[0]}" aria-label="${e[2]}" style="display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 8px;border-radius:14px;font-size:22px;line-height:1.1;background:${s.my === e[0] ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.12)"};outline:${s.my === e[0] ? "2px solid #fff" : "none"}">${e[1]}<span style="font-size:11px;margin-top:2px">${e[2]}</span></button>`).join("")}</div>`;
+    foot.style.flexWrap = "wrap";
+    foot.innerHTML = `<div id="stRxW" style="width:100%;display:flex;justify-content:center">${rxBar()}</div><span>${badge}</span>` + (s.mine ? `<button type="button" id="stDel" style="background:rgba(255,255,255,.15);border-radius:10px;padding:6px 12px">🗑 মুছুন</button>` : `<button type="button" id="stRep" style="background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px">🚩 রিপোর্ট</button>`);
+    const rxBind = () => { const w = $("#stRxW", root); if (!w) return; w.innerHTML = rxBar(); w.querySelectorAll("[data-r]").forEach(bt => bt.onclick = async () => {
+      if (!au.user) { close(); return exAuth && exAuth("in", "", () => {}); }
+      const old = s.my, nw = old === bt.dataset.r ? "" : bt.dataset.r;
+      s.my = nw; rxBind();
+      const r = await exPost({ action: "story_react", id: s.id, t: nw }).catch(() => null);
+      if (!r || !r.ok) { s.my = old; rxBind(); }
+    }); };
+    rxBind();
     if (s.mine) $("#stDel", root).onclick = async ev => { if (!confirm("স্টোরিটি মুছবেন?")) return; pause(true); const r = await exApi({ action: "story_del", id: s.id }).catch(() => null); if (r && r.ok) { st.list = st.list.filter(x => x.id !== s.id); group(); if (!st.groups.length) return close(); st.view.g = Math.min(st.view.g, st.groups.length - 1); st.view.i = 0; show(); } else pause(false); };
     else $("#stRep", root).onclick = async ev => { if (!confirm("এই স্টোরিটি অনুপযুক্ত মনে হলে রিপোর্ট করুন। অ্যাডমিন দেখবেন।")) return; ev.target.disabled = true; await exApi({ action: "story_report", id: s.id }).catch(() => {}); ev.target.textContent = "✔ রিপোর্ট হয়েছে"; };
     if (s.type === "text") {
