@@ -222,6 +222,8 @@ function home() {
     <button type="button" class="g" data-g="math"><span class="bx">${ic("bolt")}</span><span><b>দ্রুত হিসাব</b><span class="s">৬০ সেকেন্ডে যত পারো অঙ্ক</span></span></button>
     <button type="button" class="g" data-g="word"><span class="bx">${ic("letters")}</span><span><b>শব্দ ধাঁধা</b><span class="s">ইংরেজি শব্দ সাজাও, বাংলা বানান বাছো</span></span></button>
     <button type="button" class="g" data-g="mem"><span class="bx">${ic("cards")}</span><span><b>মেমোরি কার্ড</b><span class="s">জোড়া মিলিয়ে নাও</span></span></button>
+    <button type="button" class="g" data-g="ttt"><span class="bx">${ic("target")}</span><span><b>টিক-ট্যাক-টো</b><span class="s">কম্পিউটারের সাথে বা বন্ধুর সাথে</span></span></button>
+    <button type="button" class="g" data-g="chess"><span class="bx">${ic("brain")}</span><span><b>দাবা</b><span class="s">পূর্ণ নিয়মে, ৩ স্তরের কম্পিউটার</span></span></button>
   </div>
   <p class="foot">খেলা মজার, কিন্তু পড়াই আসল — প্রতিটি গেম অল্প সময়ের।</p>`;
 }
@@ -456,7 +458,7 @@ function bindHome() {
   app.onclick = e => {
     const lv = e.target.closest("[data-lv]"); if (lv) { S.level = lv.dataset.lv; save(); return home(); }
     const g = e.target.closest("[data-g]"); if (!g) return;
-    const m = { daily, climb, math, word, mem }[g.dataset.g]; if (m) go(m);
+    const m = { daily, climb, math, word, mem, ttt: () => window.gTtt && window.gTtt(), chess: () => window.gChess && window.gChess() }[g.dataset.g]; if (m) go(m);
   };
 }
 const _home = home; home = function () { _home(); bindHome(); };
@@ -465,6 +467,7 @@ home();
 <script src="clock.js?v=1" defer></script>
 <script src="sound.js?v=1" defer></script>
 <script src="brand.js?v=1" defer></script>
+<script src="board-games.js?v=1" defer></script>
 <script src="niti.js?v=2" defer></script>
 </body>
 </html>
