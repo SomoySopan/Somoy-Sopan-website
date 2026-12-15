@@ -50,7 +50,7 @@ const PROGRAMS = [
     fee: "৳ ২,৫০০ / মাস", admissionFee: "৳ ৫০০ (এককালীন)"
   },
   {
-    id: "cnu", classes: [13], status: "open", title: "স্নাতক / অনার্স — NU ভর্তি প্রস্তুতি", tag: "জাতীয় বিশ্ববিদ্যালয়",
+    id: "cnu", classes: [13], status: "open", title: "স্নাতক / অনার্স — NU ভর্তি প্রস্তুতি (NUAC)", tag: "National University Admission Coaching (NUAC)",
     groups: ["মানবিক শাখা", "ব্যবসায় শাখা"], subjectClasses: [],
     info: "স্নাতক/অনার্স শ্রেণিতে জাতীয় বিশ্ববিদ্যালয়ের ভর্তি পরীক্ষার্থীদের জন্য বিশেষ প্রস্তুতি কোর্স।",
     schedule: "", fee: "", admissionFee: ""
@@ -1924,7 +1924,7 @@ async function exMyPage(pre) {
           <p class="text-sm text-slate-600 mt-1">📱 ${esc(pf.phone || "—")} ${pf.verified ? '<span class="text-emerald-700 text-xs font-semibold">✅ যাচাইকৃত</span>' : '<span class="text-amber-700 text-xs font-semibold">⚠ যাচাই হয়নি</span>'} &nbsp;•&nbsp; 🎓 ${esc(pf.cls || "—")}</p></div></div>
         <button type="button" id="myEdit" class="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 text-sm">✏ বদলান</button>
       </div>
-      ${pf.enrolled ? `<p class="mt-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✅ আপনি সময় সোপানের ভর্তিকৃত শিক্ষার্থী — সব পেইড পরীক্ষা ও রিসোর্স আপনার জন্য ফ্রি।${pf.roll ? " <b>রোল/আইডি: " + esc(pf.roll) + "</b>" : ""}${pf.batch ? " • ব্যাচ: " + esc(pf.batch) : ""}</p>`
+      ${pf.enrolled ? `<p class="mt-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✅ আপনি ${pf.prog === "NUAC" ? "NUAC (National University Admission Coaching)-এর" : "সময় সোপানের"} ভর্তিকৃত শিক্ষার্থী — সব পেইড পরীক্ষা ও রিসোর্স আপনার জন্য ফ্রি।${pf.roll ? " <b>রোল/আইডি: " + esc(pf.roll) + "</b>" : ""}${pf.batch ? " • ব্যাচ: " + esc(pf.batch) : ""}</p>`
         : `<p class="mt-3 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">আপনি কোচিংয়ে ভর্তি থাকলে আমাদের জানান (<a class="text-brand-700 underline" href="https://wa.me/${esc(CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>) — আপনার অ্যাকাউন্টে সব পেইড পরীক্ষা ফ্রি করে দেওয়া হবে।</p>`}
     </div>
     <div class="mt-4 bg-white rounded-2xl border border-amber-200 shadow-sm p-5">
