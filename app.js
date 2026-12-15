@@ -1022,7 +1022,7 @@ function exResult(e, d) {
         <div class="bg-white/10 rounded-xl py-2">❌ ভুল<br><b class="text-lg">${d.wrong === null ? "-" : bnD(d.wrong)}</b></div>
         <div class="bg-white/10 rounded-xl py-2">➖ ফাঁকা<br><b class="text-lg">${d.blank === null ? "-" : bnD(d.blank)}</b></div>
       </div>
-      <p class="mt-4 text-sm">⏱ সময় লেগেছে ${fmtMS(d.secs)} &nbsp;•&nbsp; 🏆 এখন পর্যন্ত অবস্থান: <b>${bnD(d.rank)}</b> / ${bnD(d.of)}</p>
+      <p class="mt-4 text-sm">⏱ সময় লেগেছে ${fmtMS(d.secs)} &nbsp;•&nbsp; ${d.test ? "🧪 <b>পরীক্ষামূলক চেষ্টা</b> — ফল কোথাও জমা বা গণনা হয়নি" : "🏆 এখন পর্যন্ত অবস্থান: <b>" + bnD(d.rank) + "</b> / " + bnD(d.of)}</p>
     </div>
     <p class="text-xs text-slate-500 mt-2">অন্যরা অংশ নিলে র‍্যাংকিং বদলাতে পারে। নম্বর সমান হলে যে কম সময়ে শেষ করেছে সে এগিয়ে থাকে।</p>
     <div class="grid gap-3 mt-5">
@@ -1483,7 +1483,7 @@ async function authInit() {
       authBtnUpdate();
       await exLoad();
       if (lr.tab !== "exams" && !lr.run) exTab(lr.tab);
-      if (u) { try { const d = await exApi({ action: "me" }); if (d.ok) { au.profile = d.profile; tkSet(d.tokens); authBtnUpdate(); clsFromProfile(); } } catch (x) {} }
+      if (u) { try { const d = await exApi({ action: "me" }); if (d.ok) { au.profile = d.profile; tkSet(d.tokens); authBtnUpdate(); clsFromProfile(); if (d.profile && d.profile.enrolled && $("#noticeGrid")) exApi({ action: "notices" }).then(n => { if (n && n.ok && Array.isArray(n.items)) renderNotices(n.items); }).catch(() => {}); } } catch (x) {} }
     });
   } catch (e) { au.fb = null; return "failed"; }
   return true;
