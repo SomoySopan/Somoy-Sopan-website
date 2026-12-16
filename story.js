@@ -52,8 +52,8 @@
       <div id="stBars" style="display:flex;gap:4px;padding:10px 10px 0"></div>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><div id="stWho" style="flex:1;min-width:0"></div><button type="button" id="stX" aria-label="বন্ধ" style="font-size:22px;line-height:1;padding:4px 8px">✕</button></div>
       <div id="stBody" style="flex:1;position:relative;display:grid;place-items:center;overflow:hidden"></div>
-      <div id="stFoot" style="padding:10px 12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px"></div>
-      <div id="stPrev" style="position:absolute;left:0;top:70px;bottom:70px;width:33%"></div><div id="stNext" style="position:absolute;right:0;top:70px;bottom:70px;width:67%"></div></div>`;
+      <div id="stFoot" style="position:relative;z-index:3;padding:10px 12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px"></div>
+      <div id="stPrev" style="position:absolute;left:0;top:70px;bottom:130px;width:33%"></div><div id="stNext" style="position:absolute;right:0;top:70px;bottom:130px;width:67%"></div></div>`;
     document.body.appendChild(v);
     $("#stX", v).onclick = close;
     $("#stPrev", v).onclick = () => step(-1); $("#stNext", v).onclick = () => step(1);
