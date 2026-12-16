@@ -415,10 +415,17 @@ function clsGridHtml() {
   return '<button type="button" data-cp="0" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold text-sm col-span-3 sm:col-span-1 md:col-span-1' + (!cf.n ? ' ring-4 ring-gold-400' : '') + '">সব শ্রেণি</button>'
     + CLS_PICKABLE.map(n => `<button type="button" data-cp="${n}" style="background:${CLS_THEME[n]["700"]}" class="py-3 rounded-xl text-white font-semibold text-sm shadow-sm hover:opacity-90${cf.n === n ? " ring-4 ring-gold-400" : ""}">${n === 13 ? "NU ভর্তি" : clsLabel(n)}</button>`).join("");
 }
+// সাইন-ইন করা সাধারণ অ্যাকাউন্টের শ্রেণি প্রোফাইলে তালাবদ্ধ: হোম/ফিল্টারে বদলানো যায় না (বদলাতে প্রোফাইল থেকে অনুরোধ)। শুধু বিশেষ (পূর্ণ-দর্শন) অ্যাকাউন্ট বদলাতে পারে।
+function clsLockedTo() {
+  try { const p = au.user && au.profile; if (!p || p.fv || !p.cls || !p.clsLocked) return 0; const n = clsNum(p.cls); return CLS_PICKABLE.includes(n) ? n : 0; } catch (e) { return 0; }
+}
 function clsUiSync() {
+  const lk = clsLockedTo();
+  const cp = $("#clsPick"); if (cp) cp.style.display = lk ? "none" : "";
   const g = $("#clsGridHome"); if (g) g.innerHTML = clsGridHtml();
   const st = $("#clsStrip");
-  if (st) st.innerHTML = cf.n
+  if (st && lk) st.innerHTML = `<span class="font-semibold">🎓 ${clsLabel(lk)}</span><span class="hidden sm:inline text-slate-600">— সাইট শুধু তোমার শ্রেণির জন্য</span><span class="text-xs text-slate-500">(বদলাতে চাইলে "আমার পাতা"য় অনুরোধ পাঠাও)</span>`;
+  else if (st) st.innerHTML = cf.n
     ? `<span class="font-semibold">🎓 ${clsLabel(cf.n)}</span><span class="hidden sm:inline text-slate-600">— সাইট এখন শুধু এই শ্রেণির জন্য</span><button type="button" data-cstrip="pick" class="underline font-medium">শ্রেণি বদলান</button><button type="button" data-cp="0" class="underline font-medium">সব শ্রেণি দেখুন</button>`
     : `<span>🎓 নিজের শ্রেণি বেছে নিলে সাইট তোমার জন্য সাজবে</span><button type="button" data-cstrip="pick" class="px-3 py-1 rounded-full bg-brand-700 text-white font-semibold">শ্রেণি বাছুন</button>`;
 }
@@ -428,6 +435,7 @@ function clsStripInit() {
   main.insertBefore(d, main.firstChild);
 }
 function clsModal() {
+  if (clsLockedTo()) return;
   let m = $("#clsModalBox");
   if (!m) { m = document.createElement("div"); m.id = "clsModalBox"; m.className = "fixed inset-0 z-[80] bg-black/60 flex items-end sm:items-center justify-center p-4 hidden"; document.body.appendChild(m); m.addEventListener("click", e => { if (e.target === m) m.classList.add("hidden"); }); }
   m.innerHTML = `<div class="bg-white rounded-2xl p-5 w-full max-w-md" role="dialog" aria-label="শ্রেণি বাছুন"><div class="flex items-center justify-between mb-3"><h3 class="font-bold text-lg text-brand-800">🎓 তুমি কোন শ্রেণিতে পড়ো?</h3><button type="button" data-cm="x" class="px-2 text-xl" aria-label="বন্ধ">✕</button></div><div class="grid grid-cols-3 gap-2">${clsGridHtml()}</div></div>`;
@@ -441,15 +449,17 @@ document.addEventListener("click", e => {
 const clsNum = label => { const i = CLS_FILTER.indexOf(label); return i < 0 ? 0 : i + 1; };
 const clsMatch = it => !cf.n || !it.classes || !it.classes.length || it.classes.includes(cf.n);
 function clsOptions() { return '<option value="0">সব শ্রেণি</option>' + CLS_FILTER.map((c, i) => `<option value="${i + 1}" ${cf.n === i + 1 ? "selected" : ""}>${c}</option>`).join(""); }
-function clsSync() { ["#exFilterCls", "#resCls"].forEach(id => { const s = $(id); if (s) s.innerHTML = clsOptions(); }); clsUiSync(); }
+function clsSync() { const lk = clsLockedTo(); ["#exFilterCls", "#resCls"].forEach(id => { const s = $(id); if (s) { s.innerHTML = lk ? `<option value="${lk}" selected>${CLS_FILTER[lk - 1]}</option>` : clsOptions(); s.disabled = !!lk; } }); clsUiSync(); }
 function clsRefresh() {
   applyTheme(cf.n); clsSync();
   if (ex.loaded) exRender();
   resRender(); if (typeof rtRender === "function" && rt.items) rtRender(); if (typeof crRender === "function") crRender(); progRender();
   if (cf.n && honor.d) { const l = CLS_FILTER[cf.n - 1]; if (honor.d.classes.some(c => c.cls === l)) honor.cls = l; honorRender(); }
 }
-function clsPick(n) { cf.n = n; cf.picked = true; try { localStorage.setItem(LS_CLS, String(n)); } catch (e) {} clsRefresh(); }
+function clsPick(n) { const lk = clsLockedTo(); if (lk && n !== lk) return; cf.n = n; cf.picked = true; if (lk) { clsRefresh(); return; } try { localStorage.setItem(LS_CLS, String(n)); } catch (e) {} clsRefresh(); }
 function clsFromProfile() {
+  const lk = clsLockedTo();
+  if (lk) { cf.n = lk; cf.picked = true; clsRefresh(); return; }
   if (cf.picked) return;
   const n = au.profile ? clsNum(au.profile.cls) : 0;
   if (n && n !== cf.n && CLS_PICKABLE.includes(n)) { cf.n = n; clsRefresh(); }
@@ -1479,7 +1489,7 @@ async function authInit() {
     au.fb = firebase.auth(); au.fb.languageCode = "bn";
     au.fb.onAuthStateChanged(async u => {
       au.user = u; au.ready = true;
-      if (!u) { au.profile = null; au.tokens = undefined; if (!cf.picked) { cf.n = 0; clsSync(); } if ($("#examModal").classList.contains("hidden")) $("#examBody").innerHTML = ""; }
+      if (!u) { au.profile = null; au.tokens = undefined; try { const v = localStorage.getItem(LS_CLS), n = v === null ? 0 : +v; cf.n = CLS_PICKABLE.includes(n) ? n : 0; cf.picked = v !== null; } catch (x) { cf.n = 0; cf.picked = false; } applyTheme(cf.n); clsSync(); if ($("#examModal").classList.contains("hidden")) $("#examBody").innerHTML = ""; }
       authBtnUpdate();
       await exLoad();
       if (lr.tab !== "exams" && !lr.run) exTab(lr.tab);

@@ -1,4 +1,4 @@
-/* সময় সোপান — টিক-ট্যাক-টো ও দাবা (ইন্টারনেট ছাড়াই চলে)। games.html থেকে লোড হয়।
+/* সময় সোপান — দাবা (ইন্টারনেট ছাড়াই চলে)। games.html থেকে লোড হয়।
    দাবার নিয়ম: সব চাল, ক্যাসলিং, এন-পাসান, প্রমোশন, চেক/চেকমেট/স্টেলমেট, ড্র (৫০ চাল, তিনবার একই অবস্থান, অপর্যাপ্ত উপাদান)। */
 (function (root) {
   "use strict";
@@ -189,28 +189,7 @@
   const CHESS = { START, fromFEN, legal, make, inCheck, perft, key, insufficient, bestMove, sqName, colorOf, kingSq };
   root.SSChess = CHESS;
 
-  /* ============================ টিক-ট্যাক-টো ইঞ্জিন ============================ */
-  const LN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-  function tWin(b) { for (const l of LN) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { w: b[l[0]], line: l }; return b.every(x => x) ? { w: "d" } : null; }
-  function tMini(b, turn, me) {
-    const r = tWin(b); if (r) return r.w === me ? 10 : r.w === "d" ? 0 : -10;
-    let best = turn === me ? -99 : 99;
-    for (let i = 0; i < 9; i++) if (!b[i]) {
-      b[i] = turn; const v = tMini(b, turn === "X" ? "O" : "X", me) + (turn === me ? -0.01 : 0.01) * 0; b[i] = "";
-      best = turn === me ? Math.max(best, v) : Math.min(best, v);
-    }
-    return best;
-  }
-  function tAI(b, me, hard, rnd) {
-    rnd = rnd || Math.random;
-    const empt = []; for (let i = 0; i < 9; i++) if (!b[i]) empt.push(i);
-    if (!hard && rnd() < 0.55) return empt[Math.floor(rnd() * empt.length)];
-    let best = -99, mv = [];
-    for (const i of empt) { b[i] = me; const v = tMini(b, me === "X" ? "O" : "X", me); b[i] = ""; if (v > best) { best = v; mv = [i]; } else if (v === best) mv.push(i); }
-    return mv[Math.floor(rnd() * mv.length)];
-  }
-  root.SSTtt = { tWin, tAI };
-  if (typeof module !== "undefined" && module.exports) { module.exports = { CHESS, TTT: root.SSTtt }; }
+  if (typeof module !== "undefined" && module.exports) { module.exports = { CHESS }; }
   if (typeof document === "undefined") return;
 
   /* ============================ ইন্টারফেস ============================ */
@@ -221,10 +200,6 @@
   .seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.seg button{flex:1;min-width:84px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
   .seg button.on{border-color:var(--navy2);background:#eef1fd;color:var(--navy);font-weight:700}
   .lbl{font-size:13px;color:var(--mut);margin:10px 0 2px}
-  .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:12px auto}
-  .ttt button{aspect-ratio:1;border-radius:16px;border:0;background:#fff;box-shadow:inset 0 0 0 2px #c7d0f5;font:inherit;font-size:clamp(40px,16vw,64px);font-weight:700;cursor:pointer;line-height:1}
-  .ttt button.X{color:var(--navy2)}.ttt button.O{color:#d97706}.ttt button.win{background:#f0fdf4;box-shadow:inset 0 0 0 3px var(--ok)}
-  .score{display:flex;gap:8px;margin:6px 0}.score div{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;font-size:12px;color:var(--mut)}.score b{display:block;font-size:20px;color:var(--navy)}
   .cb{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:520px;margin:10px auto;border:3px solid var(--navy3);border-radius:8px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   .cb .sq{position:relative;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(26px,9.2vw,48px);line-height:1;cursor:pointer;border:0;padding:0;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",system-ui,sans-serif}
   .cb .l{background:#eadfc7}.cb .d{background:#9a7b52}
@@ -241,57 +216,6 @@
   const app = () => $("#app");
   const CHAR = { P: "♟", N: "♞", B: "♝", R: "♜", Q: "♛", K: "♚" };
   const glyph = p => CHAR[p.toUpperCase()] + "︎";
-
-  /* ---------------- টিক-ট্যাক-টো ---------------- */
-  const T = { mode: "ai", hard: false, first: "me", sc: { me: 0, ai: 0, d: 0, x: 0, o: 0 } };
-  function tttSetup() {
-    app().innerHTML = `<div class="top"><h2>${ic("target")} টিক-ট্যাক-টো</h2></div><div class="card">
-      <p class="lbl">কার সাথে খেলবে?</p><div class="seg" id="tM"><button type="button" data-v="ai" class="${T.mode === "ai" ? "on" : ""}">🤖 কম্পিউটার</button><button type="button" data-v="2p" class="${T.mode === "2p" ? "on" : ""}">👥 দুজনে (একই ফোনে)</button></div>
-      <div id="tAiOpt" style="${T.mode === "ai" ? "" : "display:none"}"><p class="lbl">কতটা কঠিন?</p><div class="seg" id="tH"><button type="button" data-v="0" class="${T.hard ? "" : "on"}">সহজ</button><button type="button" data-v="1" class="${T.hard ? "on" : ""}">কঠিন (হারানো যায় না)</button></div>
-      <p class="lbl">কে আগে চাল দেবে?</p><div class="seg" id="tF"><button type="button" data-v="me" class="${T.first === "me" ? "on" : ""}">আমি (X)</button><button type="button" data-v="ai" class="${T.first === "ai" ? "on" : ""}">কম্পিউটার (X)</button></div></div>
-      <button type="button" class="btn gold block" id="tGo">খেলা শুরু</button></div>
-      <button type="button" class="btn ghost block" data-act="home">${ic("back")} সব গেম</button>`;
-    const pick = (id, fn) => $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; fn(b.dataset.v); tttSetup(); };
-    pick("#tM", v => T.mode = v); pick("#tH", v => T.hard = v === "1"); pick("#tF", v => T.first = v);
-    $("#tGo").onclick = () => tttPlay();
-    app().onclick = e => { if (e.target.closest("[data-act=home]")) go(home); };
-  }
-  function tttPlay() {
-    const b = Array(9).fill(""); let turn = "X", over = false, aiThink = 0;
-    const meSym = T.mode === "ai" ? (T.first === "me" ? "X" : "O") : "";
-    const names = T.mode === "ai" ? { X: meSym === "X" ? "তুমি" : "কম্পিউটার", O: meSym === "O" ? "তুমি" : "কম্পিউটার" } : { X: "প্রথম জন (X)", O: "দ্বিতীয় জন (O)" };
-    const status = () => { const r = tWinR(); return r ? (r.w === "d" ? "ড্র! 🤝" : `${names[r.w]} জিতেছে 🎉`) : T.mode === "ai" && turn !== meSym ? "কম্পিউটার ভাবছে…" : `${names[turn]}-র চাল (${turn})`; };
-    const tWinR = () => root.SSTtt.tWin(b);
-    function draw() {
-      const r = tWinR();
-      app().innerHTML = `<div class="top"><h2>${ic("target")} টিক-ট্যাক-টো</h2><span class="sub">${T.mode === "ai" ? (T.hard ? "কঠিন" : "সহজ") : "দুজনে"}</span></div>
-        <div class="score"><div><b>${BNd(T.mode === "ai" ? T.sc.me : T.sc.x)}</b>${T.mode === "ai" ? "তুমি" : "X"}</div><div><b>${BNd(T.sc.d)}</b>ড্র</div><div><b>${BNd(T.mode === "ai" ? T.sc.ai : T.sc.o)}</b>${T.mode === "ai" ? "কম্পিউটার" : "O"}</div></div>
-        <div class="cst ${r && r.w !== "d" ? "ok" : ""}" aria-live="polite">${status()}</div>
-        <div class="ttt">${b.map((v, i) => `<button type="button" data-i="${i}" class="${v}${r && r.line && r.line.indexOf(i) >= 0 ? " win" : ""}" aria-label="ঘর ${BNd(i + 1)}${v ? ": " + v : ""}">${v}</button>`).join("")}</div>
-        <div class="row2"><button type="button" class="btn gold" data-act="again">${ic("refresh")} আবার</button><button type="button" class="btn ghost" data-act="set">⚙ বদলাও</button></div>
-        <button type="button" class="btn ghost block" data-act="home">${ic("back")} সব গেম</button>`;
-    }
-    function end() {
-      const r = tWinR(); if (!r) return false; over = true;
-      if (r.w === "d") T.sc.d++; else if (T.mode === "ai") { if (r.w === meSym) T.sc.me++; else T.sc.ai++; } else { r.w === "X" ? T.sc.x++ : T.sc.o++; }
-      return true;
-    }
-    function aiMove() {
-      if (over || T.mode !== "ai" || turn === meSym) return;
-      aiThink = setTimeout(() => { const i = root.SSTtt.tAI(b, turn, T.hard); b[i] = turn; if (!end()) turn = turn === "X" ? "O" : "X"; draw(); }, 450);
-    }
-    draw(); aiMove();
-    app().onclick = e => {
-      const a = e.target.closest("[data-act]");
-      if (a) { clearTimeout(aiThink); const v = a.dataset.act; return v === "home" ? go(home) : v === "set" ? tttSetup() : tttPlay(); }
-      const c = e.target.closest("[data-i]"); if (!c || over) return;
-      if (T.mode === "ai" && turn !== meSym) return;
-      const i = +c.dataset.i; if (b[i]) return;
-      b[i] = turn; if (!end()) turn = turn === "X" ? "O" : "X";
-      draw(); aiMove();
-    };
-  }
-  function gTtt() { tttSetup(); }
 
   /* ---------------- দাবা ---------------- */
   const C = { mode: "ai", level: 2, side: "w" };
@@ -381,5 +305,5 @@
     };
   }
   function gChess() { chessSetup(); }
-  root.gTtt = gTtt; root.gChess = gChess;
+  root.gChess = gChess;
 })(typeof window !== "undefined" ? window : globalThis);

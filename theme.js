@@ -79,7 +79,7 @@
     /* ছবি আগের মতোই থাকবে (কোনো ফিল্টার নেই); সাদা-পটভূমির লোগো পাশে হালকা ফ্রেম */
     "html.dark header img[src*=icon],html.dark .hd img{background:#fff;border-radius:8px}",
     /* ---- games.html ---- */
-    "html.dark header,html.dark .stat div,html.dark .g,html.dark .card,html.dark .btn.ghost,html.dark .opt,html.dark .c .bk,html.dark .seg button,html.dark .ttt button,html.dark .score div,html.dark .promo button{background:#111a2e}",
+    "html.dark header,html.dark .stat div,html.dark .g,html.dark .card,html.dark .btn.ghost,html.dark .opt,html.dark .c .bk,html.dark .seg button,html.dark .promo button{background:#111a2e}",
     "html.dark .btn.ghost{color:#c7d2fe;border-color:#34415f}",
     "html.dark .g .bx,html.dark .tag,html.dark .note,html.dark .slot.f,html.dark .seg button.on{background:#1d2a52;color:#c7d2fe}",
     "html.dark .g b,html.dark .hd b,html.dark h1,html.dark h2,html.dark h3,html.dark .big .n,html.dark .timer,html.dark .eq,html.dark .stat b,html.dark .score b,html.dark .slot,html.dark .c .bk,html.dark .cst,html.dark .stairs .me{color:#c7d2fe}",
@@ -87,8 +87,8 @@
     "html.dark .g.today .bx{background:#3a2e10;color:#fcd34d}html.dark .g em{background:#3a2e10;color:#fcd34d}",
     "html.dark .opt.ok,html.dark .c.m .bk{background:#0f2a20;color:#86efac}html.dark .opt.no{background:#2d1517;color:#fca5a5}",
     "html.dark .bar{background:#263250}html.dark .stairs .st{background:#263250}html.dark .slot{border-color:#34415f}html.dark .slot.hint{background:#3a2e10}",
-    "html.dark .c .bk{border-color:#34415f}html.dark .ttt button{box-shadow:inset 0 0 0 2px #34415f}html.dark .ttt button.win{background:#0f2a20}",
-    "html.dark .ttt button.X{color:#93a4ff}",
+    "html.dark .c .bk{border-color:#34415f}html.dark .ttt button.win{background:#0f2a20}",
+    "",
     "html.dark .seg button{color:#e5e9f5;border-color:#34415f}html.dark .seg button.on{border-color:#7c8cff}",
     /* ---- ঘড়ি/ক্যালেন্ডার, নীতিকথা, বিশেষ রঙ ---- */
     "html.dark #ssBar.ss-float .ss-chip,html.dark .ss-chip{background:rgba(17,26,46,.96)!important;color:#e5e9f5!important;border-color:#2b3a6b!important}",
