@@ -117,7 +117,7 @@ let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", 
 let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
 const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
 let TEACH = null;
-const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "doubt_list", "doubt_reply", "rt_list"]);
+const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "lesson_upload", "doubt_list", "doubt_reply", "rt_list"]);
 function tMap(params) {   // শিক্ষক হলে a_ কাজ → t_ কাজ (সার্ভার আবার যাচাই করে); অনুমতি নেই এমনটা পাঠানোই হয় না
   if (!TEACH || !/^a_/.test(params.action || "")) return null;
   const k = params.action.slice(2);
@@ -2279,7 +2279,7 @@ async function vRes() {
   RS = d.list;
   const mc = m => m === "পেইড" ? "bg-amber-100 text-amber-800" : m === "ভর্তিকৃত" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800";
   $("#view").innerHTML = `<button id="rNew" type="button" class="${btnP} w-full mb-4">➕ নতুন রিসোর্স</button>` + (RS.length ? RS.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.title)}</p><p class="text-xs text-slate-500">${esc(x.cls)} • ${esc(x.subject || "—")} • ${esc(x.type)}</p></div><span class="shrink-0 text-xs px-2 py-1 rounded-full ${mc(x.mode)}">${esc(x.mode)}${x.mode === "পেইড" ? " " + money(x.fee) : ""}</span></div>
-    <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
+    <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${/^lesson:/.test(x.link) ? "🎬 ইন্টারঅ্যাক্টিভ লেসন আছে" : x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
     <button type="button" data-r="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো রিসোর্স নেই।</p>'));
   $("#rNew").onclick = () => resForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-r]"); if (b) resForm(RS[+b.dataset.r]); };
@@ -2298,7 +2298,13 @@ function resForm(x) {
         <p class="text-sm font-medium">📎 PDF ফাইল</p>
         <input id="rFile" type="file" accept="application/pdf" class="text-sm">
         <p id="rUp" class="text-xs text-slate-500">${x.link ? "আগের ফাইল আছে। নতুন বাছলে বদলে যাবে।" : "ফোন থেকে PDF বাছুন (সর্বোচ্চ ১৮ MB)।"}</p>
-        <input id="rL" class="${inp}" value="${esc(x.link)}" placeholder="অথবা Google Drive/অন্য লিংক (https://…)">
+        <input id="rL" class="${inp}" value="${/^lesson:/.test(x.link) ? "" : esc(x.link)}" placeholder="অথবা Google Drive/অন্য লিংক (https://…)">
+      </div>
+      <div class="rounded-xl border border-violet-200 bg-violet-50/50 p-3 grid gap-2">
+        <p class="text-sm font-medium">🎬 ইন্টারঅ্যাক্টিভ লেসন (HTML ফাইল)</p>
+        <input id="rHtml" type="file" accept=".html,.htm,text/html" class="text-sm">
+        <p id="rHtmlNote" class="text-xs text-slate-500">${/^lesson:/.test(x.link) ? "✅ লেসন আছে। নতুন HTML বাছলে বদলে যাবে।" : "HTML লেসন দিলে ওপরের PDF/লিংক বাদ যাবে। সর্বোচ্চ প্রায় ২ MB।"}</p>
+        <button id="rHtmlPrev" type="button" class="${btnS} hidden">👁 প্রিভিউ দেখুন</button>
       </div>
       ${fld("বিবরণ (ঐচ্ছিক)", `<textarea id="rI" rows="2" maxlength="300" class="${inp}">${esc(x.desc)}</textarea>`)}
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="rW" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span>সাইটে দেখান</span></label>
@@ -2307,10 +2313,20 @@ function resForm(x) {
       ${n ? "" : `<button id="rDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 রিসোর্স মুছুন</button>`}
     </form>`);
   $("#rF").onsubmit = async ev => {
-    ev.preventDefault(); const b = $("#rGo"), f = $("#rFile").files[0], link = $("#rL");
+    ev.preventDefault(); const b = $("#rGo"), f = $("#rFile").files[0], link = $("#rL"), hf = $("#rHtml").files[0];
     if (!clsPicked()) return showErr("অন্তত একটি শ্রেণি টিক দিন (বা 'সকল শ্রেণি')।");
     b.disabled = true;
-    if (f) {
+    let lessonLink = "";
+    if (hf) {
+      if (hf.size > 2 * 1024 * 1024) { b.disabled = false; return showErr("HTML ফাইল ২ MB-এর বেশি। ছবি ছোট করে আবার দিন।"); }
+      b.textContent = "লেসন আপলোড হচ্ছে…";
+      const html = await hf.text();
+      if (!/<(html|body)[\s>]/i.test(html)) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr("এটি HTML ফাইল বলে মনে হচ্ছে না।"); }
+      const u = await apiPost({ action: "a_lesson_upload", name: hf.name, html });
+      if (!u.ok) { b.disabled = false; b.textContent = "সংরক্ষণ করুন"; return showErr(u.error || "আপলোড হয়নি।"); }
+      lessonLink = u.link;
+    }
+    if (f && !hf) {
       if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { b.disabled = false; return showErr("শুধু PDF ফাইল দিন।"); }
       if (f.size > 18 * 1024 * 1024) { b.disabled = false; return showErr("ফাইল ১৮ MB-এর বেশি। ছোট করে আবার দিন।"); }
       b.textContent = "ফাইল আপলোড হচ্ছে… (একটু সময় লাগবে)";
@@ -2320,10 +2336,17 @@ function resForm(x) {
       link.value = u.link; $("#rUp").textContent = "✅ ফাইল আপলোড হয়েছে।";
     }
     b.textContent = "সংরক্ষণ হচ্ছে…";
-    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: clsPicked(), subject: v$("rS"), type: v$("rY"), chapter: v$("rCh"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: v$("rL"), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: clsPicked(), subject: v$("rS"), type: v$("rY"), chapter: v$("rCh"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: lessonLink || (/^lesson:/.test(x.link) && !v$("rL") && !f ? x.link : v$("rL")), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr((r.error || "সংরক্ষণ হয়নি।") + (f ? " (ফাইল আপলোড হয়ে গেছে, আবার চাপলে নতুন করে আপলোড হবে না)" : ""));
     $("#rFile").value = ""; toast("সংরক্ষিত ✅"); sheetClose(); vRes();
+  };
+  $("#rHtml").onchange = () => { const hf = $("#rHtml").files[0]; $("#rHtmlPrev").classList.toggle("hidden", !hf); if (hf) $("#rHtmlNote").textContent = "বাছা হয়েছে: " + hf.name + " — সংরক্ষণ চাপলে আপলোড হবে।"; };
+  $("#rHtmlPrev").onclick = async () => {
+    const hf = $("#rHtml").files[0]; if (!hf) return; const html = await hf.text();
+    const o = document.createElement("div"); o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column";
+    o.innerHTML = '<button type="button" style="padding:12px;background:#0f766e;color:#fff;font-weight:700">✕ প্রিভিউ বন্ধ</button><iframe sandbox="allow-scripts" style="flex:1;border:0;width:100%"></iframe>';
+    o.querySelector("iframe").srcdoc = html; o.querySelector("button").onclick = () => o.remove(); document.body.appendChild(o);
   };
   if (!n) $("#rDel").onclick = async () => {
     if (!confirm(`"${x.title}" তালিকা থেকে মুছবেন? (Drive-এর ফাইল থেকে যাবে)`)) return;

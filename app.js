@@ -2286,8 +2286,8 @@ function resRender0() {
     else act = `<a href="https://wa.me/${esc(wa)}?text=${encodeURIComponent("আসসালামু আলাইকুম, আমি ভর্তিকৃত শিক্ষার্থী। \"" + i.title + "\" রিসোর্সটি খুলতে চাই।")}" target="_blank" rel="noopener" class="block w-full py-3 rounded-xl border-2 border-emerald-600 text-emerald-700 text-center font-semibold">🎓 ভর্তি থাকলে WhatsApp-এ জানান</a>`;
     const tags = [i.cls, i.subject, i.type, i.chapter ? "অধ্যায়: " + i.chapter : ""].filter(Boolean).map(esc).join(" • ");
     return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
-      <div class="flex items-start gap-3"><div class="text-3xl leading-none">📄</div><div class="min-w-0">
-        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>
+      <div class="flex items-start gap-3"><div class="text-3xl leading-none">${i.lesson ? "🎬" : "📄"}</div><div class="min-w-0">
+        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>${i.lesson ? '<span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-semibold">ইন্টারঅ্যাক্টিভ লেসন</span>' : ""}
         <p class="text-xs text-slate-500 mt-1">${tags}${i.date ? " • " + esc(i.date) : ""}</p></div></div>
       ${i.desc ? `<p class="text-sm text-slate-600 mt-3">${esc(i.desc)}</p>` : ""}
       <div class="mt-3">${badge}</div>
@@ -2312,6 +2312,16 @@ function resUnlock(i) {
     <button type="button" id="rsGo" class="w-full mt-5 py-3.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-white font-semibold">✔ ${bnD(i.fee)} টোকেন দিয়ে আনলক করুন</button></div>`);
   $("#rsGo").addEventListener("click", () => resOpen(i, true));
 }
+// ইন্টারঅ্যাক্টিভ HTML লেসন: পূর্ণ পর্দার স্যান্ডবক্স (allow-same-origin নেই, তাই সাইটের ডেটায় হাত দিতে পারে না)
+function lessonShow(d) {
+  const old = document.getElementById("lessonOv"); if (old) old.remove();
+  const o = document.createElement("div"); o.id = "lessonOv";
+  o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column";
+  o.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0f766e;color:#fff"><button type="button" id="lsX" style="font-weight:700;padding:6px 14px;border-radius:10px;background:rgba(255,255,255,.2)">✕ বন্ধ</button><span style="font-size:12px;opacity:.9;flex:1;text-align:right">📱 ফোন আড়াআড়ি ধরলে আরও ভালো দেখাবে</span></div><iframe sandbox="allow-scripts" title="লেসন" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
+  o.querySelector("iframe").srcdoc = d.html;
+  document.body.appendChild(o); document.body.style.overflow = "hidden";
+  o.querySelector("#lsX").addEventListener("click", () => { o.remove(); document.body.style.overflow = ""; });
+}
 async function resOpen(i, confirmSpend) {
   exOpen(`${exTop(i.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
   let d;
@@ -2324,6 +2334,7 @@ async function resOpen(i, confirmSpend) {
     else if (d.code === "login" || d.code === "auth") { a.innerHTML = '<button type="button" id="rsB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন করুন</button>'; $("#rsB").addEventListener("click", () => exAuth("in", "", () => resOpen(i))); }
     return;
   }
+  if (d.html) { lessonShow(d); return; }
   exOpen(`${exTop(d.title)}
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-center">
       <div class="text-5xl mb-3">📄</div>
