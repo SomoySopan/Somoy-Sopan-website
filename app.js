@@ -1230,6 +1230,15 @@ function lrOptsHtml(q, mark) {   // mark: {chosen, done}
 const lrImg = q => q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : "";
 
 /* ---- অনুশীলন ---- */
+function prCards(topics) {
+  const one = (val, icon, name, sub, on) => `<button type="button" data-pt="${esc(val)}" aria-pressed="${on}" class="prc text-left rounded-xl border-2 p-3 transition ${on ? "border-brand-600 bg-brand-50" : "border-slate-200 bg-white"}"><span class="text-xl">${icon}</span><span class="block font-semibold text-sm text-brand-800 leading-snug mt-1">${esc(name)}</span><span class="block text-xs text-slate-500 mt-0.5">${sub}</span></button>`;
+  return one("", "🎲", "সব বিষয়/অধ্যায় মিলিয়ে", "এলোমেলো প্রশ্ন", true) + topics.map(t => one(t.topic, "📘", t.topic, bnD(t.count) + "টি প্রশ্ন", false)).join("");
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".prc"); if (!b) return;
+  const h = $("#prTopic"); if (!h) return; h.value = b.dataset.pt;
+  document.querySelectorAll(".prc").forEach(x => { const on = x === b; x.setAttribute("aria-pressed", on); x.classList.toggle("border-brand-600", on); x.classList.toggle("bg-brand-50", on); x.classList.toggle("border-slate-200", !on); x.classList.toggle("bg-white", !on); });
+});
 async function lrPractice() {
   const d = await lrCall({ action: "practice_info" }); if (!d) return;
   let fc = null; try { const f = await exApi({ action: "my_focus" }); if (f && f.ok) fc = f; } catch (x) {}
@@ -1238,7 +1247,7 @@ async function lrPractice() {
       <h3 class="font-bold text-brand-800 text-lg">🎯 অনুশীলন মোড</h3>
       <p class="text-sm text-slate-600 mt-1">টাইমার নেই। প্রতিটি উত্তর দেওয়ামাত্র সঠিক/ভুল ও ব্যাখ্যা দেখুন। প্রশ্ন আসে আপনার শ্রেণির শেষ হওয়া পরীক্ষাগুলো থেকে। এটি সবার জন্য বিনামূল্যে।</p>
       ${d.total ? `<div class="grid gap-3 mt-4">
-        <label class="text-sm">বিষয়/অধ্যায়<select id="prTopic" class="${exInput} mt-1">${opts}</select></label>
+        <div class="text-sm">বিষয়/অধ্যায় বেছে নিন<input type="hidden" id="prTopic" value=""><div id="prCards" class="grid grid-cols-2 gap-2 mt-2">${prCards(d.topics)}</div></div>
         <label class="text-sm">প্রশ্নসংখ্যা<select id="prN" class="${exInput} mt-1">${[5, 10, 20, 30, 50].map(n => `<option value="${n}" ${n === 10 ? "selected" : ""}>${bnD(n)}টি</option>`).join("")}</select></label>
         <button type="button" id="prGo" class="${lrBtn}">অনুশীলন শুরু করি</button>
         <p class="text-xs text-slate-500 text-center">মোট ${bnD(d.total)}টি প্রশ্ন আছে।</p></div>`
@@ -2425,10 +2434,14 @@ function resRender0() {
     const q = document.createElement("input"); q.id = "resQ"; q.type = "search"; q.placeholder = "🔍 নাম, অধ্যায় বা বিষয় লিখে খুঁজুন"; q.setAttribute("aria-label", "রিসোর্স খুঁজুন"); q.autocomplete = "off";
     q.className = "w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white mt-2";
     q.addEventListener("input", () => { res.q = q.value; resRender(); });
-    $("#resSub").insertAdjacentElement("afterend", q);
+    $("#resCls").parentElement.insertAdjacentElement("afterend", q); q.className += " max-w-xl mx-auto block mb-6 -mt-2";
   }
   const rq = (res.q || "").trim().toLowerCase();
-  const list = res.items.filter(i => !i.lesson && clsMatch(i) && (!res.sub || i.subject === res.sub) && (!rq || [i.title, i.chapter, i.subject, i.desc, i.type].join(" ").toLowerCase().includes(rq)));
+  const pool = res.items.filter(i => !i.lesson && clsMatch(i) && (!rq || [i.title, i.chapter, i.subject, i.desc, i.type].join(" ").toLowerCase().includes(rq)));
+  const rd = rq ? { list: pool } : rsDrill(pool);
+  { const bx = $("#resCls").parentElement; if (bx) bx.style.display = (rd.html || (rd.nav && !rsd.flat) || (!rq && !rsd.flat)) ? "none" : ""; }
+  if (rd.html) { $("#resGrid").innerHTML = rd.html; return; }
+  const list = rd.list.filter(i => rq || !rsd.flat || !res.sub || i.subject === res.sub);
   const wa = CONFIG.whatsapp;
   $("#resGrid").innerHTML = list.length ? list.map(i => {
     const id = esc(i.id);
@@ -2450,10 +2463,58 @@ function resRender0() {
       <div class="mt-3">${badge}</div>
       <div class="mt-auto pt-4">${act}</div></article>`;
   }).join("") : '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই বাছাইয়ে কোনো রিসোর্স নেই। "সব শ্রেণি" বেছে দেখতে পারেন।</p>';
+  if (rd.nav) $("#resGrid").insertAdjacentHTML("afterbegin", rd.nav);
+}
+/* ===== রিসোর্স কার্ড-পদ্ধতি: শ্রেণি → বিষয় → ধরন → রিসোর্স ===== */
+const rsd = { c: 0, s: "", t: "", flat: false };
+function rsdGo(st, noPush) { rsd.c = st.c; rsd.s = st.s; rsd.t = st.t; rsd.flat = !!st.flat; if (!noPush) { try { history.pushState({ rsd: 1, c: rsd.c, s: rsd.s, t: rsd.t, flat: rsd.flat }, ""); } catch (e) {} } resRender(); const g = $("#resGrid"); if (g) window.scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 160) }); }
+window.addEventListener("popstate", ev => { if (!$("#resGrid") || !$("#resources") || $("#lsGrid")) return; const st = ev.state && ev.state.rsd ? ev.state : { c: 0, s: "", t: "", flat: false }; rsd.c = st.c; rsd.s = st.s; rsd.t = st.t; rsd.flat = !!st.flat; resRender(); });
+function rsDrill(all) {
+  const W = "md:col-span-2 lg:col-span-3";
+  const bk = (k, label) => `<button type="button" data-rsback="${k}" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← ${label}</button>`;
+  if (rsd.flat) return { list: all, nav: `<div class="${W} flex items-center gap-2">${bk("root", "কার্ড দেখুন")}<span class="text-sm text-slate-500">সব রিসোর্স (${bnD(all.length)}টি)</span></div>` };
+  const lk = clsLockedTo(), own = lk || cf.n || 0;
+  const inCls = (i, n) => !i.classes || !i.classes.length || i.classes.includes(n);
+  const clsAvail = CLS_PICKABLE.filter(n => (!own || n === own) && all.some(i => inCls(i, n)));
+  if (!clsAvail.length) return { list: all };
+  let c = rsd.c; if (own && clsAvail.length === 1) c = clsAvail[0]; if (c && !clsAvail.includes(c)) c = 0;
+  const single = own && clsAvail.length === 1;
+  const th = n => { const t = typeof CLS_THEME !== "undefined" && CLS_THEME[n]; return t ? [t["700"], t["900"] || t["800"]] : ["#1b2aa6", "#12197a"]; };
+  const flatBtn = `<div class="${W} text-center mt-1"><button type="button" data-rsflat="1" class="text-sm text-brand-700 underline underline-offset-4">📋 সব রিসোর্স এক তালিকায় দেখুন</button></div>`;
+  if (!c) return { html: clsAvail.map(n => { const k = all.filter(i => inCls(i, n)).length, [a, b] = th(n);
+    return `<button type="button" data-rsc="${n}" class="text-left rounded-2xl p-5 text-white shadow-md active:scale-95 transition" style="background:linear-gradient(135deg,${a},${b})"><span class="text-3xl">📚</span><span class="block font-bold text-lg mt-2 leading-snug">${esc(clsLabel(n))}</span><span class="block text-sm opacity-90 mt-1">${bnD(k)}টি রিসোর্স</span></button>`; }).join("") + flatBtn };
+  const mine = all.filter(i => inCls(i, c)), sOf = i => (i.subject || "").trim() || "অন্যান্য", tOf = i => (i.type || "").trim() || "অন্যান্য";
+  const [a] = th(c), cname = clsLabel(c);
+  const srt = (x, y) => x === "অন্যান্য" ? 1 : y === "অন্যান্য" ? -1 : x.localeCompare(y, "bn");
+  if (rsd.s && !mine.some(i => sOf(i) === rsd.s)) { rsd.s = ""; rsd.t = ""; }
+  if (!rsd.s) {
+    const subs = [...new Set(mine.map(sOf))].sort(srt);
+    return { html: `<div class="${W} flex items-center flex-wrap gap-2">${single ? "" : bk("c", "শ্রেণি")}<span class="text-sm text-slate-500">${esc(cname)}</span></div>` + subs.map(sb => { const k = mine.filter(i => sOf(i) === sb).length;
+      return `<button type="button" data-rss="${esc(sb)}" class="text-left rounded-2xl p-5 bg-white border border-slate-200 shadow-sm active:scale-95 transition" style="border-top:5px solid ${a}"><span class="text-3xl">📘</span><span class="block font-bold text-lg mt-2 text-brand-800 leading-snug">${esc(sb)}</span><span class="block text-sm text-slate-500 mt-1">${bnD(k)}টি রিসোর্স</span></button>`; }).join("") + flatBtn };
+  }
+  const inSub = mine.filter(i => sOf(i) === rsd.s), types = [...new Set(inSub.map(tOf))].sort(srt);
+  if (rsd.t && !types.includes(rsd.t)) rsd.t = "";
+  if (!rsd.t && types.length > 1) {
+    return { html: `<div class="${W} flex items-center flex-wrap gap-2">${bk("s", "বিষয়")}<span class="text-sm text-slate-500">${esc(cname)} › ${esc(rsd.s)}</span></div>` + types.map(t => { const k = inSub.filter(i => tOf(i) === t).length;
+      return `<button type="button" data-rst="${esc(t)}" class="text-left rounded-2xl p-5 bg-white border border-slate-200 shadow-sm active:scale-95 transition" style="border-top:5px solid ${a}"><span class="text-3xl">📄</span><span class="block font-bold text-lg mt-2 text-brand-800 leading-snug">${esc(t)}</span><span class="block text-sm text-slate-500 mt-1">${bnD(k)}টি রিসোর্স</span></button>`; }).join("") + flatBtn };
+  }
+  const tt = rsd.t || types[0];
+  const backTo = types.length > 1 ? bk("t", "ধরন") : bk("s", "বিষয়");
+  return { list: inSub.filter(i => tOf(i) === tt), nav: `<div class="${W} flex items-center flex-wrap gap-2">${backTo}<span class="text-sm text-slate-500">${esc(cname)} › ${esc(rsd.s)}${types.length > 1 ? " › " + esc(tt) : ""}</span></div>` };
 }
 $("#resCls").addEventListener("change", e => clsPick(+e.target.value));
 $("#resSub").addEventListener("change", e => { res.sub = e.target.value; resRender(); });
 function resGridClick(ev) {
+  const nv = ev.target.closest("[data-rsc],[data-rss],[data-rst],[data-rsback],[data-rsflat]");
+  if (nv && !$("#lsGrid")) {
+    const d = nv.dataset;
+    if (d.rsflat) rsdGo({ c: rsd.c, s: rsd.s, t: rsd.t, flat: true });
+    else if (d.rsback !== undefined) rsdGo(d.rsback === "t" ? { c: rsd.c, s: rsd.s, t: "" } : d.rsback === "s" ? { c: rsd.c, s: "", t: "" } : { c: 0, s: "", t: "" });
+    else if (d.rsc !== undefined) rsdGo({ c: +d.rsc, s: "", t: "" });
+    else if (d.rss !== undefined) rsdGo({ c: rsd.c, s: d.rss, t: "" });
+    else rsdGo({ c: rsd.c, s: rsd.s, t: d.rst });
+    return;
+  }
   const b = ev.target.closest("[data-ra]"); if (!b) return;
   const i = res.items.find(x => x.id === b.dataset.id); if (!i) return;
   if (b.dataset.ra === "pay") exRequireLogin(() => { if (!exNeedVerify(() => exPay(Object.assign({ kind: "res" }, i)))) exPay(Object.assign({ kind: "res" }, i)); });    // যথেষ্ট টোকেন থাকলে সরাসরি আনলকের ধাপে যায়
