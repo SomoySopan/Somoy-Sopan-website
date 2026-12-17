@@ -2311,14 +2311,70 @@ function resLoad() {
     resRender();
   }).catch(() => {});
 }
-function resRender() { resRender0(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
+/* ===== ইন্টারঅ্যাক্টিভ লেসন পাতা: শ্রেণি → বিষয় → অধ্যায় → লেসন ===== */
+const ls = { c: 0, s: "" };
+const lsNum = t => { const m = String(t || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).match(/\d+/); return m ? +m[0] : 9999; };
+function lsGo(st, noPush) { ls.c = st.c; ls.s = st.s; if (!noPush) { try { history.pushState({ ls: 1, c: st.c, s: st.s }, ""); } catch (e) {} } lsRender(); const sec = $("#lessons"); if (sec) window.scrollTo({ top: sec.offsetTop - 70 }); }
+window.addEventListener("popstate", ev => { if (!$("#lsGrid")) return; const st = ev.state && ev.state.ls ? ev.state : { c: 0, s: "" }; ls.c = st.c; ls.s = st.s; lsRender(); });
+function lsRender() {
+  const grid = $("#lsGrid"); if (!grid) return;
+  const all = res.items.filter(i => i.lesson);
+  const done = (typeof lsDoneGet === "function") ? lsDoneGet() : {};
+  const lk = clsLockedTo(), own = lk || cf.n || 0;
+  const inCls = (i, n) => !i.classes || !i.classes.length || i.classes.includes(n);
+  const clsAvail = CLS_PICKABLE.filter(n => (!own || n === own) && all.some(i => inCls(i, n)));
+  let c = ls.c; if (own && clsAvail.length === 1) c = clsAvail[0]; if (c && !clsAvail.includes(c)) c = 0;
+  const single = own && clsAvail.length === 1;
+  const crumb = $("#lsCrumb"), bar = $("#lsBar");
+  const th = n => { const t = typeof CLS_THEME !== "undefined" && CLS_THEME[n]; return t ? [t["700"], t["900"] || t["800"]] : ["#1b2aa6", "#12197a"]; };
+  const ICON = { "বিজ্ঞান": "🔬", "গণিত": "📐", "ইংরেজি": "🔤", "বাংলা": "📖", "ICT": "💻", "আইসিটি": "💻", "অর্থনীতি": "📈", "হিসাববিজ্ঞান": "🧮", "ব্যবসায়": "💼", "পদার্থ": "⚛️", "রসায়ন": "🧪", "জীববিজ্ঞান": "🧬" };
+  const icon = nm => { for (const k in ICON) if (String(nm).includes(k)) return ICON[k]; return "📚"; };
+  if (!all.length) { crumb.innerHTML = ""; bar.innerHTML = ""; grid.className = "grid gap-5"; grid.innerHTML = '<p class="text-center text-slate-500 py-10">এখনো কোনো ইন্টারঅ্যাক্টিভ লেসন যোগ হয়নি। শীঘ্রই আসছে!</p>'; return; }
+  if (!clsAvail.length) { crumb.innerHTML = ""; bar.innerHTML = ""; grid.className = "grid gap-5"; grid.innerHTML = '<p class="text-center text-slate-500 py-10">আপনার শ্রেণির জন্য এখনো কোনো লেসন নেই। শীঘ্রই আসছে!</p>'; return; }
+  const back = (k, label) => `<button type="button" data-lsback="${k}" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← ${label}</button>`;
+  // স্তর ১: শ্রেণির কার্ড
+  if (!c) {
+    crumb.innerHTML = ""; bar.innerHTML = "";
+    grid.className = "grid grid-cols-2 md:grid-cols-3 gap-4";
+    grid.innerHTML = clsAvail.map(n => { const k = all.filter(i => inCls(i, n)).length, [a, b] = th(n);
+      return `<button type="button" data-lsc="${n}" class="text-left rounded-2xl p-5 text-white shadow-md active:scale-95 transition" style="background:linear-gradient(135deg,${a},${b})"><span class="text-3xl">🎓</span><span class="block font-bold text-lg mt-2 leading-snug">${esc(clsLabel(n))}</span><span class="block text-sm opacity-90 mt-1">${bnD(k)}টি লেসন</span></button>`; }).join("");
+    return;
+  }
+  const mine = all.filter(i => inCls(i, c));
+  const cname = clsLabel(c);
+  const dn = mine.filter(i => done[i.id]).length;
+  bar.innerHTML = `<div class="max-w-md mx-auto"><div class="flex justify-between text-xs text-slate-600 mb-1"><span>${esc(cname)} — দেখা হয়েছে</span><span>${bnD(dn)}/${bnD(mine.length)}</span></div><div class="h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${mine.length ? Math.round(dn * 100 / mine.length) : 0}%"></div></div></div>`;
+  const subOf = i => (i.subject || "").trim() || "অন্যান্য";
+  // স্তর ২: বিষয়
+  if (!ls.s) {
+    crumb.innerHTML = (single ? "" : back("c", "শ্রেণি")) + `<span class="text-sm text-slate-500 ml-2">${esc(cname)}</span>`;
+    const subs = [...new Set(mine.map(subOf))].sort((x, y) => x === "অন্যান্য" ? 1 : y === "অন্যান্য" ? -1 : x.localeCompare(y, "bn"));
+    const [a, b] = th(c);
+    grid.className = "grid grid-cols-2 md:grid-cols-3 gap-4";
+    grid.innerHTML = subs.map(sb => { const its = mine.filter(i => subOf(i) === sb), d2 = its.filter(i => done[i.id]).length;
+      return `<button type="button" data-lss="${esc(sb)}" class="text-left rounded-2xl p-5 bg-white border border-slate-200 shadow-sm active:scale-95 transition" style="border-top:5px solid ${a}"><span class="text-3xl">${icon(sb)}</span><span class="block font-bold text-lg mt-2 text-brand-800 leading-snug">${esc(sb)}</span><span class="block text-sm text-slate-500 mt-1">${bnD(its.length)}টি লেসন${d2 ? " • ✔ " + bnD(d2) : ""}</span></button>`; }).join("");
+    return;
+  }
+  // স্তর ৩: অধ্যায় / লেসন
+  crumb.innerHTML = back("s", "বিষয়") + `<span class="text-sm text-slate-500 ml-2">${esc(cname)} › ${esc(ls.s)}</span>`;
+  const its = mine.filter(i => subOf(i) === ls.s).sort((x, y) => (lsNum(x.chapter) - lsNum(y.chapter)) || String(x.chapter || "").localeCompare(String(y.chapter || ""), "bn") || String(x.title).localeCompare(String(y.title), "bn"));
+  grid.className = "grid gap-3 max-w-2xl mx-auto";
+  grid.innerHTML = its.map(i => {
+    const ac = i.access === "locked" ? "pay" : i.access === "pending" ? "wait" : i.access === "none" || i.access === "enrolled" ? "wa" : "open";
+    const tag = i.mode === "paid" ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">🪙 ${bnD(i.fee)} টোকেন</span>` : i.mode === "enrolled" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🎓 ভর্তিকৃতদের</span>' : "";
+    const head = (i.chapter || "").trim() || i.title;
+    return `<button type="button" data-ra="${ac}" data-id="${esc(i.id)}" class="text-left flex items-center gap-3 rounded-2xl p-4 bg-white border border-slate-200 shadow-sm active:scale-[.98] transition"><span class="text-3xl">🎬</span><span class="min-w-0 flex-1"><span class="block font-semibold text-brand-800 leading-snug">${esc(head)}</span>${(i.chapter || "").trim() && i.title !== head ? `<span class="block text-sm text-slate-500 leading-snug">${esc(i.title)}</span>` : ""}<span class="flex gap-2 mt-1 flex-wrap">${tag}${i.access === "login" ? '<span class="text-[11px] text-slate-500">🔒 সাইন ইন করে খুলুন</span>' : ""}</span></span>${done[i.id] ? '<span class="text-emerald-600 font-bold text-xl">✔</span>' : '<span class="text-slate-400 text-xl">›</span>'}</button>`;
+  }).join("");
+}
+function resRender() { resRender0(); lsRender(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
 function resRender0() {
   const sec = $("#resources");
-  const show = res.items.length > 0;
+  const show = res.items.some(i => !i.lesson);
   sec.classList.toggle("hidden", !show);
+  if (show && res.items.some(i => i.lesson) && !$("#resLsLink")) $("#resCls").parentElement.insertAdjacentHTML("beforebegin", '<p class="text-center -mt-4 mb-5"><a id="resLsLink" href="lessons.html" class="inline-block px-4 py-2 rounded-full bg-violet-100 text-violet-700 font-semibold text-sm">🎬 ইন্টারঅ্যাক্টিভ লেসন দেখুন →</a></p>');
   document.querySelectorAll(".resNav").forEach(a => a.classList.toggle("hidden", !show));
   if (!show) return;
-  const uniq = k => Array.from(new Set(res.items.map(i => i[k]).filter(Boolean)));
+  const uniq = k => Array.from(new Set(res.items.filter(i => !i.lesson).map(i => i[k]).filter(Boolean)));
   const fill = (id, label, k, cur) => { const s = $(id); s.innerHTML = `<option value="">${label}</option>` + uniq(k).map(v => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join(""); };
   fill("#resSub", "সব বিষয়", "subject", res.sub);
   if (!$("#resQ")) {
@@ -2328,7 +2384,7 @@ function resRender0() {
     $("#resSub").insertAdjacentElement("afterend", q);
   }
   const rq = (res.q || "").trim().toLowerCase();
-  const list = res.items.filter(i => clsMatch(i) && (!res.sub || i.subject === res.sub) && (!rq || [i.title, i.chapter, i.subject, i.desc, i.type].join(" ").toLowerCase().includes(rq)));
+  const list = res.items.filter(i => !i.lesson && clsMatch(i) && (!res.sub || i.subject === res.sub) && (!rq || [i.title, i.chapter, i.subject, i.desc, i.type].join(" ").toLowerCase().includes(rq)));
   const wa = CONFIG.whatsapp;
   $("#resGrid").innerHTML = list.length ? list.map(i => {
     const id = esc(i.id);
@@ -2353,11 +2409,19 @@ function resRender0() {
 }
 $("#resCls").addEventListener("change", e => clsPick(+e.target.value));
 $("#resSub").addEventListener("change", e => { res.sub = e.target.value; resRender(); });
-$("#resGrid").addEventListener("click", ev => {
-  const b = ev.target.closest("button[data-ra]"); if (!b) return;
+function resGridClick(ev) {
+  const b = ev.target.closest("[data-ra]"); if (!b) return;
   const i = res.items.find(x => x.id === b.dataset.id); if (!i) return;
   if (b.dataset.ra === "pay") exRequireLogin(() => { if (!exNeedVerify(() => exPay(Object.assign({ kind: "res" }, i)))) exPay(Object.assign({ kind: "res" }, i)); });    // যথেষ্ট টোকেন থাকলে সরাসরি আনলকের ধাপে যায়
+  else if (b.dataset.ra === "wait") alert("পেমেন্ট যাচাই চলছে। অনুমোদন হলে খুলতে পারবেন।");
+  else if (b.dataset.ra === "wa") window.open("https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("আসসালামু আলাইকুম, আমি ভর্তিকৃত শিক্ষার্থী। \"" + i.title + "\" লেসনটি খুলতে চাই।"), "_blank", "noopener");
   else exRequireLogin(() => { if (!exNeedVerify(() => resOpen(i))) resOpen(i); });
+}
+$("#resGrid").addEventListener("click", resGridClick);
+if ($("#lessons")) $("#lessons").addEventListener("click", ev => {
+  const nav = ev.target.closest("[data-lsc],[data-lss],[data-lsback]");
+  if (nav) { lsGo(nav.dataset.lsback !== undefined ? (nav.dataset.lsback === "c" ? { c: 0, s: "" } : { c: ls.c, s: "" }) : { c: nav.dataset.lsc !== undefined ? +nav.dataset.lsc : ls.c, s: nav.dataset.lss !== undefined ? nav.dataset.lss : "" }); return; }
+  resGridClick(ev);
 });
 // সার্ভার অনুমতি যাচাই করে লিংক দেয়; সরাসরি ট্যাপে খোলার জন্য লিংক বোতাম দেখানো হয় (পপআপ আটকায় না)
 // টোকেন খরচের আগে নিশ্চিতকরণ
