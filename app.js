@@ -900,6 +900,14 @@ $("#examBody").addEventListener("click", ev => {
     if (ex.run.ans[qi] === k) delete ex.run.ans[qi]; else ex.run.ans[qi] = k;
     const saved = lsGet("ss_ex_" + ex.run.e.id) || {}; saved.token = ex.run.token; saved.ans = ex.run.ans; lsSet("ss_ex_" + ex.run.e.id, saved);
     exMark();
+    // শুধু প্রথমবার উত্তর বাছলে পরের প্রশ্নে নেমে যায়; পরে বদলালে পর্দা নড়ে না
+    const rn = ex.run, first = !rn.seen[qi]; rn.seen[qi] = 1;
+    if (first && rn.ans[qi] === k) setTimeout(() => {
+      if (!ex.run || ex.run !== rn || rn.done || rn.submitting) return;
+      const sec = b.closest("section[data-qi]"); if (!sec) return;
+      const nx = sec.nextElementSibling, tg = nx && nx.matches("section[data-qi]") ? nx : $("#exSubmit");
+      if (tg) { tg.style.scrollMarginTop = "90px"; tg.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }, 400);
   }
   if (ev.target.closest("#exSubmit")) exSubmit(false);
 });
@@ -920,7 +928,7 @@ function exBegin(e, d) {
   const saved = lsGet("ss_ex_" + e.id) || {};
   const ans = (saved.token === d.token && saved.ans) ? saved.ans : {};
   const fill = (saved.token === d.token && saved.fill) ? saved.fill : {};
-  ex.run = { e, token: d.token, items, n: items.length, ans, fill, deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
+  ex.run = { e, token: d.token, items, n: items.length, ans, fill, seen: Object.assign({}, ...Object.keys(ans).map(k => ({ [k]: 1 }))), deadline: Date.now() + d.remaining * 1000, done: false, submitting: false, sw: 0, swt: 0, hideAt: 0 };
   lsSet("ss_ex_" + e.id, Object.assign(saved, { token: d.token, ans, fill }));
   exPaper();
   if (window.SS_SND) { SS_SND.music(true); SS_SND.refresh(); }
