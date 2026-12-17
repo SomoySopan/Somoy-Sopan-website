@@ -909,8 +909,18 @@ $("#examBody").addEventListener("click", ev => {
       if (tg) { tg.style.scrollMarginTop = "90px"; tg.scrollIntoView({ behavior: "smooth", block: "start" }); }
     }, 400);
   }
+  if (ev.target.closest("#exBlank") && ex.run && !ex.run.done) exGoBlank();
   if (ev.target.closest("#exSubmit")) exSubmit(false);
 });
+function exGoBlank() {
+  const r = ex.run, secs = [...document.querySelectorAll("#examBody section[data-qi]")];
+  const blank = sc => { const q = sc.dataset.qi; return r.ans[q] === undefined && !(r.fill[q] && r.fill[q].some(x => String(x || "").trim())); };
+  const hdr = 90, cur = Math.max(0, secs.findIndex(sc => sc.getBoundingClientRect().bottom > hdr + 10));
+  let tg = null;
+  for (let j = 1; j <= secs.length; j++) { const sc = secs[(cur + j) % secs.length]; if (blank(sc)) { tg = sc; break; } }
+  if (!tg) { const sb = $("#exSubmit"); if (sb) { sb.style.scrollMarginTop = "90px"; sb.scrollIntoView({ behavior: "smooth", block: "start" }); } const t = $("#exBlank"); if (t) { t.textContent = "✅ সব প্রশ্নের উত্তর দেওয়া হয়েছে"; setTimeout(() => { const t2 = $("#exBlank"); if (t2) t2.textContent = "⏭ ফাঁকা প্রশ্নে যান"; }, 2500); } return; }
+  tg.style.scrollMarginTop = "90px"; tg.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 $("#examBody").addEventListener("input", ev => {
   const t = ev.target.closest(".exfill");
   if (!t || !ex.run || ex.run.submitting || ex.run.done) return;
@@ -949,7 +959,7 @@ function exPaper() {
     </section>`).join("");
   exOpen(`<div class="sticky top-0 z-10 -mx-4 px-4 py-3 bg-slate-50/95 backdrop-blur border-b border-slate-200 mb-4">
       <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div><div id="exSw" class="text-xs text-amber-700 font-medium hidden"></div></div>
+        <div class="min-w-0"><div class="font-bold text-brand-800 truncate">${esc(r.e.title)}</div><div class="text-xs text-slate-500">উত্তর দেওয়া হয়েছে: <span id="exCnt"></span>/${bnD(r.n)}</div><div id="exSw" class="text-xs text-amber-700 font-medium hidden"></div><button type="button" id="exBlank" class="mt-1 text-xs font-semibold text-brand-700 underline">⏭ ফাঁকা প্রশ্নে যান</button></div>
         <div class="shrink-0 flex items-center gap-2"><button type="button" id="exSnd" class="w-9 h-9 rounded-full border border-slate-300 bg-white text-lg leading-none" title="সুর বন্ধ/চালু">🎵</button><div id="exTimer" class="px-3 py-1.5 rounded-lg bg-brand-800 text-white font-bold tabular-nums text-lg">--:--</div></div>
       </div></div>
     ${qHtml}
@@ -1049,8 +1059,9 @@ function exResult(e, d) {
       ${!d.review && !au.user && CONFIG.firebase ? `<p class="text-sm text-brand-800 bg-brand-50 border border-brand-100 rounded-xl p-3">💡 সাইন ইন করে পরীক্ষা দিলে ফল জমা থাকে এবং জমা দেওয়ার পরপরই সঠিক উত্তর ও ব্যাখ্যা দেখা যায়।</p>` : ""}
       ${au.user ? `<button type="button" id="exMyBtn" class="py-3 rounded-xl border-2 border-brand-700 text-brand-700 font-semibold">📋 আমার পাতা (সব ফল)</button>` : ""}
     </div>
-    ${d.review ? `<h3 class="font-semibold text-brand-800 mt-6 mb-3">সঠিক উত্তর ও ব্যাখ্যা</h3>${exReviewHtml(d.review)}` : ""}
+    ${d.review ? `<div class="mt-4">${exRetryBtn(d.review)}</div><h3 class="font-semibold text-brand-800 mt-6 mb-3">সঠিক উত্তর ও ব্যাখ্যা</h3>${exReviewHtml(d.review)}` : ""}
     <div class="h-10"></div>`);
+  if (d.review) exRetryBind(e.title, d.review);
   $("#exBoardBtn").addEventListener("click", () => exBoard(e, true));
   const my = $("#exMyBtn"); if (my) my.addEventListener("click", () => exMyPage());
 }
@@ -1072,6 +1083,36 @@ function exFillReview(q, n) {
     ${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}
   </section>`;
 }
+// ভুল/ফাঁকা MCQ আবার চেষ্টা (শুধু নিজের ফোনে; ফল জমা বা গণনা হয় না)
+let exRt = null;
+function exRetryBtn(list) {
+  const n = (list || []).filter(q => !q.fill && q.yours !== q.correct).length;
+  return n ? `<button type="button" id="exRetryBtn" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-gold-400 text-white font-semibold">🔁 ভুল ও ফাঁকা ${bnD(n)}টি প্রশ্ন আবার চেষ্টা করুন</button>` : "";
+}
+function exRetryBind(title, list) { const b = $("#exRetryBtn"); if (b) b.addEventListener("click", () => exRetry(title, list)); }
+function exRetry(title, list) {
+  const qs = list.filter(q => !q.fill && q.yours !== q.correct);
+  exRt = { qs, done: {}, ok: 0 };
+  exOpen(`${exTop("আবার চেষ্টা — " + title)}<p class="text-sm text-slate-600 mb-3">আগে যেগুলো ভুল বা ফাঁকা ছিল সেগুলো আবার চেষ্টা করুন। এটি শুধু অনুশীলন — নম্বর বা র‍্যাংকিং বদলাবে না।</p>
+    <p class="text-sm font-semibold text-brand-800 mb-3">সঠিক: <span id="rtOk">${bnD(0)}</span> / ${bnD(qs.length)}</p>
+    ${qs.map((q, i) => `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3" data-rt="${i}">
+      <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(i + 1)}. ${esc(q.q)}</p>
+      ${q.img ? `<img src="${esc(q.img)}" alt="প্রশ্নের ছবি" loading="lazy" referrerpolicy="no-referrer" class="rounded-lg max-h-64 mx-auto my-3" onerror="this.style.display='none'">` : ""}
+      <div class="grid gap-2 mt-3">${q.opts.map(o => `<button type="button" data-rt-i="${i}" data-rt-k="${o.k}" class="text-left flex gap-3 items-start rounded-xl border px-3 py-2.5 border-slate-300 bg-white"><span class="shrink-0 w-7 h-7 rounded-full border border-slate-300 grid place-items-center text-sm font-semibold">${EXAM_LETTERS[o.k]}</span><span class="pt-0.5">${esc(o.t)}</span></button>`).join("")}</div>
+      <div data-rt-fb="${i}"></div></section>`).join("")}<div class="h-10"></div>`);
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-rt-i]"); if (!b || !exRt) return;
+  const i = +b.dataset.rtI, k = +b.dataset.rtK, q = exRt.qs[i]; if (!q || exRt.done[i]) return;
+  exRt.done[i] = 1; const ok = k === q.correct; if (ok) exRt.ok++;
+  document.querySelectorAll(`[data-rt-i="${i}"]`).forEach(x => {
+    const xk = +x.dataset.rtK;
+    if (xk === q.correct) x.className += " !border-emerald-500 !bg-emerald-50"; else if (xk === k) x.className += " !border-red-400 !bg-red-50";
+  });
+  const fb = document.querySelector(`[data-rt-fb="${i}"]`);
+  if (fb) fb.innerHTML = `<p class="mt-3 font-semibold ${ok ? "text-emerald-700" : "text-red-600"}">${ok ? "🎉 সঠিক!" : "❌ ভুল — সঠিক উত্তর: " + EXAM_LETTERS[q.correct]}</p>${q.explain ? `<p class="text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2" style="white-space:pre-line">💡 ${esc(q.explain)}</p>` : ""}`;
+  const c = $("#rtOk"); if (c) c.textContent = bnD(exRt.ok);
+});
 function exReviewHtml(list) {
   return list.map((q, n) => q.fill ? exFillReview(q, n) : `<section class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3">
     <p class="font-medium leading-relaxed" style="white-space:pre-line">${bnD(n + 1)}. ${esc(q.q)}</p>
@@ -1460,7 +1501,8 @@ async function exReview(e) {
       if (d.code === "login") { act.innerHTML = '<button type="button" id="exRvB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন করুন</button>'; $("#exRvB").addEventListener("click", () => exAuth("in", "", () => exReview(e))); }
       return;
     }
-    exOpen(`${exTop("সঠিক উত্তর — " + d.title)}${exReviewHtml(d.review)}<div class="h-10"></div>`);
+    exOpen(`${exTop("সঠিক উত্তর — " + d.title)}<div class="mb-4">${exRetryBtn(d.review)}</div>${exReviewHtml(d.review)}<div class="h-10"></div>`);
+    exRetryBind(d.title, d.review);
   } catch (x) { exOpen(`${exTop("সঠিক উত্তর")}<p class="text-center text-slate-600 py-16">${NET_MSG}</p>`); }
 }
 
@@ -2260,7 +2302,7 @@ function exPay(e, msg) {
 
 /* ----- একাডেমিক রিসোর্স লাইব্রেরি (PDF) ----- */
 // রিসোর্স Google Sheet-এর "রিসোর্স" ট্যাব থেকে আসে। ফাইলের লিংক তালিকায় থাকে না — অনুমতি যাচাই করে তবেই সার্ভার লিংক দেয়।
-const res = { items: [], sub: "" };
+const res = { items: [], sub: "", q: "" };
 function resLoad() {
   return exApi({ action: "resources" }).then(d => {
     if (!d.ok) throw new Error("bad");
@@ -2279,7 +2321,14 @@ function resRender0() {
   const uniq = k => Array.from(new Set(res.items.map(i => i[k]).filter(Boolean)));
   const fill = (id, label, k, cur) => { const s = $(id); s.innerHTML = `<option value="">${label}</option>` + uniq(k).map(v => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join(""); };
   fill("#resSub", "সব বিষয়", "subject", res.sub);
-  const list = res.items.filter(i => clsMatch(i) && (!res.sub || i.subject === res.sub));
+  if (!$("#resQ")) {
+    const q = document.createElement("input"); q.id = "resQ"; q.type = "search"; q.placeholder = "🔍 নাম, অধ্যায় বা বিষয় লিখে খুঁজুন"; q.setAttribute("aria-label", "রিসোর্স খুঁজুন"); q.autocomplete = "off";
+    q.className = "w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white mt-2";
+    q.addEventListener("input", () => { res.q = q.value; resRender(); });
+    $("#resSub").insertAdjacentElement("afterend", q);
+  }
+  const rq = (res.q || "").trim().toLowerCase();
+  const list = res.items.filter(i => clsMatch(i) && (!res.sub || i.subject === res.sub) && (!rq || [i.title, i.chapter, i.subject, i.desc, i.type].join(" ").toLowerCase().includes(rq)));
   const wa = CONFIG.whatsapp;
   $("#resGrid").innerHTML = list.length ? list.map(i => {
     const id = esc(i.id);
@@ -2295,7 +2344,7 @@ function resRender0() {
     const tags = [i.cls, i.subject, i.type, i.chapter ? "অধ্যায়: " + i.chapter : ""].filter(Boolean).map(esc).join(" • ");
     return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
       <div class="flex items-start gap-3"><div class="text-3xl leading-none">${i.lesson ? "🎬" : "📄"}</div><div class="min-w-0">
-        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>${i.lesson ? '<span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-semibold">ইন্টারঅ্যাক্টিভ লেসন</span>' : ""}
+        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>${i.lesson ? '<span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-semibold">ইন্টারঅ্যাক্টিভ লেসন</span>' + (lsDoneGet()[i.id] ? ' <span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✔ দেখা হয়েছে</span>' : "") : ""}
         <p class="text-xs text-slate-500 mt-1">${tags}${i.date ? " • " + esc(i.date) : ""}</p></div></div>
       ${i.desc ? `<p class="text-sm text-slate-600 mt-3">${esc(i.desc)}</p>` : ""}
       <div class="mt-3">${badge}</div>
@@ -2321,14 +2370,17 @@ function resUnlock(i) {
   $("#rsGo").addEventListener("click", () => resOpen(i, true));
 }
 // ইন্টারঅ্যাক্টিভ HTML লেসন: পূর্ণ পর্দার স্যান্ডবক্স (allow-same-origin নেই, তাই সাইটের ডেটায় হাত দিতে পারে না)
-function lessonShow(d) {
+const lsDoneGet = () => { try { return JSON.parse(localStorage.getItem("ss_lesson_done") || "{}") || {}; } catch (e) { return {}; } };
+function lsDoneSet(id) { try { const m = lsDoneGet(); m[id] = 1; localStorage.setItem("ss_lesson_done", JSON.stringify(m)); } catch (e) {} }
+function lessonShow(d, id) {
+  if (id) lsDoneSet(id);
   const old = document.getElementById("lessonOv"); if (old) old.remove();
   const o = document.createElement("div"); o.id = "lessonOv";
   o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column";
   o.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0f766e;color:#fff"><button type="button" id="lsX" style="font-weight:700;padding:6px 14px;border-radius:10px;background:rgba(255,255,255,.2)">✕ বন্ধ</button><span style="font-size:12px;opacity:.9;flex:1;text-align:right">📱 ফোন আড়াআড়ি ধরলে আরও ভালো দেখাবে</span></div><iframe sandbox="allow-scripts" title="লেসন" style="flex:1;border:0;width:100%;background:#fff"></iframe>';
   o.querySelector("iframe").srcdoc = d.html;
   document.body.appendChild(o); document.body.style.overflow = "hidden";
-  o.querySelector("#lsX").addEventListener("click", () => { o.remove(); document.body.style.overflow = ""; });
+  o.querySelector("#lsX").addEventListener("click", () => { o.remove(); document.body.style.overflow = ""; resRender(); });
 }
 async function resOpen(i, confirmSpend) {
   exOpen(`${exTop(i.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
@@ -2342,7 +2394,7 @@ async function resOpen(i, confirmSpend) {
     else if (d.code === "login" || d.code === "auth") { a.innerHTML = '<button type="button" id="rsB" class="px-6 py-3 rounded-xl bg-brand-700 text-white font-semibold">সাইন ইন করুন</button>'; $("#rsB").addEventListener("click", () => exAuth("in", "", () => resOpen(i))); }
     return;
   }
-  if (d.html) { lessonShow(d); return; }
+  if (d.html) { lessonShow(d, i.id); return; }
   exOpen(`${exTop(d.title)}
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-center">
       <div class="text-5xl mb-3">📄</div>
