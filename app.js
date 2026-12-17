@@ -661,8 +661,10 @@ function exRender0() {
   }
   if (ex.exams.length && !all.length) { grid.innerHTML = `<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">${esc(CLS_FILTER[cf.n - 1] || "")}-এর জন্য এখন কোনো পরীক্ষা নেই। "সব শ্রেণি" বেছে অন্য শ্রেণির পরীক্ষা দেখতে পারেন।</p>`; return; }
   if (!ex.exams.length) { grid.innerHTML = '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এখন কোনো পরীক্ষা নেই — শীঘ্রই নতুন পরীক্ষা আসছে। নোটিশ বোর্ডে নজর রাখুন।</p>'; return; }
+  const drill = exDrill(all);
+  if (drill.html) { grid.innerHTML = drill.html; return; }
   const order = { live: 0, upcoming: 1, ended: 2 };
-  const list = all.slice().sort((a, b) => {
+  const list = drill.list.slice().sort((a, b) => {
     const sa = exStatus(a), sb = exStatus(b);
     return order[sa] - order[sb] || (sa === "ended" ? b.end - a.end : a.start - b.start);
   });
@@ -694,7 +696,40 @@ function exRender0() {
       </div>
     </article>`;
   }).join("");
+  if (drill.nav) grid.insertAdjacentHTML("afterbegin", drill.nav);
 }
+/* ===== পরীক্ষার কার্ড-পদ্ধতি: শ্রেণি → ধরন → পরীক্ষা ===== */
+const exd = { c: 0, k: "", flat: false };
+function exdGo(st, noPush) { exd.c = st.c; exd.k = st.k; exd.flat = !!st.flat; if (!noPush) { try { history.pushState({ exd: 1, c: exd.c, k: exd.k, flat: exd.flat }, ""); } catch (e) {} } exRender(); const g = $("#examGrid"); if (g) window.scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 160) }); }
+window.addEventListener("popstate", ev => { if (!$("#examGrid") || !$("#exams")) return; const st = ev.state && ev.state.exd ? ev.state : { c: 0, k: "", flat: false }; exd.c = st.c; exd.k = st.k; exd.flat = !!st.flat; exRender(); });
+function exDrill(all) {
+  const W = "md:col-span-2 lg:col-span-3";
+  if (exd.flat) return { list: all, nav: `<div class="${W} flex items-center gap-2"><button type="button" data-exback="root" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← কার্ড দেখুন</button><span class="text-sm text-slate-500">সব পরীক্ষা (${bnD(all.length)}টি)</span></div>` };
+  const lk = clsLockedTo(), own = lk || cf.n || 0;
+  const inCls = (e, n) => !e.classes || !e.classes.length || e.classes.includes(n);
+  const clsAvail = CLS_PICKABLE.filter(n => (!own || n === own) && all.some(e => inCls(e, n)));
+  let c = exd.c; if (own && clsAvail.length === 1) c = clsAvail[0]; if (c && !clsAvail.includes(c)) c = 0;
+  if (!clsAvail.length) return { list: all };   // শ্রেণি-হীন/অন্যান্য পরীক্ষা: সোজা তালিকা
+  const th = n => { const t = typeof CLS_THEME !== "undefined" && CLS_THEME[n]; return t ? [t["700"], t["900"] || t["800"]] : ["#1b2aa6", "#12197a"]; };
+  const single = own && clsAvail.length === 1;
+  const flatBtn = `<div class="${W} text-center mt-1"><button type="button" data-exflat="1" class="text-sm text-brand-700 underline underline-offset-4">📋 সব পরীক্ষা এক তালিকায় দেখুন</button></div>`;
+  const back = (k, label) => `<button type="button" data-exback="${k}" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← ${label}</button>`;
+  if (!c) {
+    return { html: clsAvail.map(n => { const its = all.filter(e => inCls(e, n)), lv = its.filter(e => exStatus(e) === "live").length, [a, b] = th(n);
+      return `<button type="button" data-exc="${n}" class="text-left rounded-2xl p-5 text-white shadow-md active:scale-95 transition" style="background:linear-gradient(135deg,${a},${b})"><span class="text-3xl">🎓</span><span class="block font-bold text-lg mt-2 leading-snug">${esc(clsLabel(n))}</span><span class="block text-sm opacity-90 mt-1">${bnD(its.length)}টি পরীক্ষা</span>${lv ? `<span class="inline-block mt-2 text-xs bg-white/25 rounded-full px-2 py-0.5">🔴 ${bnD(lv)}টি চলছে</span>` : ""}</button>`; }).join("") + flatBtn };
+  }
+  const mine = all.filter(e => inCls(e, c)), kOf = e => (e.kind || "").trim() || "অন্যান্য";
+  if (exd.k && !mine.some(e => kOf(e) === exd.k)) exd.k = "";
+  if (!exd.k) {
+    const kinds = [...new Set(mine.map(kOf))].sort((x, y) => x === "অন্যান্য" ? 1 : y === "অন্যান্য" ? -1 : EX_KINDS_ORDER(x) - EX_KINDS_ORDER(y));
+    const [a] = th(c);
+    const head = `<div class="${W} flex items-center flex-wrap gap-2">${single ? "" : back("c", "শ্রেণি")}<span class="text-sm text-slate-500">${esc(clsLabel(c))}</span></div>`;
+    return { html: head + kinds.map(k => { const its = mine.filter(e => kOf(e) === k), lv = its.filter(e => exStatus(e) === "live").length;
+      return `<button type="button" data-exk="${esc(k)}" class="text-left rounded-2xl p-5 bg-white border border-slate-200 shadow-sm active:scale-95 transition" style="border-top:5px solid ${a}"><span class="text-3xl">📝</span><span class="block font-bold text-lg mt-2 text-brand-800 leading-snug">${esc(k)}</span><span class="block text-sm text-slate-500 mt-1">${bnD(its.length)}টি পরীক্ষা${lv ? " • 🔴 " + bnD(lv) + " চলছে" : ""}</span></button>`; }).join("") + flatBtn };
+  }
+  return { list: mine.filter(e => kOf(e) === exd.k), nav: `<div class="${W} flex items-center flex-wrap gap-2">${back("k", "ধরন")}<span class="text-sm text-slate-500">${esc(clsLabel(c))} › ${esc(exd.k)}</span></div>` };
+}
+const EX_KINDS_ORDER = k => { const i = ["মডেল টেস্ট", "অধ্যায়ভিত্তিক পরীক্ষা", "সাপ্তাহিক পরীক্ষা", "মাসিক পরীক্ষা", "অনুশীলন পরীক্ষা", "চূড়ান্ত পরীক্ষা", "ভর্তি পরীক্ষা"].indexOf(k); return i < 0 ? 50 : i; };
 // সাইন ইন করা থাকলে সরাসরি, না হলে সাইন ইন করিয়ে তারপর কাজটি চালায়
 function exRequireLogin(then) { if (au.user) then(); else exAuth("in", "", then); }
 // সাইন ইনের পর সর্বশেষ অবস্থা এনে পরীক্ষার ধাপে যায়
@@ -712,6 +747,15 @@ function exDo(a, e) {
   else exReview(e);
 }
 $("#examGrid").addEventListener("click", ev => {
+  const nv = ev.target.closest("[data-exc],[data-exk],[data-exback],[data-exflat]");
+  if (nv) {
+    const d = nv.dataset;
+    if (d.exflat) exdGo({ c: exd.c, k: exd.k, flat: true });
+    else if (d.exback !== undefined) exdGo(d.exback === "k" ? { c: exd.c, k: "" } : { c: 0, k: "" });
+    else if (d.exc !== undefined) exdGo({ c: +d.exc, k: "" });
+    else exdGo({ c: exd.c, k: d.exk });
+    return;
+  }
   const b = ev.target.closest("button[data-act]"); if (!b) return;
   const e = ex.exams.find(x => x.id === b.dataset.id); if (!e) return;
   exDo(b.dataset.act, e);
