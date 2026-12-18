@@ -300,7 +300,33 @@
   function done() { try { return JSON.parse(localStorage.getItem(DONE_K) || "{}"); } catch (e) { return {}; } }
   function mark(id) { var d = done(); d[id] = 1; try { localStorage.setItem(DONE_K, JSON.stringify(d)); } catch (e) {} }
 
+  /* অ্যাডমিনের আপলোড করা ল্যাব (রিসোর্সের মতোই; ধরন = "ভিজুয়াল ল্যাব") */
+  var OTHER = { id: "other", n: "অন্যান্য", i: "🧩", d: "অন্যান্য বিষয়ের ল্যাব" };
+  function subjOf(i) {
+    var t = String(i.subject || "");
+    if (/ICT|আইসিটি|কম্পিউটার|তথ্য/i.test(t)) return "ict";
+    if (/গণিত|math/i.test(t)) return "math";
+    if (/বিজ্ঞান|পদার্থ|রসায়ন|জীব|physics|chem|bio/i.test(t)) return "sci";
+    if (/হিসাব|অর্থনীতি|ব্যবসায়|ফিনান্স|ব্যাংকিং/i.test(t)) return "acc";
+    return "other";
+  }
+  function upl() {
+    var items = [];
+    try { items = (typeof res !== "undefined" && res.items) ? res.items.filter(function (i) { return i.lab; }) : []; } catch (e) {}
+    var own = 0;
+    try { own = (typeof clsLockedTo === "function" && clsLockedTo()) || (typeof cf !== "undefined" && cf.n) || 0; } catch (e) {}
+    return own ? items.filter(function (i) { return !i.classes || !i.classes.length || i.classes.indexOf(own) >= 0; }) : items;
+  }
+  function subjects() {
+    var u = upl(), has = {}; u.forEach(function (i) { has[subjOf(i)] = 1; });
+    var list = SUBJ.map(function (x) { return has[x.id] && x.soon ? Object.assign({}, x, { soon: 0 }) : x; });
+    if (has.other) list.push(OTHER);
+    return list;
+  }
+  function dnAll() { try { return typeof lsDoneGet === "function" ? lsDoneGet() : {}; } catch (e) { return {}; } }
+
   var cur = null; /* চলমান ল্যাবের স্টেপার */
+  var cs = null, cl = null;
   var $crumb = $("#lbCrumb"), $grid = $("#lbGrid");
   function crumb(s, l) {
     var h = '<div class="lb-crumb text-sm"><button type="button" data-go="">🧪 সব বিষয়</button>';
@@ -310,7 +336,8 @@
   }
   function show(sid, lid, push) {
     if (cur && cur.stop) cur.stop(); cur = null;
-    var s = SUBJ.filter(function (x) { return x.id === sid; })[0], l = LABS.filter(function (x) { return x.id === lid; })[0];
+    cs = sid; cl = lid;
+    var s = subjects().filter(function (x) { return x.id === sid; })[0], l = LABS.filter(function (x) { return x.id === lid; })[0];
     if (push !== false) { try { history.pushState({ lab: [sid || "", lid || ""] }, ""); } catch (e) {} }
     crumb(s, l);
     var dn = done();
@@ -322,24 +349,34 @@
       $("#lbDone").onclick = function () { mark(l.id); this.textContent = "✔ দেখা হয়েছে"; };
     } else if (s) {
       $grid.className = "grid gap-4 sm:grid-cols-2";
+      var dn2 = dnAll();
       $grid.innerHTML = LABS.filter(function (x) { return x.s === s.id; }).map(function (x) {
         return '<button type="button" class="lb-card" data-go="' + s.id + "/" + x.id + '">' + (dn[x.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : "") + '<span class="lb-ic">' + x.i + '</span><span><div class="lb-t">' + esc(x.t) + '</div><div class="lb-d">' + esc(x.d) + "</div></span></button>";
+      }).join("") + upl().filter(function (i) { return subjOf(i) === s.id; }).map(function (i) {
+        return '<button type="button" class="lb-card" data-go="' + s.id + "/u:" + esc(i.id) + '">' + (dn2[i.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : i.access && i.access.ok === false ? '<span class="lb-tag">🔒</span>' : "") + '<span class="lb-ic">🧪</span><span><div class="lb-t">' + esc(i.title) + '</div><div class="lb-d">' + esc(i.chapter || i.desc || "ইন্টারঅ্যাক্টিভ ল্যাব") + "</div></span></button>";
       }).join("");
     } else {
       $grid.className = "grid gap-4 sm:grid-cols-2";
-      $grid.innerHTML = SUBJ.map(function (x) {
-        var n = LABS.filter(function (y) { return y.s === x.id; }).length;
+      $grid.innerHTML = subjects().map(function (x) {
+        var n = LABS.filter(function (y) { return y.s === x.id; }).length + upl().filter(function (i) { return subjOf(i) === x.id; }).length;
         return '<button type="button" class="lb-card" ' + (x.soon ? "disabled" : 'data-go="' + x.id + '"') + ">" + (x.soon ? '<span class="lb-tag">শিগগিরই আসছে</span>' : '<span class="lb-tag ok">' + bn(n) + "টি ল্যাব</span>") + '<span class="lb-ic">' + x.i + '</span><span><div class="lb-t">' + esc(x.n) + '</div><div class="lb-d">' + esc(x.d) + "</div></span></button>";
       }).join("");
     }
   }
   root.addEventListener("click", function (e) {
     var b = e.target.closest("[data-go]"); if (!b || b.disabled) return;
-    var p = b.getAttribute("data-go").split("/"); show(p[0] || null, p[1] || null);
+    var p = b.getAttribute("data-go").split("/");
+    if (p[1] && p[1].indexOf("u:") === 0) {
+      var it = upl().filter(function (i) { return i.id === p[1].slice(2); })[0];
+      if (it && typeof resOpen === "function") exRequireLogin(function () { if (!exNeedVerify(function () { resOpen(it); })) resOpen(it); });
+      return;
+    }
+    show(p[0] || null, p[1] || null);
     var top = root.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo({ top: top, behavior: "smooth" });
   });
   window.addEventListener("popstate", function (e) { var l = e.state && e.state.lab; if (l) show(l[0] || null, l[1] || null, false); else show(null, null, false); });
   try { history.replaceState({ lab: ["", ""] }, ""); } catch (e) {}
   show(null, null, false);
+  window.ssLabRefresh = function () { if (!cl) show(cs, null, false); };
   window.__lab = { show: show, LABS: LABS, sortSteps: sortSteps };
 })();

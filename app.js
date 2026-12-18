@@ -2396,7 +2396,7 @@ function lsGo(st, noPush) { ls.c = st.c; ls.s = st.s; if (!noPush) { try { histo
 window.addEventListener("popstate", ev => { if (!$("#lsGrid")) return; const st = ev.state && ev.state.ls ? ev.state : { c: 0, s: "" }; ls.c = st.c; ls.s = st.s; lsRender(); });
 function lsRender() {
   const grid = $("#lsGrid"); if (!grid) return;
-  const all = res.items.filter(i => i.lesson);
+  const all = res.items.filter(i => i.lesson && !i.lab);
   const done = (typeof lsDoneGet === "function") ? lsDoneGet() : {};
   const lk = clsLockedTo(), own = lk || cf.n || 0;
   const inCls = (i, n) => !i.classes || !i.classes.length || i.classes.includes(n);
@@ -2444,7 +2444,7 @@ function lsRender() {
     return `<button type="button" data-ra="${ac}" data-id="${esc(i.id)}" class="text-left flex items-center gap-3 rounded-2xl p-4 bg-white border border-slate-200 shadow-sm active:scale-[.98] transition"><span class="text-3xl">🎬</span><span class="min-w-0 flex-1"><span class="block font-semibold text-brand-800 leading-snug">${esc(head)}</span>${(i.chapter || "").trim() && i.title !== head ? `<span class="block text-sm text-slate-500 leading-snug">${esc(i.title)}</span>` : ""}<span class="flex gap-2 mt-1 flex-wrap">${tag}${i.access === "login" ? '<span class="text-[11px] text-slate-500">🔒 সাইন ইন করে খুলুন</span>' : ""}</span></span>${done[i.id] ? '<span class="text-emerald-600 font-bold text-xl">✔</span>' : '<span class="text-slate-400 text-xl">›</span>'}</button>`;
   }).join("");
 }
-function resRender() { resRender0(); lsRender(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
+function resRender() { resRender0(); lsRender(); if (typeof window.ssLabRefresh === "function") window.ssLabRefresh(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
 function resRender0() {
   const sec = $("#resources");
   const show = res.items.some(i => !i.lesson);

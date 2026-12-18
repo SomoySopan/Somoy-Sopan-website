@@ -2340,7 +2340,7 @@ async function vRes() {
   RS = d.list;
   const mc = m => m === "পেইড" ? "bg-amber-100 text-amber-800" : m === "ভর্তিকৃত" ? "bg-violet-100 text-violet-800" : "bg-emerald-100 text-emerald-800";
   $("#view").innerHTML = `<button id="rNew" type="button" class="${btnP} w-full mb-4">➕ নতুন রিসোর্স</button>` + (RS.length ? RS.map((x, i) => card(`<div class="flex items-start justify-between gap-2"><div class="min-w-0"><p class="font-semibold">${esc(x.title)}</p><p class="text-xs text-slate-500">${esc(x.cls)} • ${esc(x.subject || "—")} • ${esc(x.type)}</p></div><span class="shrink-0 text-xs px-2 py-1 rounded-full ${mc(x.mode)}">${esc(x.mode)}${x.mode === "পেইড" ? " " + money(x.fee) : ""}</span></div>
-    <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${/^lesson:/.test(x.link) ? "🎬 ইন্টারঅ্যাক্টিভ লেসন আছে" : x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
+    <p class="text-xs mt-2 ${x.link ? "text-emerald-700" : "text-red-600"}">${/^lesson:/.test(x.link) ? (x.type === "ভিজুয়াল ল্যাব" ? "🧪 ভিজুয়াল ল্যাব আছে" : "🎬 ইন্টারঅ্যাক্টিভ লেসন আছে") : x.link ? "📎 ফাইল আছে" : "⚠ ফাইল যোগ হয়নি"}${x.show ? "" : " • লুকানো"}</p>
     <button type="button" data-r="${i}" class="${btnS} mt-3 !px-4 text-lg" aria-label="সম্পাদনা" title="সম্পাদনা">✏</button>`)).join("") : card('<p class="text-center text-slate-500 py-6">এখনো কোনো রিসোর্স নেই।</p>'));
   $("#rNew").onclick = () => resForm(null);
   $("#view").onclick = e => { const b = e.target.closest("[data-r]"); if (b) resForm(RS[+b.dataset.r]); };
@@ -2362,7 +2362,8 @@ function resForm(x) {
         <input id="rL" class="${inp}" value="${/^lesson:/.test(x.link) ? "" : esc(x.link)}" placeholder="অথবা Google Drive/অন্য লিংক (https://…)">
       </div>
       <div class="rounded-xl border border-violet-200 bg-violet-50/50 p-3 grid gap-2">
-        <p class="text-sm font-medium">🎬 ইন্টারঅ্যাক্টিভ লেসন (HTML ফাইল)</p>
+        <p class="text-sm font-medium">🎬 ইন্টারঅ্যাক্টিভ HTML ফাইল (লেসন বা ল্যাব)</p>
+        ${fld("এটি কোথায় দেখাবে?", `<select id="rLk" class="${inp}"><option value="les">🎬 লেসন পাতায় (শ্রেণি → বিষয় → অধ্যায়)</option><option value="lab" ${x.type === "ভিজুয়াল ল্যাব" ? "selected" : ""}>🧪 ভিজুয়াল ল্যাব পাতায় (বিষয় অনুযায়ী)</option></select>`, "ল্যাব বেছে নিলে 'বিষয়' ঘরে ICT/গণিত/বিজ্ঞান/হিসাব লিখুন, নইলে 'অন্যান্য'-এ যাবে।")}
         <input id="rHtml" type="file" accept=".html,.htm,text/html" class="text-sm">
         <p id="rHtmlNote" class="text-xs text-slate-500">${/^lesson:/.test(x.link) ? "✅ লেসন আছে। নতুন HTML বাছলে বদলে যাবে।" : "HTML লেসন দিলে ওপরের PDF/লিংক বাদ যাবে। সর্বোচ্চ প্রায় ২ MB।"}</p>
         <button id="rHtmlPrev" type="button" class="${btnS} hidden">👁 প্রিভিউ দেখুন</button>
@@ -2397,7 +2398,7 @@ function resForm(x) {
       link.value = u.link; $("#rUp").textContent = "✅ ফাইল আপলোড হয়েছে।";
     }
     b.textContent = "সংরক্ষণ হচ্ছে…";
-    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: clsPicked(), subject: v$("rS"), type: v$("rY"), chapter: v$("rCh"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: lessonLink || (/^lesson:/.test(x.link) && !v$("rL") && !f ? x.link : v$("rL")), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_res_save", id: x.id, title: v$("rT"), cls: clsPicked(), subject: v$("rS"), type: ($("#rLk") && $("#rLk").value === "lab") ? "ভিজুয়াল ল্যাব" : v$("rY"), chapter: v$("rCh"), date: v$("rD"), mode: v$("rM"), fee: v$("rF2"), link: lessonLink || (/^lesson:/.test(x.link) && !v$("rL") && !f ? x.link : v$("rL")), desc: v$("rI"), show: $("#rW").checked ? "হ্যাঁ" : "না" });
     b.disabled = false; b.textContent = "সংরক্ষণ করুন";
     if (!r.ok) return showErr((r.error || "সংরক্ষণ হয়নি।") + (f ? " (ফাইল আপলোড হয়ে গেছে, আবার চাপলে নতুন করে আপলোড হবে না)" : ""));
     $("#rFile").value = ""; toast("সংরক্ষিত ✅"); sheetClose(); vRes();
