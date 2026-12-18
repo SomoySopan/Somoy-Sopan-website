@@ -1764,34 +1764,53 @@ const SUBTABS = ["tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
-  $("#view").innerHTML = item("tah", "📅", "শিক্ষকের হাজিরা ও পারফরম্যান্স", "প্রতিদিনের হাজিরা দিন, মাসে কে কত দিন এলেন ও কাজের হিসাব দেখুন")
-    + item("th", "👨‍🏫", "শিক্ষক", "শিক্ষক যোগ করুন, বিষয় ঠিক করুন — তাঁরা নিজের বিষয়ের পরীক্ষা, রিসোর্স ও ডাউট দেখবেন")
-    + item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
-    + item("pw", "🔑", "পাসওয়ার্ড রিসেট", "শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড বসান")
-    + item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
-    + item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
-    + item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
-    + item("res", "📚", "রিসোর্স (PDF)", "PDF আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
-    + item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
-    + item("step", "🪜", "সোপান ধাপ", "শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে")
-    + item("cr", "🎥", "অনলাইন কোর্স", "সাইটের অনলাইন কোর্সের তালিকা — যোগ, বদল, লুকান")
-    + item("not", "📢", "নোটিশ", "সাইটের নোটিশ বোর্ডে লিখুন, বদলান বা লুকান")
-    + item("tok", "🪙", "টোকেন", "ব্যালান্স দেখুন, হাতে যোগ/কর্তন করুন, দাম ও উপহার ঠিক করুন")
-    + item("mark", "🧾", "অফলাইন পরীক্ষার নম্বর", "নম্বর তুলুন ও প্রকাশ করুন")
-    + item("exp", "💸", "আয়-ব্যয়ের হিসাব", "মাসের আয়, খরচ ও লাভ — গ্রাফে; আয় ও খরচ যোগ করুন")
-    + item("bnr", "🎓", "ভর্তি চলছে ব্যানার", "সাইটের ওপরে ব্যানার চালু/বন্ধ ও লেখা বদলান")
-    + item("rep", "📄", "মাসিক রিপোর্ট কার্ড", "অভিভাবকের জন্য ছবি-কার্ড ও WhatsApp বার্তা")
-    + item("fb", "💬", "শিক্ষার্থীদের মতামত" + (S.ov && S.ov.fbPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.fbPending)}</b>` : ""), "অনুমোদন দিলে সাইটে দেখানো হয়")
-    + item("bak", "💾", "ব্যাকআপ", "প্রতি রাতে Sheet-এর কপি আপনার Drive-এ (সর্বশেষ ৩০টি)")
-    + item("use", "🟢", "ব্যবহারের সময়", "কে এখন অ্যাপে আছে, কে কত মিনিট ব্যবহার করছে")
-    + item("app", "📥", "ভর্তি আবেদন" + (S.ov && S.ov.newApply ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.newApply)}</b>` : ""), "সাইটের ফর্মে আসা আবেদন — যোগাযোগ হলো কি না চিহ্নিত করুন")
-    + item("dbt", "❓", "ডাউট বক্স" + (S.ov && S.ov.doubtPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.doubtPending)}</b>` : ""), "ভর্তিকৃতদের প্রশ্ন দেখুন ও উত্তর দিন")
-    + item("dash", "📈", "পরিসংখ্যান", "ফি আদায়, উপস্থিতি, পরীক্ষায় অংশগ্রহণ, নতুন সাইন আপ — গ্রাফে")
-    + item("ntf", "📣", "নোটিফিকেশন", "ফোনে খবর পাঠান — নতুন পরীক্ষা/নোটিশে নিজে নিজেও যায়")
-    + item("ana", "📊", "ফল বিশ্লেষণ", "কোন প্রশ্নে কে সঠিক/ভুল, কোন অধ্যায়ে দুর্বল — পরীক্ষা ধরে ধরে")
-    + item("ver", "📱", "মোবাইল যাচাই" + (S.ov && S.ov.verPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.verPending)}</b>` : ""), "WhatsApp-এ আসা কোড মিলিয়ে নম্বর যাচাই করুন")
-    + item("pay", "💳", "পেমেন্ট অনুমোদন" + pend, "বিকাশ/নগদের আবেদন মিলিয়ে অনুমোদন দিন");
+  const ALL = [item("tah", "📅", "শিক্ষকের হাজিরা ও পারফরম্যান্স", "প্রতিদিনের হাজিরা দিন, মাসে কে কত দিন এলেন ও কাজের হিসাব দেখুন")
+    , item("th", "👨‍🏫", "শিক্ষক", "শিক্ষক যোগ করুন, বিষয় ঠিক করুন — তাঁরা নিজের বিষয়ের পরীক্ষা, রিসোর্স ও ডাউট দেখবেন")
+    , item("rt", "🗓️", "ক্লাস রুটিন", "দিন ধরে ক্লাস যোগ/বদল, ফ্রি ক্লাস, ক্লাস বাতিল বা সময় বদলের নোটিশ")
+    , item("pw", "🔑", "পাসওয়ার্ড রিসেট", "শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড বসান")
+    , item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
+    , item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
+    , item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
+    , item("res", "📚", "রিসোর্স ও ইন্টারঅ্যাক্টিভ লেসন", "PDF ও HTML লেসন আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
+    , item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
+    , item("step", "🪜", "সোপান ধাপ", "শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে")
+    , item("cr", "🎥", "অনলাইন কোর্স", "সাইটের অনলাইন কোর্সের তালিকা — যোগ, বদল, লুকান")
+    , item("not", "📢", "নোটিশ", "সাইটের নোটিশ বোর্ডে লিখুন, বদলান বা লুকান")
+    , item("tok", "🪙", "টোকেন", "ব্যালান্স দেখুন, হাতে যোগ/কর্তন করুন, দাম ও উপহার ঠিক করুন")
+    , item("mark", "🧾", "অফলাইন পরীক্ষার নম্বর", "নম্বর তুলুন ও প্রকাশ করুন")
+    , item("exp", "💸", "আয়-ব্যয়ের হিসাব", "মাসের আয়, খরচ ও লাভ — গ্রাফে; আয় ও খরচ যোগ করুন")
+    , item("bnr", "🎓", "ভর্তি চলছে ব্যানার", "সাইটের ওপরে ব্যানার চালু/বন্ধ ও লেখা বদলান")
+    , item("rep", "📄", "মাসিক রিপোর্ট কার্ড", "অভিভাবকের জন্য ছবি-কার্ড ও WhatsApp বার্তা")
+    , item("fb", "💬", "শিক্ষার্থীদের মতামত" + (S.ov && S.ov.fbPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.fbPending)}</b>` : ""), "অনুমোদন দিলে সাইটে দেখানো হয়")
+    , item("bak", "💾", "ব্যাকআপ", "প্রতি রাতে Sheet-এর কপি আপনার Drive-এ (সর্বশেষ ৩০টি)")
+    , item("use", "🟢", "ব্যবহারের সময়", "কে এখন অ্যাপে আছে, কে কত মিনিট ব্যবহার করছে")
+    , item("app", "📥", "ভর্তি আবেদন" + (S.ov && S.ov.newApply ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.newApply)}</b>` : ""), "সাইটের ফর্মে আসা আবেদন — যোগাযোগ হলো কি না চিহ্নিত করুন")
+    , item("dbt", "❓", "ডাউট বক্স" + (S.ov && S.ov.doubtPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.doubtPending)}</b>` : ""), "ভর্তিকৃতদের প্রশ্ন দেখুন ও উত্তর দিন")
+    , item("dash", "📈", "পরিসংখ্যান", "ফি আদায়, উপস্থিতি, পরীক্ষায় অংশগ্রহণ, নতুন সাইন আপ — গ্রাফে")
+    , item("ntf", "📣", "নোটিফিকেশন", "ফোনে খবর পাঠান — নতুন পরীক্ষা/নোটিশে নিজে নিজেও যায়")
+    , item("ana", "📊", "ফল বিশ্লেষণ", "কোন প্রশ্নে কে সঠিক/ভুল, কোন অধ্যায়ে দুর্বল — পরীক্ষা ধরে ধরে")
+    , item("ver", "📱", "মোবাইল যাচাই" + (S.ov && S.ov.verPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.verPending)}</b>` : ""), "WhatsApp-এ আসা কোড মিলিয়ে নম্বর যাচাই করুন")
+    , item("pay", "💳", "পেমেন্ট অনুমোদন" + pend, "বিকাশ/নগদের আবেদন মিলিয়ে অনুমোদন দিন")];
+  const keyOf = h => (h.match(/data-go="([^"]+)"/) || [])[1];
+  const by = {}; ALL.forEach(h => { by[keyOf(h)] = h; });
+  const ov = S.ov || {};
+  const GROUPS = [
+    ["stu", "👥", "শিক্ষার্থী ও ফি", ["pay", "tok", "pw", "step", "rep", "wk", "ver", "app", "fb"], (ov.pendingPay || 0) + (ov.verPending || 0) + (ov.newApply || 0) + (ov.fbPending || 0)],
+    ["lrn", "📚", "পড়াশোনা", ["exm", "res", "ana", "mark", "pq", "dbt", "cr", "rt"], ov.doubtPending || 0],
+    ["tch", "👨‍🏫", "শিক্ষক", ["tah", "th"], 0],
+    ["pr", "📢", "প্রচার ও নোটিশ", ["not", "ntf", "bnr"], 0],
+    ["fin", "💸", "হিসাব ও পরিসংখ্যান", ["exp", "dash"], 0],
+    ["set", "⚙️", "নিরাপত্তা ও সেটিংস", ["sec", "bak", "use"], 0]
+  ];
+  const g = GROUPS.find(x => x[0] === MG.g);
+  if (!g) {
+    $("#view").innerHTML = `<div class="grid grid-cols-2 gap-3">${GROUPS.map(x => `<button type="button" data-mg="${x[0]}" class="relative text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 active:scale-95 transition"><span class="text-3xl">${x[1]}</span><span class="block font-bold text-brand-800 mt-2 leading-snug">${x[2]}</span><span class="block text-xs text-slate-500 mt-1">${bn(x[3].filter(k => by[k]).length)}টি অপশন</span>${x[4] ? `<span class="absolute top-2 right-2 px-2 rounded-full bg-red-600 text-white text-xs font-bold">${bn(x[4])}</span>` : ""}</button>`).join("")}</div>`;
+    return;
+  }
+  $("#view").innerHTML = `<div class="flex items-center gap-2 mb-3"><button type="button" data-mg="" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← সব বিভাগ</button><span class="font-bold text-brand-800">${g[1]} ${g[2]}</span></div>` + g[3].map(k => by[k] || "").join("");
 }
+const MG = { g: "" };
+document.addEventListener("click", e => { const b = e.target.closest("[data-mg]"); if (!b) return; MG.g = b.dataset.mg; if (typeof vMore === "function") vMore(); window.scrollTo({ top: 0 }); });
 
 /* ===================== POST (বড় অনুরোধ) ===================== */
 async function apiPost(params) {
@@ -1858,6 +1877,41 @@ function exGroups(list, tag, now, searching) {
       }).join("") + `</div></details>`;
   }).join("");
 }
+/* অ্যাডমিনের পরীক্ষা তালিকা: শ্রেণি → বিষয় → অধ্যায় → ধরন → পরীক্ষা (কার্ড) */
+const EXAD = { c: "", s: "", ch: "", k: "" };
+function exAdDrill(act, now) {
+  const lbl = c => c === "all" ? "সকল শ্রেণি" : (CLS_BN[+c - 1] || c) + (+c <= 12 ? " শ্রেণি" : "");
+  const inC = (z, c) => c === "all" ? (z.x.clsAll !== false && !(z.x.clsList && z.x.clsList.length)) : (z.x.clsList || []).includes(+c);
+  const cs = []; if (act.some(z => inC(z, "all"))) cs.push("all"); for (let n = 1; n <= 16; n++) if (act.some(z => inC(z, n))) cs.push(String(n));
+  if (!cs.length) return exGroups(act, "a", now, false);
+  const sOf = z => (z.x.subject || "").trim() || "অন্যান্য", chOf = z => (z.x.chapter || "").trim() || "সাধারণ", kOf = z => (z.x.kind || "").trim() || "অন্যান্য";
+  const num = t => { const m = String(t).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).match(/\d+/); return m ? +m[0] : 9999; };
+  const srt = (a, b, last) => a === last ? 1 : b === last ? -1 : a.localeCompare(b, "bn");
+  const card2 = (attr, val, ic, name, n) => `<button type="button" data-adx="${attr}" data-v="${esc(val)}" class="text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 active:scale-95 transition"><span class="text-2xl">${ic}</span><span class="block font-bold text-brand-800 mt-1 leading-snug">${esc(name)}</span><span class="block text-xs text-slate-500 mt-0.5">${bn(n)}টি পরীক্ষা</span></button>`;
+  const bk = (k, label) => `<button type="button" data-adx="back" data-v="${k}" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-sm font-semibold text-brand-700">← ${label}</button>`;
+  const crumb = (k, label, parts) => `<div class="flex items-center flex-wrap gap-2 mb-3 col-span-2">${k ? bk(k, label) : ""}<span class="text-xs text-slate-500">${parts.map(esc).join(" › ")}</span></div>`;
+  const grid = inner => `<div class="grid grid-cols-2 gap-3">${inner}</div>`;
+  if (EXAD.c && !cs.includes(EXAD.c)) { EXAD.c = ""; EXAD.s = ""; EXAD.ch = ""; EXAD.k = ""; }
+  if (!EXAD.c) return grid(cs.map(c => card2("c", c, "🎓", lbl(c), act.filter(z => inC(z, c)).length)).join(""));
+  const mine = act.filter(z => inC(z, EXAD.c)), cname = lbl(EXAD.c);
+  if (EXAD.s && !mine.some(z => sOf(z) === EXAD.s)) { EXAD.s = ""; EXAD.ch = ""; EXAD.k = ""; }
+  if (!EXAD.s) { const subs = [...new Set(mine.map(sOf))].sort((a, b) => srt(a, b, "অন্যান্য")); return grid(crumb("c", "শ্রেণি", [cname]) + subs.map(sb => card2("s", sb, "📘", sb, mine.filter(z => sOf(z) === sb).length)).join("")); }
+  const inS = mine.filter(z => sOf(z) === EXAD.s), chs = [...new Set(inS.map(chOf))].sort((a, b) => (num(a) - num(b)) || srt(a, b, "সাধারণ"));
+  if (EXAD.ch && !chs.includes(EXAD.ch)) { EXAD.ch = ""; EXAD.k = ""; }
+  if (chs.length > 1 && !EXAD.ch) return grid(crumb("s", "বিষয়", [cname, EXAD.s]) + chs.map(ch => card2("ch", ch, "📖", ch, inS.filter(z => chOf(z) === ch).length)).join(""));
+  const ch = EXAD.ch || chs[0], inCh = inS.filter(z => chOf(z) === ch), kinds = [...new Set(inCh.map(kOf))].sort((a, b) => { const f = k => { const i = EX_KINDS.indexOf(k); return i < 0 ? 50 : i; }; return f(a) - f(b); });
+  if (EXAD.k && !kinds.includes(EXAD.k)) EXAD.k = "";
+  const path = [cname, EXAD.s].concat(chs.length > 1 ? [ch] : []);
+  if (kinds.length > 1 && !EXAD.k) return grid(crumb(chs.length > 1 ? "ch" : "s", chs.length > 1 ? "অধ্যায়" : "বিষয়", path) + kinds.map(k => card2("k", k, "📝", k, inCh.filter(z => kOf(z) === k).length)).join(""));
+  const k = EXAD.k || kinds[0], backK = kinds.length > 1 ? "k" : chs.length > 1 ? "ch" : "s", backL = kinds.length > 1 ? "ধরন" : chs.length > 1 ? "অধ্যায়" : "বিষয়";
+  return crumb(backK, backL, path.concat(kinds.length > 1 ? [k] : [])).replace("col-span-2", "") + exGroups(inCh.filter(z => kOf(z) === k), "a", now, false);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-adx]"); if (!b || !$("#exList")) return; const a = b.dataset.adx, v = b.dataset.v;
+  if (a === "back") { if (v === "k") EXAD.k = ""; else if (v === "ch") { EXAD.ch = ""; EXAD.k = ""; } else if (v === "s") { EXAD.s = ""; EXAD.ch = ""; EXAD.k = ""; } else { EXAD.c = ""; EXAD.s = ""; EXAD.ch = ""; EXAD.k = ""; } }
+  else if (a === "c") { EXAD.c = v; EXAD.s = ""; EXAD.ch = ""; EXAD.k = ""; } else if (a === "s") { EXAD.s = v; EXAD.ch = ""; EXAD.k = ""; } else if (a === "ch") { EXAD.ch = v; EXAD.k = ""; } else if (a === "k") EXAD.k = v;
+  exRender(); window.scrollTo({ top: 0 });
+});
 function exRender() {
   const q = EXQ.trim().toLowerCase(), now = Date.now();
   const match = x => !q || [x.title, x.cls, x.id, monthLabel(exMonth(x)), exMonth(x)].some(t => String(t || "").toLowerCase().includes(q));
@@ -1865,7 +1919,7 @@ function exRender() {
   const act = items.filter(z => !z.x.archived), arc = items.filter(z => z.x.archived);
   const totalArc = EX.filter(x => x.archived).length;
   $("#exCount").textContent = q ? `${bn(items.length)}টি পাওয়া গেছে` : `${bn(EX.length - totalArc)}টি চালু • ${bn(totalArc)}টি আর্কাইভে`;
-  let h = act.length ? exGroups(act, "a", now, !!q) : card(`<p class="text-center text-slate-500 py-6">${q ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো পরীক্ষা নেই।"}</p>`);
+  let h = act.length ? (q ? exGroups(act, "a", now, true) : exAdDrill(act, now)) : card(`<p class="text-center text-slate-500 py-6">${q ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো পরীক্ষা নেই।"}</p>`);
   if (totalArc) h += `<details data-k="arcAll" class="mt-4 rounded-2xl border border-dashed border-slate-300" ${q && arc.length || EXOPEN.arcAll ? "open" : ""}><summary class="cursor-pointer select-none px-4 py-3 font-bold text-slate-600">🗄 আর্কাইভ (${bn(totalArc)})</summary><div class="px-3 pb-3">${arc.length ? exGroups(arc, "r", now, !!q) : '<p class="text-sm text-slate-500 px-1 pb-2">কিছু পাওয়া যায়নি।</p>'}</div></details>`;
   $("#exList").innerHTML = h;
 }
