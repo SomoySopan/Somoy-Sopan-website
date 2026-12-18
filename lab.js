@@ -22,7 +22,7 @@
     ".lb-box{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}",
     ".lb-in{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}",
     ".lb-in label{font-size:12px;color:#64748b;display:block;margin-bottom:2px}",
-    ".lb-in input,.lb-in select{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:15px;background:#fff;color:#0f172a;min-width:0}",
+    ".lb-in input[type=range]{padding:0;border:0;background:transparent}.lb-in input,.lb-in select{box-sizing:border-box;max-width:100%}.lb-in input,.lb-in select{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:15px;background:#fff;color:#0f172a;min-width:0}",
     ".lb-btn{border-radius:10px;padding:8px 14px;font-weight:600;background:#141f85;color:#fff;font-size:15px}",
     ".lb-btn.g{background:#f0b000;color:#1a1a1a}.lb-btn.l{background:#e2e8f0;color:#1e293b}",
     ".lb-btn:disabled{opacity:.4}",
@@ -95,6 +95,39 @@
     return a.slice(0, max);
   }
   function rndList(n) { var a = []; while (a.length < n) a.push(1 + Math.floor(Math.random() * 99)); return a; }
+
+  /* ---------- কাজে লাগানো সহায়ক (নতুন ল্যাব ফাইলগুলোও এগুলো ব্যবহার করে) ---------- */
+  function slider(k, label, min, max, step, val) { return '<div style="flex:1 1 150px"><label>' + label + ': <b data-o="' + k + '">' + val + '</b></label><input type="range" data-v="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="width:100%"></div>'; }
+  function select(k, label, opts, val) { return '<div style="flex:1 1 150px"><label>' + label + '</label><select data-v="' + k + '" style="width:100%">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></div>"; }
+  function numin(k, label, val, min, max, w) { return '<div><label>' + label + '</label><input type="number" data-v="' + k + '" value="' + val + '" min="' + min + '" max="' + max + '" inputmode="decimal" style="width:' + (w || 100) + 'px"></div>'; }
+  function live(el, ctl, upd) {
+    el.innerHTML = '<div class="lb-in" style="align-items:stretch">' + ctl + '</div><div class="lb-view"></div><div class="lb-note"></div>';
+    var v = $(".lb-view", el), n = $(".lb-note", el), o = { stop: function () { if (o.cleanup) o.cleanup(); } };
+    function vals() { var r = {}; el.querySelectorAll("[data-v]").forEach(function (x) { r[x.getAttribute("data-v")] = (x.type === "range" || x.type === "number") ? +x.value : x.value; }); return r; }
+    function run() {
+      if (o.cleanup) { o.cleanup(); o.cleanup = null; }
+      var r = upd(vals(), o); v.innerHTML = r.v; n.innerHTML = r.n || "";
+      el.querySelectorAll("[data-o]").forEach(function (b) { var i = el.querySelector('[data-v="' + b.getAttribute("data-o") + '"]'); if (i) b.textContent = i.value; });
+      if (r.after) r.after(v);
+    }
+    el.addEventListener("input", run); el.addEventListener("change", run); run(); o.run = run;
+    return o;
+  }
+  /* স্থানাঙ্ক-গ্রিডসহ SVG: X(x), Y(y) দিয়ে বিন্দু বসাও; শেষে "</svg>" নিজে যোগ করো */
+  function grid(x0, x1, y0, y1, sx, sy, xl, yl) {
+    var L = 38, R = 332, T = 10, B = 226, X = function (x) { return L + (x - x0) / (x1 - x0) * (R - L); }, Y = function (y) { return B - (y - y0) / (y1 - y0) * (B - T); };
+    var h = '<svg viewBox="0 0 340 260" width="100%" style="max-width:520px;background:#fff;border:1px solid #e2e8f0;border-radius:12px" role="img">';
+    var f = function (n) { return Math.abs(n) >= 1000 ? Math.round(n / 100) / 10 + "k" : (Math.round(n * 100) / 100); };
+    for (var x = Math.ceil(x0 / sx) * sx; x <= x1 + 1e-9; x += sx) h += '<line x1="' + X(x) + '" y1="' + T + '" x2="' + X(x) + '" y2="' + B + '" stroke="#e2e8f0"/><text x="' + X(x) + '" y="' + (B + 13) + '" font-size="9" fill="#64748b" text-anchor="middle">' + f(x) + "</text>";
+    for (var y = Math.ceil(y0 / sy) * sy; y <= y1 + 1e-9; y += sy) h += '<line x1="' + L + '" y1="' + Y(y) + '" x2="' + R + '" y2="' + Y(y) + '" stroke="#e2e8f0"/><text x="' + (L - 4) + '" y="' + (Y(y) + 3) + '" font-size="9" fill="#64748b" text-anchor="end">' + f(y) + "</text>";
+    if (x0 <= 0 && x1 >= 0) h += '<line x1="' + X(0) + '" y1="' + T + '" x2="' + X(0) + '" y2="' + B + '" stroke="#475569" stroke-width="1.5"/>';
+    if (y0 <= 0 && y1 >= 0) h += '<line x1="' + L + '" y1="' + Y(0) + '" x2="' + R + '" y2="' + Y(0) + '" stroke="#475569" stroke-width="1.5"/>';
+    h += '<text x="' + (R) + '" y="256" font-size="11" fill="#141f85" text-anchor="end">' + (xl || "") + '</text><text x="4" y="8" font-size="11" fill="#141f85">' + (yl || "") + "</text>";
+    return { h: h, X: X, Y: Y, L: L, R: R, T: T, B: B };
+  }
+  function inRange(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function n2(x, d) { var m = Math.pow(10, d == null ? 2 : d); return Math.round(x * m) / m; }
+  function money(x) { return "৳" + bn(Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")); }
 
   /* ---------- ল্যাব ১: সংখ্যা পদ্ধতি ---------- */
   function labNum(el) {
@@ -286,9 +319,9 @@
   /* ---------- ক্যাটালগ ---------- */
   var SUBJ = [
     { id: "ict", n: "ICT", i: "💻", d: "সংখ্যা পদ্ধতি, লজিক গেট, সর্টিং, সার্চ" },
-    { id: "math", n: "গণিত", i: "📐", d: "জ্যামিতি, গ্রাফ, ফাংশন", soon: 1 },
+    { id: "math", n: "গণিত", i: "📐", d: "জ্যামিতি, গ্রাফ, ত্রিকোণমিতি, সেট", soon: 1 },
     { id: "sci", n: "বিজ্ঞান", i: "🔬", d: "পদার্থ, রসায়ন, জীববিজ্ঞান", soon: 1 },
-    { id: "acc", n: "হিসাব ও অর্থনীতি", i: "📊", d: "ডেবিট-ক্রেডিট, চাহিদা-যোগান রেখা", soon: 1 }
+    { id: "acc", n: "হিসাব ও অর্থনীতি", i: "📊", d: "ডেবিট-ক্রেডিট, চাহিদা-যোগান, সুদ, ব্রেক-ইভেন", soon: 1 }
   ];
   var LABS = [
     { id: "num", s: "ict", t: "সংখ্যা পদ্ধতি রূপান্তর", i: "🔢", d: "দশমিক ↔ বাইনারি, ধাপে ধাপে", f: labNum },
@@ -378,5 +411,7 @@
   try { history.replaceState({ lab: ["", ""] }, ""); } catch (e) {}
   show(null, null, false);
   window.ssLabRefresh = function () { if (!cl) show(cs, null, false); };
-  window.__lab = { show: show, LABS: LABS, sortSteps: sortSteps };
+  window.__lab = { show: show, LABS: LABS, sortSteps: sortSteps, API: { Stepper: Stepper, fld: fld, esc: esc, bn: bn, live: live, slider: slider, select: select, numin: numin, grid: grid, clamp: inRange, r: n2, money: money, parseList: parseList } };
+  /* অতিরিক্ত ল্যাব-ফাইলগুলো (lab_*.js) এই সময়ে যোগ হয়; তারপর তালিকা আবার আঁকা হয় */
+  window.ssLabReady = function () { LABS.forEach(function (l) { var x = SUBJ.filter(function (y) { return y.id === l.s; })[0]; if (x) x.soon = 0; }); if (!cl) show(cs, null, false); };
 })();
