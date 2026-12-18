@@ -2644,10 +2644,197 @@ function acPhoneRow(label, p) {
 function acStuHead(s) { return `<p class="font-semibold">${esc(s.name || "—")}</p><p class="text-xs text-slate-500 mb-1">${esc(s.cls || "—")}${s.roll ? " • রোল " + esc(s.roll) : ""}${s.batch ? " • " + esc(s.batch) : ""}${s.enrolled ? "" : " • নতুন (ভর্তিকৃত নয়)"}</p>`; }
 
 /* প্রশ্ন বুঝে উত্তর বানায়: { html, say } */
+/* ===================== অ্যাডমিন এজেন্ট: চ্যাট থেকে উপস্থিতি ও ফি =====================
+   সব বোঝাপড়া ফোনের ভেতরে; খাতায় লেখা হয় শুধু আপনি "সংরক্ষণ" চাপলে। কোনো তথ্য বাইরের AI-তে যায় না। */
+const AG = { n: 0, c: {} };
+const AG_LUMP = "এককালীন (পরীক্ষা পর্যন্ত)";
+const AG_NOQ = ["কত", "কতজন", "কয়জন", "কয়টি", "কারা", "কে", "কি", "কী", "দেখাও", "দেখান", "তালিকা", "বলো", "বলুন", "জানাও", "রিপোর্ট", "হার", "শতাংশ", "কেন", "কিনা", "কখন", "কবে"].map(acN);
+const AG_STRE = /(অনুপস্থিত|আসেননি|আসেনি|আসে নি|উপস্থিত(?!ি)|হাজির(?![ািী])|দেরিতে|দেরি|লেট)/;
+const AG_STK = w => /^(অনুপস্থিত|আসেননি|আসেনি|আসে নি)$/.test(w) ? "A" : /^(দেরিতে|দেরি|লেট)$/.test(w) ? "L" : "P";
+const AG_EXTRA = new Set(("আজ আজকে গতকাল ক্লাসে ক্লাস এসেছে এসেছেন এসেছিল ছাত্র ছাত্রী ছাত্রছাত্রী শিক্ষার্থী শিক্ষার্থীরা সবাই বাকি অন্য এবং ও আর এই এরা তারা ব্যাচে ব্যাচের হয়েছে হয়েছেন করো করুন নাও নিন লিখো লিখুন ধরো ধরুন দিয়েছে দিয়েছেন দিল দিলো জমা টাকা বেতন মাসিক ফি ফির ফি-র পরিশোধ করেছে করেছেন নিয়েছে নিয়েছেন মাসের মাসে উপস্থিতি ছিল ছিলেন nu mowts honors honor honours অনার্স ভর্তি কম্পালসারি ইংলিশ ইংরেজি অর্থনীতি tk taka")
+  .split(/\s+/).map(acN));
+const agDrop = w => !w || AC_STOP.has(w) || AG_EXTRA.has(w) || AC_ORD_N[w] || AC_CLSW.has(w) || MONTHS.some(m => acN(m) === w);
+const agBn = n => bn(String(n));
+/* নামের টোকেন → শিক্ষার্থী (সবচেয়ে লম্বা মিল আগে; একই মানে একাধিক হলে cands-এ সবাই) */
+function agResolve(tokens, pool) {
+  const out = []; let i = 0;
+  while (i < tokens.length) {
+    let best = null;
+    for (let j = tokens.length; j > i && !best; j--) {
+      const part = tokens.slice(i, j), sc = pool.map(s => [s, acNameScore(s, part)]).filter(x => x[1] > 0);
+      if (sc.length) { sc.sort((a, b) => b[1] - a[1]); best = { q: part.join(" "), cands: sc.filter(x => x[1] === sc[0][1]).map(x => x[0]), j }; }
+    }
+    if (best) { out.push({ q: best.q, cands: best.cands }); i = best.j; } else { out.push({ q: tokens[i], cands: [] }); i++; }
+  }
+  return out;
+}
+const agNameToks = txt => acTok(txt).filter(w => !agDrop(w) && !/^\d+$/.test(w));
+async function agTry(q, nq, tk, list) {
+  if (/[?？]/.test(q) || AC_HOW.test(nq) || tk.some(w => AG_NOQ.includes(w)) || /বকেয়া/.test(nq)) return null;
+  const clean = nq.replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const feeWord = /(বেতন|মাসিক ফি|(^|\s)ফি(\s|$)|ফি-র|ফির|টাকা)/.test(clean), payVerb = /(দিয়েছে|দিয়েছেন|দিল|দিলো|জমা|পরিশোধ|দিয়ে)/.test(clean);
+  const hasSt = AG_STRE.test(clean.replace(/উপস্থিতি/g, ""));
+  const pool = list.filter(s => s.enrolled && s.roll);
+  const clsSet = acClasses(q);
+  const poolC = clsSet.size ? pool.filter(s => [...acClasses(s.cls, true)].some(n => clsSet.has(n))) : pool;
+  if (feeWord && payVerb) return agFee(q, clean, tk, pool, poolC, clsSet);
+  if (hasSt) return agAtt(q, clean, tk, pool, poolC, clsSet);
+  return null;
+}
+function agNoMatch(msg) { return { html: `<p>${esc(msg)}</p>`, say: msg }; }
+/* ---------------- উপস্থিতি ---------------- */
+async function agAtt(q, clean, tk, pool, poolC, clsSet) {
+  const text = clean.replace(/উপস্থিতি/g, " ");
+  const parts = text.split(AG_STRE);   // [লেখা, চিহ্ন, লেখা, চিহ্ন, ...]
+  const P = [], K = []; parts.forEach((x, i) => { if (i % 2) K.push(AG_STK(x)); else P.push(agNameToks(x || "")); });
+  const asg = P.map(() => false), people = [];
+  const take = (t, st) => agResolve(t, poolC.length ? poolC : pool).forEach(r => people.push({ q: r.q, cands: r.cands, sel: r.cands.length === 1 ? r.cands[0] : null, st }));
+  K.forEach((st, i) => {
+    if (P[i].length && !asg[i]) { asg[i] = true; take(P[i], st); }
+    else if (P[i + 1] && P[i + 1].length && !asg[i + 1]) { asg[i + 1] = true; take(P[i + 1], st); }
+  });
+  if (!people.length) return null;
+  const id = ++AG.n, date = acDate(clean);
+  const c = AG.c[id] = { id, kind: "att", date, people, att: {}, restA: {}, ov: {}, done: false, saved: null, busy: false, clsSet };
+  await agAttLoadAll(c);
+  return { html: `<div id="ag-${id}">${agPaint(c)}</div>`, say: `${agBn(people.length)} জনের উপস্থিতি তৈরি করেছি। দেখে নিশ্চিত করুন।` };
+}
+async function agAttLoad(c, batch) {
+  const k = c.date + "|" + batch; if (c.att[k]) return c.att[k];
+  const d = await api({ action: "a_att_get", date: c.date, batch }, true);
+  c.att[k] = d && d.ok ? d : { ok: false, students: [], absent: [], late: [], none: [], exists: false };
+  if (c.restA[batch] === undefined) c.restA[batch] = c.people.some(p => p.sel && (p.sel.batch || "") === batch && p.st === "P") && !c.people.some(p => p.sel && (p.sel.batch || "") === batch && p.st !== "P");
+  return c.att[k];
+}
+async function agAttLoadAll(c) { const bs = [...new Set(c.people.filter(p => p.sel).map(p => p.sel.batch || ""))]; await Promise.all(bs.map(b => agAttLoad(c, b))); }
+const agKey = r => String(r || "").toUpperCase();
+function agStatOf(c, batch, st) {   // st = a_att_get-এর শিক্ষার্থী
+  const k = agKey(st.roll), ov = c.ov[k]; if (ov) return ov;
+  const np = c.people.find(p => p.sel && agKey(p.sel.roll) === k); if (np) return np.st;
+  const d = c.att[c.date + "|" + batch];
+  if (c.restA[batch]) return "A";
+  if (d.exists) { if (d.none.map(agKey).includes(k)) return "N"; if (d.absent.map(agKey).includes(k)) return "A"; if (d.late.map(agKey).includes(k)) return "L"; }
+  return "P";
+}
+const AG_STL = { P: ["উপস্থিত", "bg-emerald-600 text-white border-emerald-600"], A: ["অনুপস্থিত", "bg-red-600 text-white border-red-600"], L: ["দেরি", "bg-amber-500 text-white border-amber-500"] };
+function agBtns(c, roll, cur) { return `<span class="inline-flex gap-1">${["P", "A", "L"].map(k => `<button type="button" data-ag-set="${c.id}|${esc(roll)}|${k}" class="px-2 py-0.5 rounded-full border text-xs ${cur === k ? AG_STL[k][1] : "bg-white border-slate-300 text-slate-700"}">${AG_STL[k][0]}</button>`).join("")}</span>`; }
+function agPaint(c) {
+  if (c.kind === "fee") return agPaintFee(c);
+  const amb = c.people.filter(p => !p.sel);
+  let h = `<p class="font-semibold mb-1">📅 উপস্থিতি — নিশ্চিত করুন</p><label class="block text-xs text-slate-600 mb-2">তারিখ <input type="date" data-ag-date="${c.id}" value="${esc(c.date)}" class="border border-slate-300 rounded-lg px-2 py-1 text-sm" ${c.done ? "disabled" : ""}></label>`;
+  if (amb.length) h += amb.map((p, i) => `<div class="rounded-xl border border-amber-300 bg-amber-50 p-2 mb-2 text-sm"><p class="mb-1">⚠ "${esc(p.q)}" — ${p.cands.length ? "কোন জন?" : "এই নামে কাউকে পাইনি"}</p>${p.cands.length ? `<select data-ag-pick="${c.id}|${c.people.indexOf(p)}" class="border border-slate-300 rounded-lg px-2 py-1 text-sm w-full"><option value="">— বাছুন —</option>${p.cands.map((s, j) => `<option value="${j}">${esc(s.name)} • ${esc(s.cls || "")} • রোল ${esc(s.roll)}</option>`).join("")}</select>` : ""}<button type="button" data-ag-drop="${c.id}|${c.people.indexOf(p)}" class="mt-1 text-xs underline text-slate-600">এটি বাদ দিন</button></div>`).join("");
+  const byB = {}; c.people.filter(p => p.sel).forEach(p => { (byB[p.sel.batch || ""] = byB[p.sel.batch || ""] || []).push(p); });
+  Object.keys(byB).forEach(b => {
+    const d = c.att[c.date + "|" + b]; if (!d) { h += `<p class="text-xs text-slate-500">ব্যাচ "${esc(b)}" আনা হচ্ছে…</p>`; return; }
+    if (!d.students.length) { h += `<p class="text-sm text-red-700">ব্যাচ "${esc(b || "—")}"-এর তালিকা আনা যায়নি।</p>`; return; }
+    const stu = d.students, cnt = k => stu.filter(x => agStatOf(c, b, x) === k).length;
+    const named = new Set(byB[b].map(p => agKey(p.sel.roll))), rest = stu.filter(x => !named.has(agKey(x.roll)));
+    h += `<div class="rounded-xl border border-slate-200 bg-white p-2 mb-2"><p class="text-sm font-semibold">${esc(b || "ব্যাচ")} <span class="text-xs font-normal text-slate-500">— উপস্থিত ${agBn(cnt("P"))} • অনুপস্থিত ${agBn(cnt("A"))} • দেরি ${agBn(cnt("L"))}${d.exists ? " • ℹ আগে নেওয়া ছিল, বদলে যাবে" : ""}</span></p>`
+      + byB[b].map(p => { const cur = agStatOf(c, b, p.sel); return `<div class="py-1.5 border-t border-slate-100 flex items-center justify-between gap-2"><span class="text-sm min-w-0"><b>${esc(p.sel.name)}</b> <span class="text-xs text-slate-500">রোল ${esc(p.sel.roll)}</span></span>${agBtns(c, p.sel.roll, cur)}</div>`; }).join("")
+      + (rest.length ? `<label class="flex items-center gap-2 text-xs mt-2"><input type="checkbox" data-ag-rest="${c.id}|${esc(b)}" ${c.restA[b] ? "checked" : ""}> বাকি ${agBn(rest.length)} জনকে অনুপস্থিত ধরুন</label><details class="mt-1"><summary class="text-xs text-brand-700 cursor-pointer">বাকিদের আলাদা করে দেখুন/বদলান</summary>${rest.map(x => `<div class="py-1 border-t border-slate-100 flex items-center justify-between gap-2"><span class="text-xs min-w-0">${esc(x.name)} <span class="text-slate-400">${esc(x.roll)}</span></span>${agBtns(c, x.roll, agStatOf(c, b, x))}</div>`).join("")}</details>` : "")
+      + `</div>`;
+  });
+  if (c.saved) h += `<p class="text-sm text-emerald-700 font-semibold">✅ সংরক্ষিত হয়েছে।</p>` + (c.saved.undoable ? `<button type="button" data-ag-undo="${c.id}" class="mt-1 text-xs rounded-full border border-slate-300 bg-white px-3 py-1">↩ আগের অবস্থায় ফেরান</button>` : "");
+  else h += `<div class="flex gap-2 mt-2"><button type="button" data-ag-save="${c.id}" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm" ${c.busy ? "disabled" : ""}>${c.busy ? "সংরক্ষণ হচ্ছে…" : "✅ সংরক্ষণ করুন"}</button><button type="button" data-ag-cancel="${c.id}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">বাতিল</button></div>`;
+  return h;
+}
+async function agAttSave(c) {
+  c.busy = true; agRepaint(c); const bad = []; let undo = true, ok = 0;
+  const bs = [...new Set(c.people.filter(p => p.sel).map(p => p.sel.batch || ""))]; c.prev = {};
+  for (const b of bs) {
+    const d = c.att[c.date + "|" + b]; if (!d || !d.students.length) { bad.push(b); continue; }
+    const by = k => d.students.filter(x => agStatOf(c, b, x) === k).map(x => x.roll).join(", ");
+    c.prev[b] = { exists: d.exists, absent: d.absent.join(", "), late: d.late.join(", "), none: d.none.join(", "), note: d.note || "", held: d.held };
+    if (!d.exists) undo = false;
+    const r = await api({ action: "a_att_save", date: c.date, batch: b, held: "1", absent: by("A"), late: by("L"), none: by("N"), note: d.note || "" }, true);
+    if (r && r.ok) ok++; else bad.push(b + (r && r.error ? " (" + r.error + ")" : ""));
+  }
+  c.busy = false;
+  if (bad.length) { toast("কিছু ব্যাচ সংরক্ষিত হয়নি: " + bad.join("; "), true); agRepaint(c); return; }
+  c.saved = { undoable: undo }; toast("উপস্থিতি সংরক্ষিত ✅"); agRepaint(c);
+}
+async function agAttUndo(c) {
+  for (const b in c.prev) { const p = c.prev[b]; if (!p.exists) continue; await api({ action: "a_att_save", date: c.date, batch: b, held: p.held ? "1" : "0", absent: p.absent, late: p.late, none: p.none, note: p.note }, true); }
+  c.saved = null; c.att = {}; await agAttLoadAll(c); toast("আগের অবস্থায় ফেরানো হয়েছে"); agRepaint(c);
+}
+/* ---------------- ফি ---------------- */
+async function agFee(q, clean, tk, pool, poolC, clsSet) {
+  if (/ভর্তি/.test(clean)) return agNoMatch("ভর্তি ফি এই এজেন্টে এখনো নেওয়া যায় না — আয়-ব্যয় পাতা থেকে ভর্তি ফি তুলুন। মাসিক বেতনের কথা বললে আমি নিতে পারি।");
+  const words = acTok(clean), people = []; let pendAmt = null, last = null;
+  const withTk = new Set([...clean.matchAll(/(\d+)\s*(?:টাকা|tk|taka|৳)/g)].map(m => +m[1]));
+  const toks = []; words.forEach(w => { if (/^\d+$/.test(w)) { const n = +w; if (n >= 50 && (withTk.has(n) || !(n >= 2000 && n <= 2100))) toks.push({ amt: n }); } else if (!agDrop(w) && !AG_STRE.test(w)) toks.push({ w }); });
+  let run = []; const flush = () => { if (run.length) { agResolve(run, poolC.length ? poolC : pool).forEach(r => { last = { q: r.q, cands: r.cands, sel: r.cands.length === 1 ? r.cands[0] : null, amt: pendAmt, chk: true }; pendAmt = null; people.push(last); }); run = []; } };
+  toks.forEach(t => { if (t.w) run.push(t.w); else { flush(); if (last && last.amt == null) last.amt = t.amt; else pendAmt = t.amt; } });
+  flush();
+  if (!people.length) return null;
+  const id = ++AG.n, mo = acMonth(clean, acTok(clean));
+  const c = AG.c[id] = { id, kind: "fee", month: acMlabel(mo.ym), date: acDate(clean), people, fp: {}, done: false, saved: null, busy: false };
+  await agFeeLoadAll(c);
+  return { html: `<div id="ag-${id}">${agPaint(c)}</div>`, say: `${agBn(people.length)} জনের ফি জমার হিসাব তৈরি করেছি। দেখে নিশ্চিত করুন।` };
+}
+async function agFeeLoad(c, s) {
+  if (c.fp[s.roll]) return c.fp[s.roll];
+  const r = await api({ action: "a_fees", roll: s.roll }, true);
+  c.fp[s.roll] = r && r.ok ? { plan: r.plan || {}, rows: (r.ledger && r.ledger.rows) || [], balance: r.ledger ? r.ledger.balance : 0 } : { plan: {}, rows: [], balance: 0, err: true };
+  return c.fp[s.roll];
+}
+async function agFeeLoadAll(c) { await Promise.all(c.people.filter(p => p.sel).map(p => agFeeLoad(c, p.sel))); c.people.forEach(p => agFeeDefaults(c, p)); }
+function agFeeDefaults(c, p) {
+  if (!p.sel || p.defd) return; const f = c.fp[p.sel.roll]; if (!f) return; p.defd = true;
+  const lump = f.plan && f.plan.mode === "lump"; p.lump = lump;
+  if (p.amt == null && !lump && f.plan && f.plan.monthly > 0) p.amt = f.plan.monthly;
+  const m = lump ? AG_LUMP : c.month;
+  p.dup = f.rows.find(r => r.month === m && r.paid > 0 && r.date === c.date) || null;
+  if (p.dup) p.chk = false;
+}
+function agPaintFee(c) {
+  let h = `<p class="font-semibold mb-1">💰 ফি জমা — নিশ্চিত করুন</p><div class="grid grid-cols-2 gap-2 mb-2"><label class="text-xs text-slate-600">মাস<input data-ag-month="${c.id}" value="${esc(c.month)}" class="block w-full border border-slate-300 rounded-lg px-2 py-1 text-sm" ${c.done ? "disabled" : ""}></label><label class="text-xs text-slate-600">তারিখ<input type="date" data-ag-date="${c.id}" value="${esc(c.date)}" class="block w-full border border-slate-300 rounded-lg px-2 py-1 text-sm" ${c.done ? "disabled" : ""}></label></div>`;
+  c.people.forEach((p, i) => {
+    if (!p.sel) { h += `<div class="rounded-xl border border-amber-300 bg-amber-50 p-2 mb-2 text-sm"><p class="mb-1">⚠ "${esc(p.q)}" — ${p.cands.length ? "কোন জন?" : "এই নামে ভর্তিকৃত কাউকে পাইনি"}</p>${p.cands.length ? `<select data-ag-pick="${c.id}|${i}" class="border border-slate-300 rounded-lg px-2 py-1 text-sm w-full"><option value="">— বাছুন —</option>${p.cands.map((s, j) => `<option value="${j}">${esc(s.name)} • ${esc(s.cls || "")} • রোল ${esc(s.roll)}</option>`).join("")}</select>` : ""}<button type="button" data-ag-drop="${c.id}|${i}" class="mt-1 text-xs underline text-slate-600">এটি বাদ দিন</button></div>`; return; }
+    const f = c.fp[p.sel.roll] || {};
+    h += `<div class="rounded-xl border ${p.chk ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"} p-2 mb-2"><label class="flex items-start gap-2 text-sm"><input type="checkbox" data-ag-chk="${c.id}|${i}" class="mt-1" ${p.chk ? "checked" : ""}><span class="min-w-0"><b>${esc(p.sel.name)}</b> <span class="text-xs text-slate-500">রোল ${esc(p.sel.roll)} • ${esc(p.sel.cls || "")}</span>${p.lump ? '<br><span class="text-xs text-amber-700">এককালীন পরিকল্পনা — মাস নিজে বসবে</span>' : ""}${f.balance > 0 ? `<br><span class="text-xs text-slate-500">বকেয়া ৳${agBn(f.balance)}</span>` : ""}${p.dup ? `<br><span class="text-xs text-red-700">⚠ আজই এই মাসে ৳${agBn(p.dup.paid)} জমা আছে — আবার নিতে টিক দিন</span>` : ""}</span></label>
+      <label class="text-xs text-slate-600 block mt-1">জমার অঙ্ক (৳)<input type="number" inputmode="numeric" min="1" data-ag-amt="${c.id}|${i}" value="${p.amt == null ? "" : esc(p.amt)}" placeholder="অঙ্ক লিখুন" class="block w-full border ${p.amt ? "border-slate-300" : "border-red-400"} rounded-lg px-2 py-1 text-sm"></label></div>`;
+  });
+  const n = c.people.filter(p => p.sel && p.chk && p.amt > 0).length, tot = c.people.filter(p => p.sel && p.chk && p.amt > 0).reduce((a, p) => a + Number(p.amt), 0);
+  if (c.saved) h += `<p class="text-sm text-emerald-700 font-semibold">✅ ${agBn(c.saved.n)} জনের ফি জমা হয়েছে (মোট ৳${agBn(c.saved.tot)})।</p>${c.saved.fail.length ? `<p class="text-xs text-red-700">হয়নি: ${esc(c.saved.fail.join("; "))}</p>` : ""}`;
+  else h += `<div class="flex gap-2 mt-2"><button type="button" data-ag-save="${c.id}" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm" ${c.busy || !n ? "disabled" : ""}>${c.busy ? "সংরক্ষণ হচ্ছে…" : n ? `✅ ${agBn(n)} জনের ৳${agBn(tot)} জমা নিন` : "অঙ্ক দিন"}</button><button type="button" data-ag-cancel="${c.id}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">বাতিল</button></div>`;
+  return h;
+}
+async function agFeeSave(c) {
+  c.busy = true; agRepaint(c); let n = 0, tot = 0; const fail = [];
+  for (const p of c.people) {
+    if (!p.sel || !p.chk || !(p.amt > 0)) continue;
+    const r = await api({ action: "a_fee_add", roll: p.sel.roll, month: p.lump ? AG_LUMP : c.month, paid: p.amt, due: 0, note: "চ্যাট থেকে", date: c.date }, true);
+    if (r && r.ok) { n++; tot += Number(p.amt); } else fail.push(p.sel.name + (r && r.error ? " (" + r.error + ")" : ""));
+  }
+  c.busy = false; c.saved = { n, tot, fail }; S.students = null; AC.cache = {};
+  toast(n ? "ফি জমা হয়েছে ✅" : "কিছুই জমা হয়নি", !n); agRepaint(c);
+}
+function agRepaint(c) { const el = document.getElementById("ag-" + c.id); if (el) el.innerHTML = agPaint(c); }
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("[data-ag-set],[data-ag-save],[data-ag-cancel],[data-ag-undo],[data-ag-drop]"); if (!t) return;
+  const d = t.dataset;
+  if (d.agSet) { const [id, roll, k] = d.agSet.split("|"), c = AG.c[id]; if (!c || c.saved) return; c.ov[agKey(roll)] = k; return agRepaint(c); }
+  if (d.agSave) { const c = AG.c[d.agSave]; if (!c || c.busy || c.saved) return; return c.kind === "fee" ? agFeeSave(c) : agAttSave(c); }
+  if (d.agCancel) { const c = AG.c[d.agCancel]; if (!c) return; const el = document.getElementById("ag-" + c.id); if (el) el.innerHTML = '<p class="text-sm text-slate-500">বাতিল করা হয়েছে — কিছুই সংরক্ষিত হয়নি।</p>'; delete AG.c[c.id]; return; }
+  if (d.agUndo) { const c = AG.c[d.agUndo]; if (c) return agAttUndo(c); }
+  if (d.agDrop) { const [id, i] = d.agDrop.split("|"), c = AG.c[id]; if (!c) return; c.people.splice(+i, 1); return agRepaint(c); }
+});
+document.addEventListener("change", async ev => {
+  const e = ev.target; if (!e || !e.dataset) return; const d = e.dataset;
+  if (d.agPick !== undefined) { const [id, i] = d.agPick.split("|"), c = AG.c[id]; if (!c || e.value === "") return; const p = c.people[+i]; p.sel = p.cands[+e.value];
+    if (c.kind === "fee") { await agFeeLoad(c, p.sel); agFeeDefaults(c, p); } else await agAttLoad(c, p.sel.batch || ""); return agRepaint(c); }
+  if (d.agDate !== undefined) { const c = AG.c[d.agDate]; if (!c || !e.value) return; c.date = e.value; if (c.kind === "att") { c.att = {}; c.ov = {}; await agAttLoadAll(c); } else { c.people.forEach(p => { p.defd = false; }); c.people.forEach(p => agFeeDefaults(c, p)); } return agRepaint(c); }
+  if (d.agMonth !== undefined) { const c = AG.c[d.agMonth]; if (!c) return; c.month = e.value.trim(); c.people.forEach(p => { p.defd = false; }); c.people.forEach(p => agFeeDefaults(c, p)); return agRepaint(c); }
+  if (d.agRest !== undefined) { const [id, b] = d.agRest.split("|"), c = AG.c[id]; if (!c) return; c.restA[b] = e.checked; c.ov = {}; return agRepaint(c); }
+  if (d.agChk !== undefined) { const [id, i] = d.agChk.split("|"), c = AG.c[id]; if (!c) return; c.people[+i].chk = e.checked; return agRepaint(c); }
+  if (d.agAmt !== undefined) { const [id, i] = d.agAmt.split("|"), c = AG.c[id]; if (!c) return; c.people[+i].amt = e.value === "" ? null : Math.max(0, Number(e.value)); return agRepaint(c); }
+});
 async function acAnswer(q) {
   const list = await students();
   if (!list) return { html: "শিক্ষার্থীর তালিকা আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।", say: "শিক্ষার্থীর তালিকা আনা যায়নি।" };
   const nq = acN(q), tk = acTok(q);
+  const agr = await agTry(q, nq, tk, list); if (agr) return agr;
   const topic = acTopic(nq), stTopic = ["due", "att", "res", "tok", "mon"].includes(topic) ? topic : "", mo = acMonth(nq, tk), ctx = { ym: mo.ym, explicit: mo.explicit, batch: "" };
   if (AC_HOW.test(nq) && acKb(q)) return null;
   const wantG = /অভিভাবক|গার্জিয়ান|গার্ডিয়ান|guardian|parent|বাবার|মায়ের/.test(nq);
@@ -2779,6 +2966,10 @@ const AC_HELP = `আমি শিক্ষার্থীর তথ্য খু
 • "রাফির মাসিক ফি কত", "নবম শ্রেণির সবার মাসিক ফি"
 • "রাফির উপস্থিতি", "আজ কে অনুপস্থিত", "গত মাসের উপস্থিতি"
 • "রাফির ফল", "রাফির টোকেন", "অপেক্ষমাণ পেমেন্ট", "এই মাসের আয়-ব্যয়", "আজকের অবস্থা"
+কাজও করে দিতে পারি (সংরক্ষণের আগে আপনি দেখে নিশ্চিত করবেন):
+• "আজ দশম শ্রেণিতে সুমি, তানভীর উপস্থিত"
+• "রাকিব অনুপস্থিত", "মিম দেরিতে এসেছে"
+• "সুমি আজ বেতন দিয়েছে", "রাকিব ১০০০ টাকা দিয়েছে"
 আর অ্যাডমিনের কোন কাজ কীভাবে করবেন তাও বলতে পারি, যেমন "উপস্থিতি কীভাবে নেব?"`;
 
 /* ---------- ডেটা-প্রশ্ন: ফি, উপস্থিতি, ফল, টোকেন, পেমেন্ট, আয়-ব্যয়, সারাংশ ----------
