@@ -1640,7 +1640,9 @@ async function vNtf() {
       <p class="text-sm text-slate-600">চালু করলে কেউ নতুন সাইন আপ করলে এই ফোনে বার্তা আসবে (নামসহ)। এই বার্তা শিক্ষার্থীরা পায় না।</p>
       <p class="text-sm mt-2">চালু ডিভাইস: <b>${bn(d.adminDevices || 0)}টি</b></p>
       <div class="grid grid-cols-2 gap-2 mt-3"><button id="admPnOn" type="button" class="${btnP}" ${ready ? "" : "disabled"}>🔔 এই ফোনে চালু</button><button id="admPnOff" type="button" class="${btnS} py-2.5">🔕 বন্ধ করুন</button></div>
-      <p id="admPnMsg" class="text-xs text-slate-500 mt-2"></p>`)
+      <button id="admPnTest" type="button" class="${btnP} mt-2 w-full" ${ready ? "" : "disabled"}>🧪 পরীক্ষামূলক নোটিফিকেশন পাঠান</button>
+      <p id="admPnMsg" class="text-xs text-slate-500 mt-2"></p>
+      <p class="text-xs text-slate-600 mt-2">${d.lastAdminPush ? "সর্বশেষ অ্যাডমিন বার্তা: <b>" + esc(d.lastAdminPush.title || "") + "</b> — " + (d.lastAdminPush.err ? "⚠ " + esc(d.lastAdminPush.err) : "পাঠানো " + bn(d.lastAdminPush.sent || 0) + ", ব্যর্থ " + bn(d.lastAdminPush.fail || 0) + (d.lastAdminPush.removed ? ", মুছে ফেলা ডিভাইস " + bn(d.lastAdminPush.removed) : "")) : "এখনো কোনো অ্যাডমিন বার্তা পাঠানো হয়নি।"}</p>`)
     + card(`${h3("হাতে বার্তা পাঠান")}
       <form id="nfF" class="grid gap-3" novalidate>
         ${fld("শিরোনাম", `<input id="nfT" class="${inp}" maxlength="60" placeholder="যেমন: নতুন আপডেট">`)}
@@ -1667,6 +1669,7 @@ async function vNtf() {
     return firebase.messaging().getToken({ vapidKey: cfg.vapid, serviceWorkerRegistration: reg });
   };
   $("#admPnOn").onclick = async () => { admMsg("চালু হচ্ছে…"); try { const t = await admTok(); const r = await api({ action: "a_push_sub", token: t, on: "1" }); if (!r.ok) throw new Error(r.error || "হয়নি"); admMsg("✅ চালু হয়েছে। এখন থেকে নতুন সাইন আপে এই ফোনে বার্তা আসবে।"); } catch (e) { admMsg("⚠ " + (e.message || "চালু করা যায়নি")); } };
+  $("#admPnTest").onclick = async () => { admMsg("পাঠানো হচ্ছে…"); const r = await api({ action: "a_push_test" }); if (!r.ok) return admMsg("⚠ " + (r.error || "হয়নি")); const i = r.info || {}; admMsg(i.err ? "⚠ " + i.err : (i.devices ? "চালু ডিভাইস " + bn(i.devices) + "টি। পাঠানো " + bn(i.sent || 0) + ", ব্যর্থ " + bn(i.fail || 0) + (i.removed ? ", অচল ডিভাইস মুছেছে " + bn(i.removed) + " (আবার 'এই ফোনে চালু' চাপুন)" : "") + "। ফোনে বার্তা না এলে ফোনের সেটিংস দেখুন।" : "⚠ কোনো অ্যাডমিন ডিভাইস চালু নেই — আগে '🔔 এই ফোনে চালু' চাপুন।")); };
   $("#admPnOff").onclick = async () => { try { const t = await admTok(); await api({ action: "a_push_sub", token: t, on: "0" }); admMsg("বন্ধ করা হয়েছে।"); } catch (e) { admMsg("⚠ " + (e.message || "হয়নি")); } };
   $("#nfC").onchange = async e => { const r = await api({ action: "a_push_cfg", cls: e.target.checked ? "1" : "0" }); toast(r.ok ? "সংরক্ষিত ✅" : (r.error || "হয়নি"), !r.ok); };
   $("#nfD").onchange = async e => { const r = await api({ action: "a_push_cfg", daily: e.target.checked ? "1" : "0" }); toast(r.ok ? "সংরক্ষিত ✅" : (r.error || "হয়নি"), !r.ok); };
