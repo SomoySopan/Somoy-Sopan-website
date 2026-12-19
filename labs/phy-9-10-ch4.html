@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>কাজ, ক্ষমতা ও শক্তি ভার্চুয়াল ল্যাব — সময় সোপান</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#141f85;--navy2:#0d1566;--gold:#f0b000;--gold2:#fde68a;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f6f8ff;--ok:#10b981;--bad:#ef4444;--blue:#2563eb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali","Kalpurush",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;font-size:16.5px}
+.brand{font-family:"Galada","Tiro Bangla",serif;font-weight:400}
+header.top{background:linear-gradient(135deg,var(--navy2),var(--navy) 60%,#2a3bbd);color:#fff;text-align:center;padding:22px 14px 26px;position:relative;overflow:hidden}
+header.top:after{content:"";position:absolute;inset:auto -20% -60px -20%;height:90px;background:var(--gold);opacity:.18;border-radius:50%}
+.logoRow{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.logoRow img{width:96px;height:96px;border-radius:50%;border:4px solid var(--gold);background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.logoRow .nm{font-size:clamp(44px,12vw,72px);line-height:1;color:#fff;text-shadow:0 3px 0 rgba(240,176,0,.55)}
+.slogan{margin-top:8px;color:var(--gold2);font-size:14.5px}
+.chapTitle{margin:18px auto 0;max-width:760px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:18px;padding:12px 14px}
+.chapTitle small{display:block;color:var(--gold2);font-size:13px}
+.chapTitle h1{margin:2px 0 0;font-size:clamp(24px,6.5vw,38px);line-height:1.25}
+.chapTitle span{font-size:14px;opacity:.9}
+nav.chips{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+nav.chips .bar{height:4px;background:#e2e8f0}nav.chips .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f59e0b);transition:width .15s}
+nav.chips .row{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin}
+nav.chips a{flex:none;text-decoration:none;color:var(--navy);background:#eef1fd;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+nav.chips a.on{background:var(--navy);color:#fff}
+main{max-width:860px;margin:0 auto;padding:14px 12px 40px}
+section.sec{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 16px;margin:16px 0;box-shadow:0 2px 10px rgba(20,31,133,.05)}
+h2.st{margin:0 0 12px;color:var(--navy);font-size:clamp(22px,5.4vw,28px);line-height:1.3;border-bottom:4px solid var(--gold);padding-bottom:6px}
+h2.st small{font-size:.62em;color:var(--mut);font-weight:500}
+h3{color:var(--navy);margin:20px 0 8px;font-size:20px}
+h4{margin:14px 0 6px;color:#1e3a8a}
+p{margin:8px 0}
+.fb{display:block;text-align:center;font-size:22px;margin:12px 0;padding:10px;background:#f8faff;border-radius:12px;overflow-x:auto}
+.box{border:2px solid var(--blue);border-radius:16px;padding:10px 14px;margin:12px auto;max-width:420px;background:#fff;font-weight:600}
+.ex{border-radius:14px;overflow:hidden;margin:14px 0;border:1px solid #bfdbfe}
+.ex>.hd{background:#dbeafe;padding:6px 12px;font-weight:700;color:#1e40af}
+.ex>.bd{padding:10px 14px;background:#fbfdff}
+.ex.me>.hd{background:#fee2e2;color:#991b1b}.ex.me{border-color:#fecaca}
+.ex.an>.hd{background:#fef3c7;color:#92400e}.ex.an{border-color:#fde68a}
+.key{background:#fff7d6;border-left:6px solid var(--gold);border-radius:10px;padding:8px 12px;margin:12px 0}
+.tip{background:#ecfdf5;border-left:6px solid var(--ok);border-radius:10px;padding:8px 12px;margin:12px 0}
+.warn{background:#fef2f2;border-left:6px solid var(--bad);border-radius:10px;padding:8px 12px;margin:12px 0}
+.wg{background:linear-gradient(180deg,#f8faff,#eef1fd);border:2px dashed #93a4f4;border-radius:16px;padding:12px;margin:14px 0}
+.wg>.wt{font-weight:700;color:var(--navy);margin-bottom:6px}
+.wg label{display:block;font-size:14px;color:#334155;margin-top:6px}
+.wg input[type=range]{width:100%}
+.wg input[type=number],.wg select,.wg input[type=text]{border:1px solid #cbd5e1;border-radius:10px;padding:6px 8px;font:inherit;max-width:100%}
+.out{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}
+.out b{color:var(--navy)}
+.res{font-size:20px;font-weight:700;color:#059669}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:7px 14px;background:var(--navy);color:#fff;cursor:pointer}
+.btn.g{background:var(--gold);color:#1a1a1a}.btn.l{background:#e2e8f0;color:#1e293b}
+.btn:disabled{opacity:.45}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.card h4{margin:0 0 4px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}table.t th,table.t td{border:1px solid #cbd5e1;padding:5px 8px;text-align:center}table.t th{background:#eef1fd;color:var(--navy)}
+.sc{overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.15}.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.sub{font-size:.7em;vertical-align:sub}.sup{font-size:.7em;vertical-align:super}
+.flip{perspective:700px;cursor:pointer}.flip>div{position:relative;min-height:128px;transition:transform .5s;transform-style:preserve-3d}.flip.on>div{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line)}
+.flip .f{background:#fff;font-weight:700;color:var(--navy)}.flip .f span{font-size:34px}.flip .b{transform:rotateY(180deg);background:#fff7d6;font-size:14.5px;line-height:1.45}
+.mcq{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}
+.mcq .o{display:block;width:100%;text-align:left;font:inherit;background:#f1f5f9;border:2px solid transparent;border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer}
+.mcq .o.ok{background:#d1fae5;border-color:var(--ok)}.mcq .o.no{background:#fee2e2;border-color:var(--bad)}
+.mcq .ex2{display:none;margin-top:6px;background:#eef1fd;border-radius:10px;padding:6px 10px;font-size:15px}
+.chk label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
+.stepper .sv{min-height:80px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.stepper .ctl{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pbar{height:10px;border-radius:9px;background:#e2e8f0;overflow:hidden}.pbar i{display:block;height:100%;transition:width .25s}
+footer.ft{background:var(--navy2);color:#fff;text-align:center;padding:22px 14px;margin-top:24px}
+footer.ft .brand{font-size:34px;color:var(--gold)}footer.ft p{margin:4px 0;color:#cbd5f5;font-size:14.5px}
+@media(max-width:480px){body{font-size:16px}.logoRow img{width:78px;height:78px}}
+.i{font-style:italic;font-family:serif}.nc{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.7em;margin:0 1px}.nc sup,.nc sub{font-size:1em;line-height:1.05}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logoRow"><img alt="সময় সোপান লোগো" src="data:image/jpeg;base64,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"><div class="nm brand">সময় সোপান</div></div>
+  <div class="slogan">স্বপ্ন থেকে সাফল্যে, পাশে আছে সময় সোপান</div>
+  <div class="chapTitle"><small>নবম-দশম শ্রেণি • পদার্থবিজ্ঞান • চতুর্থ অধ্যায়</small><h1>কাজ, ক্ষমতা ও শক্তি — ভার্চুয়াল ল্যাব</h1><span>নিজে সংখ্যা বদলাও, চালাও, পরিমাপ লেখো</span></div>
+</header>
+<nav class="chips"><div class="row" id="tabs"></div></nav>
+<main>
+<section class="sec" id="L1"><h2 class="st">🧱 ল্যাব ১: বাক্স ঠেলা — কাজ, ঘর্ষণ ও গতিশক্তি</h2>
+<div class="tip">লক্ষ্য: তোমার দেওয়া বল F ও ঘর্ষণ বল f-এর পার্থক্যে কতটা কাজ জমে গতিশক্তি হয় তা যাচাই করা। (W = (F − f)·s = ½mv²)</div>
+<div class="wg" id="a1"><div class="grid2">
+<div><label>বল F: <b data-lab="F"></b> N</label><input type="range" data-k="F" min="0" max="200" step="5" value="80"></div>
+<div><label>ভর m: <b data-lab="m"></b> kg</label><input type="range" data-k="m" min="1" max="50" step="1" value="10"></div>
+<div><label>ঘর্ষণ সহগ μ: <b data-lab="u"></b></label><input type="range" data-k="u" min="0" max="0.8" step="0.05" value="0.2"></div>
+<div><label>দূরত্ব s: <b data-lab="s"></b> m</label><input type="range" data-k="s" min="1" max="20" step="1" value="10"></div></div>
+<svg viewBox="0 0 340 110" width="100%" style="max-width:560px"><line x1="10" y1="88" x2="330" y2="88" stroke="#7c4a1e" stroke-width="6"/><line x1="40" y1="40" x2="40" y2="92" stroke="#94a3b8" stroke-dasharray="3 3"/><line id="a1fin" x1="300" y1="40" x2="300" y2="92" stroke="#16a34a" stroke-dasharray="3 3"/><g id="a1b"><rect x="0" y="48" width="40" height="40" rx="4" fill="#60a5fa" stroke="#1d4ed8"/><text x="20" y="73" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" id="a1bt"></text></g></svg>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn g" id="a1go" type="button">▶ ঠেলা শুরু</button><button class="btn l" id="a1rec" type="button">📝 মান খাতায় লেখো</button></div>
+<div class="out" id="a1o"></div>
+<div class="sc"><table class="t"><thead><tr><th>F (N)</th><th>f (N)</th><th>s (m)</th><th>W=(F−f)s (J)</th><th>v (m/s)</th><th>½mv² (J)</th></tr></thead><tbody id="a1t"></tbody></table></div></div></section>
+
+<section class="sec" id="L2"><h2 class="st">🌀 ল্যাব ২: স্প্রিং-ব্লক — বিভব শক্তি ↔ গতিশক্তি</h2>
+<div class="tip">লক্ষ্য: স্প্রিংয়ের শক্তি ½kx² কীভাবে গতিশক্তি ½mv²-তে বদলায় ও ফিরে আসে দেখা; ঘর্ষণ থাকলে মোট শক্তি কেন কমে তা বোঝা।</div>
+<div class="wg" id="a2"><div class="grid2">
+<div><label>k: <b data-lab="k"></b> N/m</label><input type="range" data-k="k" min="50" max="1000" step="10" value="200"></div>
+<div><label>ভর m: <b data-lab="m"></b> kg</label><input type="range" data-k="m" min="0.5" max="10" step="0.5" value="2"></div>
+<div><label>প্রাথমিক সংকোচন x₀: <b data-lab="x"></b> m</label><input type="range" data-k="x" min="0.05" max="0.5" step="0.01" value="0.3"></div>
+<div><label><input type="checkbox" data-k="fr"> ঘর্ষণ থাকুক</label></div></div>
+<svg viewBox="0 0 340 150" width="100%" style="max-width:560px"><rect x="6" y="20" width="12" height="70" fill="#64748b"/><path id="a2sp" d="" fill="none" stroke="#b45309" stroke-width="4"/><rect id="a2bk" x="150" y="40" width="34" height="34" fill="#60a5fa" stroke="#1d4ed8"/><line x1="18" y1="90" x2="334" y2="90" stroke="#7c4a1e" stroke-width="4"/><line id="a2z" x1="170" y1="30" x2="170" y2="96" stroke="#94a3b8" stroke-dasharray="3 3"/>
+<text x="10" y="112" font-size="11" font-weight="700" fill="#16a34a">বিভব ½kx²</text><rect x="90" y="102" width="240" height="10" fill="#e2e8f0"/><rect id="a2v" x="90" y="102" width="0" height="10" fill="#22c55e"/>
+<text x="10" y="128" font-size="11" font-weight="700" fill="#dc2626">গতি ½mv²</text><rect x="90" y="118" width="240" height="10" fill="#e2e8f0"/><rect id="a2t" x="90" y="118" width="0" height="10" fill="#ef4444"/>
+<text x="10" y="144" font-size="11" font-weight="700" fill="#1d4ed8">মোট</text><rect x="90" y="134" width="240" height="10" fill="#e2e8f0"/><rect id="a2e" x="90" y="134" width="0" height="10" fill="#3b82f6"/></svg>
+<div style="display:flex;gap:6px"><button class="btn g" id="a2go" type="button">▶ ছাড়ো / ⏸ থামাও</button><button class="btn l" id="a2rs" type="button">🔄 আবার</button></div>
+<div class="out" id="a2o"></div></div></section>
+
+<section class="sec" id="L3"><h2 class="st">🕰️ ল্যাব ৩: সরল দোলক — গতি ও উচ্চতা</h2>
+<div class="tip">লক্ষ্য: সর্বনিম্ন বিন্দুতে বেগ v = √(2gh) যাচাই করা। দেখো, বেগ ভরের ওপর নির্ভর করে না!</div>
+<div class="wg" id="a3"><div class="grid2">
+<div><label>সুতার দৈর্ঘ্য L: <b data-lab="L"></b> m</label><input type="range" data-k="L" min="0.5" max="3" step="0.1" value="1"></div>
+<div><label>শুরুর কোণ θ: <b data-lab="a"></b>°</label><input type="range" data-k="a" min="10" max="80" step="5" value="40"></div>
+<div><label>বব-এর ভর m: <b data-lab="m"></b> kg</label><input type="range" data-k="m" min="0.1" max="5" step="0.1" value="1"></div></div>
+<svg viewBox="0 0 340 200" width="100%" style="max-width:560px"><line x1="40" y1="12" x2="150" y2="12" stroke="#475569" stroke-width="6"/><line id="a3r" x1="95" y1="12" x2="95" y2="150" stroke="#475569" stroke-width="2.5"/><circle id="a3b" cx="95" cy="150" r="12" fill="#0f172a"/>
+<text x="185" y="26" font-size="12" font-weight="700" fill="#1d4ed8">গতিশক্তি</text><rect x="185" y="32" width="140" height="14" fill="#e2e8f0"/><rect id="a3t" x="185" y="32" width="0" height="14" fill="#3b82f6"/>
+<text x="185" y="70" font-size="12" font-weight="700" fill="#be185d">বিভব শক্তি</text><rect x="185" y="76" width="140" height="14" fill="#e2e8f0"/><rect id="a3v" x="185" y="76" width="0" height="14" fill="#ec4899"/></svg>
+<div style="display:flex;gap:6px"><button class="btn g" id="a3go" type="button">▶ দোলাও / ⏸ থামাও</button><button class="btn l" id="a3rec" type="button">📝 মান খাতায় লেখো</button></div>
+<div class="out" id="a3o"></div>
+<div class="sc"><table class="t"><thead><tr><th>L (m)</th><th>θ</th><th>m (kg)</th><th>h=L(1−cosθ) (m)</th><th>v=√(2gh) (m/s)</th><th>পর্যায়কাল T (s)</th></tr></thead><tbody id="a3tb"></tbody></table></div></div></section>
+
+<section class="sec" id="L4"><h2 class="st">🏗️ ল্যাব ৪: মোটর দিয়ে ভার তোলা — ক্ষমতা ও কর্মদক্ষতা</h2>
+<div class="tip">লক্ষ্য: P = W/t ও কর্মদক্ষতা = (কাজ ÷ প্রদত্ত শক্তি) × ১০০% যাচাই। (অধ্যায়ের উদাহরণ ৮: 1000 W, 15 s, 100 kg, 10 m ⇒ ৬৫.৩%)</div>
+<div class="wg" id="a4"><div class="grid2">
+<div><label>মোটরের ক্ষমতা: <b data-lab="P"></b> W</label><input type="range" data-k="P" min="200" max="3000" step="50" value="1000"></div>
+<div><label>ভর m: <b data-lab="m"></b> kg</label><input type="range" data-k="m" min="10" max="300" step="5" value="100"></div>
+<div><label>উচ্চতা h: <b data-lab="h"></b> m</label><input type="range" data-k="h" min="1" max="30" step="1" value="10"></div>
+<div><label>মোটরের কর্মদক্ষতা: <b data-lab="e"></b>%</label><input type="range" data-k="e" min="30" max="100" step="1" value="65"></div></div>
+<svg viewBox="0 0 340 180" width="100%" style="max-width:560px"><rect x="20" y="10" width="40" height="14" fill="#475569"/><line id="a4rope" x1="40" y1="24" x2="40" y2="150" stroke="#92400e" stroke-width="2"/><rect id="a4ld" x="26" y="150" width="28" height="22" fill="#f59e0b" stroke="#b45309"/>
+<text x="100" y="30" font-size="12" font-weight="700">প্রদত্ত শক্তি</text><rect x="100" y="36" width="220" height="16" fill="#cbd5e1"/><rect id="a4in" x="100" y="36" width="220" height="16" fill="#6366f1"/>
+<text x="100" y="78" font-size="12" font-weight="700" fill="#047857">কাজে লাগল</text><rect x="100" y="84" width="220" height="16" fill="#e2e8f0"/><rect id="a4us" x="100" y="84" width="0" height="16" fill="#10b981"/>
+<text x="100" y="126" font-size="12" font-weight="700" fill="#b91c1c">অপচয় (তাপ)</text><rect x="100" y="132" width="220" height="16" fill="#e2e8f0"/><rect id="a4ws" x="100" y="132" width="0" height="16" fill="#ef4444"/></svg>
+<button class="btn g" id="a4go" type="button">▶ তোলা শুরু</button>
+<div class="out" id="a4o"></div></div></section>
+</main>
+<footer class="ft"><div class="brand">সময় সোপান</div><p>স্বপ্ন থেকে সাফল্যে, পাশে আছে সময় সোপান</p><p>📍 ১০৬, খান জাহান আলী রোড, খুলনা (সুন্দরবন কলেজের বিপরীতে) • 📞 ০১৫৭৫৮১৭০১৯</p></footer>
+<script>
+(function(){
+"use strict";
+var G=9.8;
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+var BD="০১২৩৪৫৬৭৮৯";
+function dig(s){return String(s).replace(/[0-9]/g,function(d){return BD[+d]})}
+function f(x,d){
+  if(d==null)d=2;
+  if(typeof x!=="number"||!isFinite(x))return "—";
+  var p=Math.pow(10,d),r=Math.round(x*p)/p,neg=r<0;r=Math.abs(r);
+  var s=r.toFixed(d).replace(/\.?0+$/,"");
+  if(s==="")s="0";
+  var a=s.split("."),i=a[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return (neg?"−":"")+dig(i+(a[1]?"."+a[1]:""));
+}
+function sci(x){
+  if(!isFinite(x)||x===0)return "০";
+  var e=Math.floor(Math.log10(Math.abs(x))),m=x/Math.pow(10,e);
+  if(e>=-2&&e<=5)return f(x,3);
+  return f(m,2)+" × ১০<sup>"+(e<0?"−":"")+dig(Math.abs(e))+"</sup>";
+}
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function wire(id,fn,outId){
+  var box=document.getElementById(id);if(!box)return;
+  var out=document.getElementById(outId||(id+"o"));
+  var ins=$$("[data-k]",box);
+  function val(){
+    var v={};
+    ins.forEach(function(i){
+      var k=i.getAttribute("data-k");
+      if(i.type==="checkbox")v[k]=i.checked;
+      else if(i.tagName==="SELECT")v[k]=parseFloat(i.value);
+      else{var n=parseFloat(i.value);v[k]=isNaN(n)?0:n}
+    });
+    return v;
+  }
+  function run(){
+    var v=val();
+    $$("[data-lab]",box).forEach(function(l){
+      var k=l.getAttribute("data-lab");
+      if(l.getAttribute("data-t")){return}
+      var inp=ins.filter(function(i){return i.getAttribute("data-k")===k})[0];
+      if(inp&&inp.tagName==="SELECT")l.textContent=inp.options[inp.selectedIndex].text;
+      else l.textContent=f(v[k],3);
+    });
+    var r=fn(v,box);
+    if(typeof r==="string"&&out)out.innerHTML=r;
+  }
+  ins.forEach(function(i){i.addEventListener("input",run);i.addEventListener("change",run)});
+  run();
+  return {run:run,box:box,set:function(k,x){ins.forEach(function(i){if(i.getAttribute("data-k")===k){i.value=x;}});run()}};
+}
+function mcq(id,qs,cb){
+  var box=document.getElementById(id);if(!box)return;
+  box.innerHTML="";
+  if(id!=="qf"){box.appendChild(el("h3","","🎯 নিজেকে যাচাই করো"))}
+  qs.forEach(function(q,qi){
+    var d=el("div","mcq");
+    d.appendChild(el("div","",dig(qi+1)+". "+q[0]));
+    var ex=el("div","ex2","<b>ব্যাখ্যা:</b> "+q[3]);
+    var done=false;
+    q[1].forEach(function(o,oi){
+      var b=el("button","o",o);b.type="button";
+      b.addEventListener("click",function(){
+        if(done)return;done=true;
+        var ok=oi===q[2];
+        b.className="o "+(ok?"ok":"no");
+        if(!ok){var bs=$$(".o",d);bs[q[2]].className="o ok";}
+        ex.style.display="block";
+        if(cb)cb(ok);
+      });
+      d.appendChild(b);
+    });
+    d.appendChild(ex);box.appendChild(d);
+  });
+}
+function stepper(id,steps,on){
+  var box=document.getElementById(id);if(!box)return;
+  var i=0,sv=$(".sv",box),cnt=$(".cnt",box);
+  function show(){
+    sv.innerHTML=steps[i];cnt.textContent="ধাপ "+dig(i+1)+" / "+dig(steps.length);
+    if(on)on(i);
+  }
+  box.addEventListener("click",function(e){
+    var a=e.target.getAttribute&&e.target.getAttribute("data-a");
+    if(a==="n"&&i<steps.length-1){i++;show()}
+    if(a==="p"&&i>0){i--;show()}
+  });
+  show();
+}
+
+
+var secs=$$("section.sec"),tabs=$("#tabs"),names=["🧱 ল্যাব ১","🌀 ল্যাব ২","🕰️ ল্যাব ৩","🏗️ ল্যাব ৪"];
+function showTab(i){secs.forEach(function(s,k){s.style.display=k===i?"block":"none"});$$("a",tabs).forEach(function(a,k){a.className=k===i?"on":""});window.scrollTo(0,0)}
+secs.forEach(function(s,i){var a=el("a","",names[i]);a.href="#"+s.id;a.addEventListener("click",function(e){e.preventDefault();showTab(i)});tabs.appendChild(a)});
+function addRow(tb,cells){var tr=el("tr","","<td>"+cells.join("</td><td>")+"</td>");tb.insertBefore(tr,tb.firstChild);while(tb.children.length>8)tb.removeChild(tb.lastChild)}
+/* L1 */
+(function(){
+  var b=$("#a1b"),run=false,x=0;
+  function pos(p){b.setAttribute("transform","translate("+(40+p*260)+",0)")}
+  var w=wire("a1",function(v){
+    var fr=v.u*v.m*G,net=v.F-fr,W=net*v.s;
+    $("#a1bt").textContent=f(v.m)+"kg";
+    if(!run)pos(0);
+    if(v.F<=fr)return "ঘর্ষণ বল f = μmg = <b>"+f(fr)+" N</b> ≥ F — বাক্স নড়বে না। বল বাড়াও বা μ কমাও।";
+    var vv=Math.sqrt(2*W/v.m);
+    return "ঘর্ষণ বল f = μmg = <b>"+f(fr)+" N</b><br>নেট বল = F − f = "+f(net)+" N; কাজ W = (F−f)·s = <b>"+f(W)+" J</b><br>শেষ বেগ v = √(2W/m) = <b>"+f(vv)+" m/s</b>; গতিশক্তি ½mv² = <b>"+f(0.5*v.m*vv*vv)+" J</b> (= W ✅)<br>তোমার বলের কাজ = "+f(v.F*v.s)+" J; ঘর্ষণের (ঋণাত্মক) কাজ = −"+f(fr*v.s)+" J (তাপ হয়ে গেল)";
+  });
+  function vals(){var o={};["F","m","u","s"].forEach(function(k){o[k]=+$("[data-k="+k+"]",w.box).value});return o}
+  $("#a1go").addEventListener("click",function(){
+    if(run)return;var v=vals(),fr=v.u*v.m*G;if(v.F<=fr)return;
+    var a=(v.F-fr)/v.m,T=Math.sqrt(2*v.s/a),t0=null;run=true;
+    function st(ts){if(t0==null)t0=ts;var p=Math.min(1,(ts-t0)/(Math.min(3,Math.max(1.2,T))*1000));pos(p*p);if(p<1)requestAnimationFrame(st);else run=false}
+    requestAnimationFrame(st);
+  });
+  $("#a1rec").addEventListener("click",function(){
+    var v=vals(),fr=v.u*v.m*G;if(v.F<=fr)return;var W=(v.F-fr)*v.s,vv=Math.sqrt(2*W/v.m);
+    addRow($("#a1t"),[f(v.F),f(fr),f(v.s),f(W),f(vv),f(0.5*v.m*vv*vv)]);
+  });
+})();
+/* L2 */
+(function(){
+  var sp=$("#a2sp"),bk=$("#a2bk"),run=false,t=0,last=null,box=document.getElementById("a2");
+  function g(k){var e=$("[data-k="+k+"]",box);return e.type==="checkbox"?e.checked:+e.value}
+  function draw(){
+    var k=g("k"),m=g("m"),x0=g("x"),w=Math.sqrt(k/m),gam=g("fr")?0.35:0;
+    var amp=x0*Math.exp(-gam*t),x=amp*Math.cos(w*t);
+    var v=-amp*w*Math.sin(w*t);
+    var px=170+x*-300; /* x>0 = সংকোচন, বাঁয়ে সরে? */
+    px=170+(-x)*300;
+    bk.setAttribute("x",px-17);
+    var p="M18 56",n=12,dx=((px-17)-18)/n;for(var i=1;i<n;i++)p+=" L"+(18+dx*i)+" "+(56+(i%2?-12:12));p+=" L"+(px-17)+" 56";sp.setAttribute("d",p);
+    var E0=0.5*k*x0*x0,V=0.5*k*x*x,T=0.5*m*v*v;
+    $("#a2v").setAttribute("width",240*V/E0);$("#a2t").setAttribute("width",240*Math.min(T,E0)/E0);$("#a2e").setAttribute("width",240*Math.min(V+T,E0)/E0);
+    $("#a2o").innerHTML="বিভব ½kx² = <b>"+f(V)+" J</b>; গতিশক্তি ½mv² = <b>"+f(T)+" J</b>; মোট = <b>"+f(V+T)+" J</b>"+(gam?" (প্রাথমিক "+f(E0)+" J — বাকিটা ঘর্ষণে তাপ হয়ে গেছে)":" (ঘর্ষণ নেই, তাই অপরিবর্তিত)")+"<br>দোলনকাল T = 2π√(m/k) = "+f(2*Math.PI/w,2)+" s";
+  }
+  function loop(ts){if(!run)return;if(last==null)last=ts;t+=(ts-last)/1000;last=ts;draw();requestAnimationFrame(loop)}
+  $("#a2go").addEventListener("click",function(){run=!run;last=null;if(run)requestAnimationFrame(loop)});
+  $("#a2rs").addEventListener("click",function(){run=false;t=0;draw()});
+  $$("[data-k]",box).forEach(function(i){i.addEventListener("input",function(){
+    $$("[data-lab]",box).forEach(function(l){var kk=l.getAttribute("data-lab");var key=kk==="x"?"x":kk;var e=$("[data-k="+key+"]",box);if(e)l.textContent=f(+e.value,3)});
+    if(!run){t=0;draw()}})});
+  $$("[data-lab]",box).forEach(function(l){var e=$("[data-k="+l.getAttribute("data-lab")+"]",box);if(e)l.textContent=f(+e.value,3)});
+  draw();
+})();
+/* L3 */
+(function(){
+  var run=false,t=0,last=null,box=document.getElementById("a3"),Lp=130;
+  function g(k){return +$("[data-k="+k+"]",box).value}
+  function lab(){$$("[data-lab]",box).forEach(function(l){var e=$("[data-k="+l.getAttribute("data-lab")+"]",box);if(e)l.textContent=f(+e.value,2)})}
+  function draw(){
+    var L=g("L"),a0=g("a")*Math.PI/180,m=g("m"),w=Math.sqrt(G/L),th=a0*Math.cos(w*t);
+    var x=95+Lp*Math.sin(th),y=12+Lp*Math.cos(th);
+    $("#a3r").setAttribute("x2",x);$("#a3r").setAttribute("y2",y);$("#a3b").setAttribute("cx",x);$("#a3b").setAttribute("cy",y);
+    var h=L*(Math.cos(th)-Math.cos(a0))*-1,hm=L*(1-Math.cos(a0)),V=m*G*L*(1-Math.cos(th)),E=m*G*hm,T=Math.max(0,E-V);
+    $("#a3t").setAttribute("width",140*T/E);$("#a3v").setAttribute("width",140*V/E);
+    var v=Math.sqrt(2*G*(hm-L*(1-Math.cos(th)))||0);
+    $("#a3o").innerHTML="সর্বোচ্চ উচ্চতা h = L(1 − cosθ) = <b>"+f(hm,3)+" m</b>; সর্বনিম্ন বিন্দুতে বেগ √(2gh) = <b>"+f(Math.sqrt(2*G*hm),3)+" m/s</b> (ভর m = "+f(m)+" kg ধরলেও একই!)<br>এখনকার বেগ = "+f(Math.sqrt(Math.max(0,2*G*(L*(Math.cos(th)-Math.cos(a0))))),2)+" m/s; পর্যায়কাল T = 2π√(L/g) ≈ <b>"+f(2*Math.PI*Math.sqrt(L/G),2)+" s</b> (ছোট কোণে)";
+  }
+  function loop(ts){if(!run)return;if(last==null)last=ts;t+=(ts-last)/1000;last=ts;draw();requestAnimationFrame(loop)}
+  $("#a3go").addEventListener("click",function(){run=!run;last=null;if(run)requestAnimationFrame(loop)});
+  $$("[data-k]",box).forEach(function(i){i.addEventListener("input",function(){lab();if(!run){t=0;draw()}})});
+  $("#a3rec").addEventListener("click",function(){
+    var L=g("L"),a=g("a"),hm=L*(1-Math.cos(a*Math.PI/180));
+    addRow($("#a3tb"),[f(L),f(a)+"°",f(g("m")),f(hm,3),f(Math.sqrt(2*G*hm),3),f(2*Math.PI*Math.sqrt(L/G),2)]);
+  });
+  lab();draw();
+})();
+/* L4 */
+(function(){
+  var run=false,ld=$("#a4ld"),rope=$("#a4rope");
+  function setY(p){var y=150-p*120;ld.setAttribute("y",y);rope.setAttribute("y2",y)}
+  var w=wire("a4",function(v){
+    var W=v.m*G*v.h,Pu=v.P*v.e/100,t=W/Pu,In=v.P*t;
+    $("#a4us").setAttribute("width",220*W/In);$("#a4ws").setAttribute("width",220*(In-W)/In);
+    if(!run)setY(0);
+    return "কাজ W = mgh = <b>"+f(W)+" J</b><br>কার্যকর ক্ষমতা = "+f(v.P)+" × "+f(v.e)+"% = "+f(Pu)+" W ⇒ সময় t = W/P = <b>"+f(t,1)+" s</b><br>প্রদত্ত শক্তি = P·t = <b>"+f(In)+" J</b>; অপচয় = <b>"+f(In-W)+" J</b><br>কর্মদক্ষতা = "+f(W)+"/"+f(In)+" × ১০০% = <b>"+f(W/In*100,1)+"%</b>";
+  });
+  $("#a4go").addEventListener("click",function(){
+    if(run)return;var b=w.box,v={};["P","m","h","e"].forEach(function(k){v[k]=+$("[data-k="+k+"]",b).value});
+    var t=v.m*G*v.h/(v.P*v.e/100),d=Math.min(6,Math.max(2,t/4))*1000,t0=null;run=true;
+    function st(ts){if(t0==null)t0=ts;var p=Math.min(1,(ts-t0)/d);setY(p);if(p<1)requestAnimationFrame(st);else run=false}
+    requestAnimationFrame(st);
+  });
+})();
+showTab(0);
+})();
+
+</script>
+
+</body></html>

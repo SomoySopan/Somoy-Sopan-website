@@ -2391,12 +2391,23 @@ function resLoad() {
 }
 /* ===== ইন্টারঅ্যাক্টিভ লেসন পাতা: শ্রেণি → বিষয় → অধ্যায় → লেসন ===== */
 const ls = { c: 0, s: "" };
+// সাইটের নিজস্ব (বিল্ট-ইন) লেসন ও ল্যাব: সবার জন্য উন্মুক্ত, সাইন ইন লাগে না
+const BUILTIN = window.SS_BUILTIN = [
+  { id: "b_phy_9_10_4", title: "কাজ, ক্ষমতা ও শক্তি — ইন্টারঅ্যাক্টিভ লেসন", subject: "পদার্থবিজ্ঞান", chapter: "৪. কাজ, ক্ষমতা ও শক্তি", classes: [9, 10], lesson: true, access: "granted", mode: "free", builtin: "lessons/phy-9-10-ch4.html?v=1" },
+  { id: "b_phy_lab_9_10_4", title: "কাজ, ক্ষমতা ও শক্তি — ভার্চুয়াল ল্যাব", subject: "পদার্থবিজ্ঞান", chapter: "অধ্যায় ৪ • ৪টি ল্যাব", classes: [9, 10], lab: true, access: "granted", mode: "free", builtin: "labs/phy-9-10-ch4.html?v=1" }
+];
+async function openBuiltin(i) {
+  exOpen(`${exTop(i.title)}<p class="text-center text-slate-500 py-16">লোড হচ্ছে…</p>`);
+  try { const r = await fetch(i.builtin); if (!r.ok) throw 0; const html = await r.text(); lessonShow({ html }, i.id); }
+  catch (e) { exOpen(`${exTop(i.title)}<p class="text-center text-slate-600 py-16">${NET_MSG}</p>`); }
+}
+window.ssOpenBuiltin = openBuiltin;
 const lsNum = t => { const m = String(t || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).match(/\d+/); return m ? +m[0] : 9999; };
 function lsGo(st, noPush) { ls.c = st.c; ls.s = st.s; if (!noPush) { try { history.pushState({ ls: 1, c: st.c, s: st.s }, ""); } catch (e) {} } lsRender(); const sec = $("#lessons"); if (sec) window.scrollTo({ top: sec.offsetTop - 70 }); }
 window.addEventListener("popstate", ev => { if (!$("#lsGrid")) return; const st = ev.state && ev.state.ls ? ev.state : { c: 0, s: "" }; ls.c = st.c; ls.s = st.s; lsRender(); });
 function lsRender() {
   const grid = $("#lsGrid"); if (!grid) return;
-  const all = res.items.filter(i => i.lesson && !i.lab);
+  const all = res.items.filter(i => i.lesson && !i.lab).concat(BUILTIN.filter(i => i.lesson));
   const done = (typeof lsDoneGet === "function") ? lsDoneGet() : {};
   const lk = clsLockedTo(), own = lk || cf.n || 0;
   const inCls = (i, n) => !i.classes || !i.classes.length || i.classes.includes(n);
@@ -2541,7 +2552,8 @@ function resGridClick(ev) {
     return;
   }
   const b = ev.target.closest("[data-ra]"); if (!b) return;
-  const i = res.items.find(x => x.id === b.dataset.id); if (!i) return;
+  const i = res.items.find(x => x.id === b.dataset.id) || BUILTIN.find(x => x.id === b.dataset.id); if (!i) return;
+  if (i.builtin) { openBuiltin(i); return; }
   if (b.dataset.ra === "pay") exRequireLogin(() => { if (!exNeedVerify(() => exPay(Object.assign({ kind: "res" }, i)))) exPay(Object.assign({ kind: "res" }, i)); });    // যথেষ্ট টোকেন থাকলে সরাসরি আনলকের ধাপে যায়
   else if (b.dataset.ra === "wait") alert("পেমেন্ট যাচাই চলছে। অনুমোদন হলে খুলতে পারবেন।");
   else if (b.dataset.ra === "wa") window.open("https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("আসসালামু আলাইকুম, আমি ভর্তিকৃত শিক্ষার্থী। \"" + i.title + "\" লেসনটি খুলতে চাই।"), "_blank", "noopener");
@@ -2602,6 +2614,7 @@ async function resOpen(i, confirmSpend) {
 }
 
 // শুরু: Firebase কনফিগ থাকলে সাইন ইনসহ, নইলে আগের মতো শুধু তালিকা
+try { lsRender(); } catch (e) {}
 if (CONFIG.examApi) {
   if (CONFIG.firebase && CONFIG.firebase.apiKey) {
     authInit().then(r => { if (r !== true) exLoad(); });

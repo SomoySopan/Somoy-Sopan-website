@@ -346,6 +346,7 @@
   function upl() {
     var items = [];
     try { items = (typeof res !== "undefined" && res.items) ? res.items.filter(function (i) { return i.lab; }) : []; } catch (e) {}
+    try { items = items.concat((window.SS_BUILTIN || []).filter(function (i) { return i.lab; })); } catch (e) {}
     var own = 0;
     try { own = (typeof clsLockedTo === "function" && clsLockedTo()) || (typeof cf !== "undefined" && cf.n) || 0; } catch (e) {}
     return own ? items.filter(function (i) { return !i.classes || !i.classes.length || i.classes.indexOf(own) >= 0; }) : items;
@@ -401,6 +402,7 @@
     var p = b.getAttribute("data-go").split("/");
     if (p[1] && p[1].indexOf("u:") === 0) {
       var it = upl().filter(function (i) { return i.id === p[1].slice(2); })[0];
+      if (it && it.builtin && window.ssOpenBuiltin) { window.ssOpenBuiltin(it); return; }
       if (it && typeof resOpen === "function") exRequireLogin(function () { if (!exNeedVerify(function () { resOpen(it); })) resOpen(it); });
       return;
     }
