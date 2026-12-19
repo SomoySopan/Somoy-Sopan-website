@@ -664,10 +664,13 @@ function exRender0() {
   const drill = exDrill(all);
   if (drill.html) { grid.innerHTML = drill.html; return; }
   const order = { live: 0, upcoming: 1, ended: 2 };
-  const list = drill.list.slice().sort((a, b) => {
+  let list = drill.list.slice().sort((a, b) => {
     const sa = exStatus(a), sb = exStatus(b);
     return order[sa] - order[sb] || (sa === "ended" ? b.end - a.end : a.start - b.start);
   });
+  const exMode = ssSort.mode("exam", "st");
+  list = ssSort.sort(list, exMode, { id: e => e.id, subject: e => e.subject || e.kind, chapter: e => e.chapter, time: e => e.start || 0, todo: e => exStatus(e) !== "ended", title: e => e.title });
+  const sortBar = ssSort.bar("exam", { modes: ["st", "ch", "new", "old", "fav", "sub", "todo"], def: "st", subjects: [...new Set(drill.list.map(e => e.subject || e.kind).filter(Boolean))] });
   const badge = { live: ["চলমান", "bg-emerald-100 text-emerald-800"], upcoming: ["শীঘ্রই", "bg-amber-100 text-amber-800"], ended: ["শেষ হয়েছে", "bg-slate-100 text-slate-600"] };
   grid.innerHTML = list.map(e => {
     const st = exStatus(e), b = badge[st];
@@ -675,7 +678,7 @@ function exRender0() {
     const unlocked = e.paid && e.fee > 0 && e.access === "granted";
     return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-2">
-        <span class="text-xs rounded-full px-3 py-1 font-medium ${b[1]}">${b[0]}</span>
+        <span class="flex items-center gap-1">${ssSort.star(e.id)}<span class="text-xs rounded-full px-3 py-1 font-medium ${b[1]}">${b[0]}</span></span>
         ${e.paid && e.fee > 0 ? `<span class="text-xs rounded-full px-3 py-1 font-semibold ${unlocked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gold-500/15 text-amber-800 border border-amber-300"}">${unlocked ? "✔ আনলক" : "🪙 " + bnD(e.fee) + " টোকেন"}</span>` : `<span class="text-xs rounded-full px-3 py-1 font-semibold bg-sky-50 text-sky-700 border border-sky-200">ফ্রি</span>`}
       </div>
       <h3 class="font-semibold text-lg text-brand-800 leading-snug">${esc(e.title)}</h3>
@@ -696,8 +699,10 @@ function exRender0() {
       </div>
     </article>`;
   }).join("");
+  grid.insertAdjacentHTML("afterbegin", sortBar);
   if (drill.nav) grid.insertAdjacentHTML("afterbegin", drill.nav);
 }
+window.ssSortRedraw = window.ssSortRedraw || {}; window.ssSortRedraw.exam = () => exRender();
 /* ===== পরীক্ষার কার্ড-পদ্ধতি: শ্রেণি → ধরন → পরীক্ষা ===== */
 const exd = { c: 0, s: "", ch: "", k: "", flat: false };
 function exdGo(st, noPush) {
@@ -2392,6 +2397,7 @@ function resLoad() {
 /* ===== ইন্টারঅ্যাক্টিভ লেসন পাতা: শ্রেণি → বিষয় → অধ্যায় → লেসন ===== */
 const ls = { c: 0, s: "" };
 // সাইটের নিজস্ব (বিল্ট-ইন) লেসন ও ল্যাব: সবার জন্য উন্মুক্ত, সাইন ইন লাগে না
+window.ssSortRedraw = window.ssSortRedraw || {}; window.ssSortRedraw.lesson = () => lsRender();
 const BUILTIN = window.SS_BUILTIN = [
   { id: "b_phy_9_10_4", title: "কাজ, ক্ষমতা ও শক্তি — ইন্টারঅ্যাক্টিভ লেসন", subject: "পদার্থবিজ্ঞান", chapter: "৪. কাজ, ক্ষমতা ও শক্তি", classes: [9, 10], lesson: true, access: "granted", mode: "free", builtin: "lessons/phy-9-10-ch4.html?v=1" },
   { id: "b_phy_lab_9_10_4", title: "কাজ, ক্ষমতা ও শক্তি — ভার্চুয়াল ল্যাব", subject: "পদার্থবিজ্ঞান", chapter: "অধ্যায় ৪ • ৪টি ল্যাব", classes: [9, 10], lab: true, access: "granted", mode: "free", builtin: "labs/phy-9-10-ch4.html?v=1" }
@@ -2437,7 +2443,8 @@ function lsRender() {
   // স্তর ২: বিষয়
   if (!ls.s) {
     crumb.innerHTML = (single ? "" : back("c", "শ্রেণি")) + `<span class="text-sm text-slate-500 ml-2">${esc(cname)}</span>`;
-    const subs = [...new Set(mine.map(subOf))].sort((x, y) => x === "অন্যান্য" ? 1 : y === "অন্যান্য" ? -1 : x.localeCompare(y, "bn"));
+    const mySub = ssSort.mySubject();
+    const subs = [...new Set(mine.map(subOf))].sort((x, y) => (y === mySub) - (x === mySub) || (x === "অন্যান্য" ? 1 : y === "অন্যান্য" ? -1 : x.localeCompare(y, "bn")));
     const [a, b] = th(c);
     grid.className = "grid grid-cols-2 md:grid-cols-3 gap-4";
     grid.innerHTML = subs.map(sb => { const its = mine.filter(i => subOf(i) === sb), d2 = its.filter(i => done[i.id]).length;
@@ -2446,13 +2453,16 @@ function lsRender() {
   }
   // স্তর ৩: অধ্যায় / লেসন
   crumb.innerHTML = back("s", "বিষয়") + `<span class="text-sm text-slate-500 ml-2">${esc(cname)} › ${esc(ls.s)}</span>`;
-  const its = mine.filter(i => subOf(i) === ls.s).sort((x, y) => (lsNum(x.chapter) - lsNum(y.chapter)) || String(x.chapter || "").localeCompare(String(y.chapter || ""), "bn") || String(x.title).localeCompare(String(y.title), "bn"));
+  let its = mine.filter(i => subOf(i) === ls.s).sort((x, y) => (lsNum(x.chapter) - lsNum(y.chapter)) || String(x.chapter || "").localeCompare(String(y.chapter || ""), "bn") || String(x.title).localeCompare(String(y.title), "bn"));
+  const lsIdx = {}; all.forEach((x, n) => { lsIdx[x.id] = n; });
+  its = ssSort.sort(its, ssSort.mode("lesson", "ch"), { id: x => x.id, subject: x => subOf(x), chapter: x => x.chapter, time: x => ssSort.ts(x.date) || (lsIdx[x.id] || 0), todo: x => !done[x.id], title: x => x.title });
+  const lsBar = ssSort.bar("lesson", { modes: ["ch", "new", "old", "fav", "sub", "todo"], def: "ch", subjects: [...new Set(mine.map(subOf))] });
   grid.className = "grid gap-3 max-w-2xl mx-auto";
-  grid.innerHTML = its.map(i => {
+  grid.innerHTML = lsBar + its.map(i => {
     const ac = i.access === "locked" ? "pay" : i.access === "pending" ? "wait" : i.access === "none" || i.access === "enrolled" ? "wa" : "open";
     const tag = i.mode === "paid" ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">🪙 ${bnD(i.fee)} টোকেন</span>` : i.mode === "enrolled" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🎓 ভর্তিকৃতদের</span>' : "";
     const head = (i.chapter || "").trim() || i.title;
-    return `<button type="button" data-ra="${ac}" data-id="${esc(i.id)}" class="text-left flex items-center gap-3 rounded-2xl p-4 bg-white border border-slate-200 shadow-sm active:scale-[.98] transition"><span class="text-3xl">🎬</span><span class="min-w-0 flex-1"><span class="block font-semibold text-brand-800 leading-snug">${esc(head)}</span>${(i.chapter || "").trim() && i.title !== head ? `<span class="block text-sm text-slate-500 leading-snug">${esc(i.title)}</span>` : ""}<span class="flex gap-2 mt-1 flex-wrap">${tag}${i.access === "login" ? '<span class="text-[11px] text-slate-500">🔒 সাইন ইন করে খুলুন</span>' : ""}</span></span>${done[i.id] ? '<span class="text-emerald-600 font-bold text-xl">✔</span>' : '<span class="text-slate-400 text-xl">›</span>'}</button>`;
+    return `<button type="button" data-ra="${ac}" data-id="${esc(i.id)}" class="text-left flex items-center gap-3 rounded-2xl p-4 bg-white border border-slate-200 shadow-sm active:scale-[.98] transition"><span class="text-3xl">🎬</span><span class="min-w-0 flex-1"><span class="block font-semibold text-brand-800 leading-snug">${esc(head)}</span>${(i.chapter || "").trim() && i.title !== head ? `<span class="block text-sm text-slate-500 leading-snug">${esc(i.title)}</span>` : ""}<span class="flex gap-2 mt-1 flex-wrap">${tag}${i.access === "login" ? '<span class="text-[11px] text-slate-500">🔒 সাইন ইন করে খুলুন</span>' : ""}</span></span>${ssSort.star(i.id)}${done[i.id] ? '<span class="text-emerald-600 font-bold text-xl">✔</span>' : '<span class="text-slate-400 text-xl">›</span>'}</button>`;
   }).join("");
 }
 function resRender() { resRender0(); lsRender(); if (typeof window.ssLabRefresh === "function") window.ssLabRefresh(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
@@ -2477,7 +2487,10 @@ function resRender0() {
   const rd = rq ? { list: pool } : rsDrill(pool);
   { const bx = $("#resCls").parentElement; if (bx) bx.style.display = (rd.html || (rd.nav && !rsd.flat) || (!rq && !rsd.flat)) ? "none" : ""; }
   if (rd.html) { $("#resGrid").innerHTML = rd.html; return; }
-  const list = rd.list.filter(i => rq || !rsd.flat || !res.sub || i.subject === res.sub);
+  let list = rd.list.filter(i => rq || !rsd.flat || !res.sub || i.subject === res.sub);
+  const rsIdx = {}; res.items.forEach((x, n) => { rsIdx[x.id] = n; });
+  list = ssSort.sort(list, ssSort.mode("res", "st"), { id: x => x.id, subject: x => x.subject, chapter: x => x.chapter, time: x => ssSort.ts(x.date) || (rsIdx[x.id] || 0), todo: x => !lsDoneGet()[x.id], title: x => x.title });
+  const rsBar = ssSort.bar("res", { modes: ["st", "ch", "new", "old", "fav", "sub"], def: "st", subjects: [...new Set(rd.list.map(x => x.subject).filter(Boolean))] });
   const wa = CONFIG.whatsapp;
   $("#resGrid").innerHTML = list.length ? list.map(i => {
     const id = esc(i.id);
@@ -2493,14 +2506,16 @@ function resRender0() {
     const tags = [i.cls, i.subject, i.type, i.chapter ? "অধ্যায়: " + i.chapter : ""].filter(Boolean).map(esc).join(" • ");
     return `<article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
       <div class="flex items-start gap-3"><div class="text-3xl leading-none">${i.lesson ? "🎬" : "📄"}</div><div class="min-w-0">
-        <h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>${i.lesson ? '<span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-semibold">ইন্টারঅ্যাক্টিভ লেসন</span>' + (lsDoneGet()[i.id] ? ' <span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✔ দেখা হয়েছে</span>' : "") : ""}
+        <div class="flex items-start justify-between gap-1"><h3 class="font-semibold text-brand-800 leading-snug">${esc(i.title)}</h3>${ssSort.star(i.id)}</div>${i.lesson ? '<span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 font-semibold">ইন্টারঅ্যাক্টিভ লেসন</span>' + (lsDoneGet()[i.id] ? ' <span class="inline-block text-[11px] mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">✔ দেখা হয়েছে</span>' : "") : ""}
         <p class="text-xs text-slate-500 mt-1">${tags}${i.date ? " • " + esc(i.date) : ""}</p></div></div>
       ${i.desc ? `<p class="text-sm text-slate-600 mt-3">${esc(i.desc)}</p>` : ""}
       <div class="mt-3">${badge}</div>
       <div class="mt-auto pt-4">${act}</div></article>`;
   }).join("") : '<p class="md:col-span-2 lg:col-span-3 text-center text-slate-500">এই বাছাইয়ে কোনো রিসোর্স নেই। "সব শ্রেণি" বেছে দেখতে পারেন।</p>';
+  if (list.length) $("#resGrid").insertAdjacentHTML("afterbegin", rsBar);
   if (rd.nav) $("#resGrid").insertAdjacentHTML("afterbegin", rd.nav);
 }
+window.ssSortRedraw = window.ssSortRedraw || {}; window.ssSortRedraw.res = () => resRender();
 /* ===== রিসোর্স কার্ড-পদ্ধতি: শ্রেণি → বিষয় → ধরন → রিসোর্স ===== */
 const rsd = { c: 0, s: "", t: "", flat: false };
 function rsdGo(st, noPush) { rsd.c = st.c; rsd.s = st.s; rsd.t = st.t; rsd.flat = !!st.flat; if (!noPush) { try { history.pushState({ rsd: 1, c: rsd.c, s: rsd.s, t: rsd.t, flat: rsd.flat }, ""); } catch (e) {} } resRender(); const g = $("#resGrid"); if (g) window.scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + scrollY - 160) }); }

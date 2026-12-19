@@ -384,14 +384,18 @@
     } else if (s) {
       $grid.className = "grid gap-4 sm:grid-cols-2";
       var dn2 = dnAll();
-      $grid.innerHTML = LABS.filter(function (x) { return x.s === s.id; }).map(function (x) {
-        return '<button type="button" class="lb-card" data-go="' + s.id + "/" + x.id + '">' + (dn[x.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : "") + '<span class="lb-ic">' + x.i + '</span><span><div class="lb-t">' + esc(x.t) + '</div><div class="lb-d">' + esc(x.d) + "</div></span></button>";
-      }).join("") + upl().filter(function (i) { return subjOf(i) === s.id; }).map(function (i) {
-        return '<button type="button" class="lb-card" data-go="' + s.id + "/u:" + esc(i.id) + '">' + (dn2[i.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : i.access && i.access.ok === false ? '<span class="lb-tag">🔒</span>' : "") + '<span class="lb-ic">🧪</span><span><div class="lb-t">' + esc(i.title) + '</div><div class="lb-d">' + esc(i.chapter || i.desc || "ইন্টারঅ্যাক্টিভ ল্যাব") + "</div></span></button>";
-      }).join("");
+      var ent = [], n0 = 0;
+      LABS.filter(function (x) { return x.s === s.id; }).forEach(function (x) { ent.push({ id: x.id, title: x.t, chapter: "", idx: n0++, h: '<button type="button" class="lb-card" data-go="' + s.id + "/" + x.id + '">' + (dn[x.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : "") + '<span class="lb-ic">' + x.i + '</span><span><div class="lb-t">' + esc(x.t) + window.ssSort.star(x.id) + '</div><div class="lb-d">' + esc(x.d) + "</div></span></button>" }); });
+      upl().filter(function (i) { return subjOf(i) === s.id; }).forEach(function (i) { ent.push({ id: i.id, title: i.title, chapter: i.chapter || "", idx: n0++, h: '<button type="button" class="lb-card" data-go="' + s.id + "/u:" + esc(i.id) + '">' + (dn2[i.id] ? '<span class="lb-tag ok">✔ দেখা হয়েছে</span>' : i.access && i.access.ok === false ? '<span class="lb-tag">🔒</span>' : "") + '<span class="lb-ic">🧪</span><span><div class="lb-t">' + esc(i.title) + window.ssSort.star(i.id) + '</div><div class="lb-d">' + esc(i.chapter || i.desc || "ইন্টারঅ্যাক্টিভ ল্যাব") + "</div></span></button>" }); });
+      var dd = Object.assign({}, dn2, dn);
+      ent = window.ssSort.sort(ent, window.ssSort.mode("lab", "st"), { id: function (x) { return x.id; }, subject: function () { return s.n; }, chapter: function (x) { return x.chapter; }, time: function (x) { return x.idx; }, todo: function (x) { return !dd[x.id]; }, title: function (x) { return x.title; } });
+      $grid.innerHTML = window.ssSort.bar("lab", { modes: ["st", "ch", "new", "old", "fav", "todo"], def: "st" }) + ent.map(function (x) { return x.h; }).join("");
     } else {
       $grid.className = "grid gap-4 sm:grid-cols-2";
-      $grid.innerHTML = subjects().map(function (x) {
+      var mySub = window.ssSort.mySubject(), myId = mySub ? subjOf({ subject: mySub }) : "";
+      var sl = subjects().slice();
+      if (window.ssSort.mode("labsub", "st") === "sub" && myId) sl.sort(function (a, b) { return (b.id === myId) - (a.id === myId); });
+      $grid.innerHTML = window.ssSort.bar("labsub", { modes: ["st", "sub"], def: "st", subjects: SUBJ.map(function (x) { return x.n; }) }) + sl.map(function (x) {
         var n = LABS.filter(function (y) { return y.s === x.id; }).length + upl().filter(function (i) { return subjOf(i) === x.id; }).length;
         return '<button type="button" class="lb-card" ' + (x.soon ? "disabled" : 'data-go="' + x.id + '"') + ">" + (x.soon ? '<span class="lb-tag">শিগগিরই আসছে</span>' : '<span class="lb-tag ok">' + bn(n) + "টি ল্যাব</span>") + '<span class="lb-ic">' + x.i + '</span><span><div class="lb-t">' + esc(x.n) + '</div><div class="lb-d">' + esc(x.d) + "</div></span></button>";
       }).join("");
@@ -412,6 +416,7 @@
   window.addEventListener("popstate", function (e) { var l = e.state && e.state.lab; if (l) show(l[0] || null, l[1] || null, false); else show(null, null, false); });
   try { history.replaceState({ lab: ["", ""] }, ""); } catch (e) {}
   show(null, null, false);
+  window.ssSortRedraw = window.ssSortRedraw || {}; window.ssSortRedraw.lab = function () { show(cs, null, false); }; window.ssSortRedraw.labsub = window.ssSortRedraw.lab;
   window.ssLabRefresh = function () { if (!cl) show(cs, null, false); };
   window.__lab = { show: show, LABS: LABS, sortSteps: sortSteps, API: { Stepper: Stepper, fld: fld, esc: esc, bn: bn, live: live, slider: slider, select: select, numin: numin, grid: grid, clamp: inRange, r: n2, money: money, parseList: parseList } };
   /* অতিরিক্ত ল্যাব-ফাইলগুলো (lab_*.js) এই সময়ে যোগ হয়; তারপর তালিকা আবার আঁকা হয় */
