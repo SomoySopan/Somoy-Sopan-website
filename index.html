@@ -95,6 +95,13 @@
   @keyframes orbf{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(70px,50px) scale(1.15)}66%{transform:translate(-50px,80px) scale(.9)}}
   @keyframes heroRise{0%{transform:translateY(0);opacity:0}10%{opacity:.9}90%{opacity:.7}100%{transform:translateY(-520px);opacity:0}}
   @media (prefers-reduced-motion:reduce){.hero-bg{animation-duration:60s}.hero-orbs i{animation-duration:45s}.hero-orbs b{animation:none}}
+  .softfloat{position:relative;overflow:hidden}
+  .softfloat>*{position:relative;z-index:1}
+  .softfloat::before,.softfloat::after{content:"";position:absolute;border-radius:9999px;filter:blur(40px);pointer-events:none;z-index:0;will-change:transform;animation:sfDrift 14s ease-in-out infinite}
+  .softfloat::before{width:260px;height:260px;left:-70px;top:-60px;background:rgba(240,176,0,.20)}
+  .softfloat::after{width:300px;height:300px;right:-90px;bottom:-80px;background:rgba(79,107,255,.16);animation-duration:18s;animation-delay:-6s}
+  @keyframes sfDrift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,40px) scale(1.2)}}
+  @media (prefers-reduced-motion:reduce){.softfloat::before,.softfloat::after{animation-duration:50s}}
 </style>
 <link rel="canonical" href="https://somoysopan.github.io/Somoy-Sopan-website/">
 <meta property="og:url" content="https://somoysopan.github.io/Somoy-Sopan-website/">
@@ -186,69 +193,25 @@
   </div>
 </section>
 
-<!-- ============ EXPLORE: অন্যান্য পাতার ছোট কার্ড ============ -->
-<section id="explore" class="bg-slate-50 py-8 md:py-10">
-  <div class="max-w-6xl mx-auto px-4">
-    <div class="text-center mb-6">
-      <h2 class="text-2xl md:text-3xl font-bold text-brand-800">সব কিছু এক জায়গায়</h2>
-      <div class="w-16 h-1 bg-gold-500 rounded mx-auto mt-3"></div>
-    </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-      <a href="exams.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-sky-100 to-sky-50 text-brand-700 shadow-sm">📝</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন পরীক্ষা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজের শ্রেণির পরীক্ষা দিন, সঙ্গে সঙ্গে ফল ও সঠিক উত্তর</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="resources.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-amber-100 to-amber-50 text-brand-700 shadow-sm">📚</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">রিসোর্স (PDF)</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নোট, প্রশ্ন ও পড়ার উপকরণ</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="lessons.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-violet-100 to-violet-50 text-brand-700 shadow-sm">🎬</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ইন্টারঅ্যাক্টিভ লেসন</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">শ্রেণি, বিষয় ও অধ্যায় ধরে ছবি-অ্যানিমেশনে শিখুন</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="lab.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-emerald-100 to-emerald-50 text-brand-700 shadow-sm">🧪</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ভিজুয়াল ল্যাব</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজে সংখ্যা দিয়ে ধাপে ধাপে অ্যানিমেশনে শিখুন</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      
-      <a href="honor.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-yellow-100 to-yellow-50 text-brand-700 shadow-sm">🏅</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">সোপান সম্মাননা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">সেরাদের বোর্ড</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="routine.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-rose-100 to-rose-50 text-brand-700 shadow-sm">📅</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ক্লাস রুটিন ও আমার পাতা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">রুটিন, ফি, উপস্থিতি ও ফল (ভর্তিকৃতদের জন্য)</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="courses.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-indigo-100 to-indigo-50 text-brand-700 shadow-sm">🎥</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন ক্লাস ও কোর্স</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">ঘরে বসে শেখার কোর্স</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="faq.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-teal-100 to-teal-50 text-brand-700 shadow-sm">💬</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">সাধারণ প্রশ্নোত্তর</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">ভর্তি, ফি ও সাইট ব্যবহার নিয়ে সাধারণ জিজ্ঞাসা</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
+<!-- ============ EXPLORE: একটি বাটন → সব তালিকা ============ -->
+<section id="explore" class="softfloat bg-slate-50 py-8 md:py-10">
+  <div class="max-w-xl mx-auto px-4 text-center">
+    <button type="button" id="exploreBtn" class="w-full rounded-3xl bg-gradient-to-r from-brand-800 to-brand-600 text-white p-5 md:p-6 flex items-center gap-4 text-left shadow-xl border-2 border-gold-400 hover:brightness-110 transition">
+      <span class="shrink-0 w-16 h-16 rounded-2xl bg-gold-500 text-brand-900 grid place-items-center text-4xl shadow-lg">📚</span>
+      <span class="min-w-0 flex-1"><span class="block font-extrabold text-2xl leading-tight">পরীক্ষা, রিসোর্স, লেসন ও ল্যাব</span><span class="block text-sm text-brand-100 mt-1">এখানে চাপুন — নিজের শ্রেণি বেছে সব পাবেন</span></span>
+      <span class="text-3xl text-gold-400" aria-hidden="true">›</span>
+    </button>
+  </div>
+  <div id="exploreSheet" class="hidden fixed inset-0 z-[90] bg-black/60 items-end sm:items-center justify-center" role="dialog" aria-label="কী খুঁজছেন">
+    <div class="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl p-4 max-h-[85vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-3"><h2 class="text-xl font-bold text-brand-800">কোথায় যেতে চান?</h2><button type="button" id="exploreX" class="w-10 h-10 rounded-full bg-slate-100 text-2xl leading-none" aria-label="বন্ধ করুন">&times;</button></div>
+      <div id="exploreList" class="grid grid-cols-2 gap-3"></div>
     </div>
   </div>
 </section>
 
 <!-- ============ ABOUT ============ -->
-<section id="clsPick" class="bg-white py-10 border-b border-slate-100">
+<section id="clsPick" class="softfloat bg-white py-10 border-b border-slate-100">
   <div class="max-w-6xl mx-auto px-4 text-center">
     <h2 class="text-2xl md:text-3xl font-bold text-brand-800">🎓 তুমি কোন শ্রেণিতে পড়ো?</h2>
     <p class="text-slate-600 mt-2 text-sm md:text-base">শ্রেণি বেছে নিলে সাইটের রং ও সব বিষয়বস্তু শুধু তোমার শ্রেণির জন্য সাজানো হবে। চাইলে যেকোনো সময় বদলাতে বা সব শ্রেণি দেখতে পারো।</p>
@@ -257,10 +220,10 @@
 </section>
 
 <!-- ============ ফ্রি পরীক্ষা ও নতুন লেসন (front.js) ============ -->
-<section id="liveStrip" class="bg-white pt-8 pb-2"></section>
+<section id="liveStrip" class="softfloat bg-white pt-8 pb-2"></section>
 
 
-<section id="about" class="max-w-6xl mx-auto px-4 py-14">
+<section id="about" class="softfloat max-w-6xl mx-auto px-4 py-14">
   <div class="text-center mb-8">
     <h2 class="text-3xl font-bold text-brand-800">আমাদের সম্পর্কে</h2>
     <div class="w-16 h-1 bg-gold-500 rounded mx-auto mt-3"></div>
@@ -309,7 +272,7 @@
 </section>
 
 <!-- ============ PROGRAMS ============ -->
-<section id="programs" class="bg-white py-14">
+<section id="programs" class="softfloat bg-white py-14">
   <div class="max-w-6xl mx-auto px-4">
     <div class="text-center mb-8">
       <h2 class="text-3xl font-bold text-brand-800">কোর্স ও চলমান ভর্তি</h2>
@@ -505,7 +468,7 @@
 </section>
 
 <!-- ============ GAMES: খেলে শেখো (আলাদা পাতা games.html) ============ -->
-<section id="games" class="bg-white py-10">
+<section id="games" class="softfloat bg-white py-10">
   <div class="max-w-6xl mx-auto px-4">
     <div class="rounded-3xl hero-bg text-white p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-5 shadow-xl">
       <div class="text-5xl text-gold-400">🎮</div>
@@ -615,7 +578,8 @@
 <script src="pop.js?v=1" defer></script>
 <script src="sort.js?v=1"></script>
 <script src="app.js?v=35"></script>
-<script src="front.js?v=2"></script>
+<script>window.SS_EXPLORE=[["exams.html", "📝", "অনলাইন পরীক্ষা", "নিজের শ্রেণির পরীক্ষা দিন, সঙ্গে সঙ্গে ফল ও সঠিক উত্তর"], ["resources.html", "📚", "রিসোর্স (PDF)", "নোট, প্রশ্ন ও পড়ার উপকরণ"], ["lessons.html", "🎬", "ইন্টারঅ্যাক্টিভ লেসন", "শ্রেণি, বিষয় ও অধ্যায় ধরে ছবি-অ্যানিমেশনে শিখুন"], ["lab.html", "🧪", "ভিজুয়াল ল্যাব", "নিজে সংখ্যা দিয়ে ধাপে ধাপে অ্যানিমেশনে শিখুন"], ["honor.html", "🏅", "সোপান সম্মাননা", "সেরাদের বোর্ড"], ["routine.html", "📅", "ক্লাস রুটিন ও আমার পাতা", "রুটিন, ফি, উপস্থিতি ও ফল (ভর্তিকৃতদের জন্য)"], ["courses.html", "🎥", "অনলাইন ক্লাস ও কোর্স", "ঘরে বসে শেখার কোর্স"], ["faq.html", "💬", "সাধারণ প্রশ্নোত্তর", "ভর্তি, ফি ও সাইট ব্যবহার নিয়ে সাধারণ জিজ্ঞাসা"]];</script>
+<script src="front.js?v=3"></script>
 <script src="story.js?v=4"></script>
 
 <!-- ============ চ্যাট সহায়ক (নিয়মভিত্তিক — কোনো বাইরের সার্ভিস বা খরচ নেই) ============ -->

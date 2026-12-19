@@ -1,5 +1,15 @@
 /* ফ্রন্ট পেজ: শুধু সংখ্যা-পট্টি (নির্দিষ্ট পরীক্ষা/লেসন হোমপেজে দেখানো হয় না) */
 (function () {
+  var xb = document.getElementById("exploreBtn");
+  if (xb) {
+    var sh = document.getElementById("exploreSheet"), li = document.getElementById("exploreList");
+    li.innerHTML = (window.SS_EXPLORE || []).map(function (t) { return '<a href="' + t[0] + '" class="rounded-2xl border border-slate-200 bg-slate-50 hover:bg-brand-50 p-3 flex flex-col gap-1"><span class="text-2xl">' + t[1] + '</span><span class="font-bold text-brand-800 leading-snug">' + t[2] + '</span><span class="text-[11px] text-slate-500 leading-snug">' + t[3] + "</span></a>"; }).join("");
+    function op() { sh.classList.remove("hidden"); sh.classList.add("flex"); document.body.style.overflow = "hidden"; }
+    function cl() { sh.classList.add("hidden"); sh.classList.remove("flex"); document.body.style.overflow = ""; }
+    xb.addEventListener("click", op); document.getElementById("exploreX").addEventListener("click", cl);
+    sh.addEventListener("click", function (e) { if (e.target === sh) cl(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") cl(); });
+  }
   var box = document.getElementById("liveStrip");
   if (!box) return;
   function E(s) { return typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
