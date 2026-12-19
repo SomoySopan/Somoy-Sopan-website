@@ -1,4 +1,4 @@
-/* ফ্রন্ট পেজ: লাইভ স্ট্রিপ (ফ্রি পরীক্ষা, নতুন লেসন ও ল্যাব) ও সংখ্যা-পট্টি */
+/* ফ্রন্ট পেজ: শুধু সংখ্যা-পট্টি (নির্দিষ্ট পরীক্ষা/লেসন হোমপেজে দেখানো হয় না) */
 (function () {
   var box = document.getElementById("liveStrip");
   if (!box) return;
@@ -28,10 +28,7 @@
       var lab = !!i.lab;
       return '<a href="' + (lab ? "lab.html" : "lessons.html") + '" class="shrink-0 w-56 snap-start bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md p-4 flex flex-col gap-1.5"><span class="text-2xl w-11 h-11 grid place-items-center rounded-xl ' + (lab ? "bg-emerald-50" : "bg-violet-50") + '">' + (lab ? "🧪" : "🎬") + '</span><span class="font-bold text-brand-800 leading-snug text-sm">' + E(i.title) + '</span><span class="text-xs text-slate-500 mt-auto">' + E(i.subject || "") + (i.chapter ? " • " + E(i.chapter) : "") + "</span></a>";
     }).join("");
-    box.innerHTML = '<div class="max-w-6xl mx-auto px-4">' + st +
-      '<div class="flex items-end justify-between mb-3"><h2 class="text-xl md:text-2xl font-bold text-brand-800">🔥 এখনই দিতে পারো — ফ্রি পরীক্ষা</h2><a href="exams.html" class="text-sm font-semibold text-gold-600 whitespace-nowrap">সব পরীক্ষা →</a></div>' +
-      '<div class="flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4">' + exH + "</div>" +
-      (lsH ? '<div class="flex items-end justify-between mt-6 mb-3"><h2 class="text-xl md:text-2xl font-bold text-brand-800">🆕 নতুন লেসন ও ল্যাব</h2><a href="lessons.html" class="text-sm font-semibold text-gold-600 whitespace-nowrap">সব লেসন →</a></div><div class="flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4">' + lsH + "</div>" : "") + "</div>";
+    box.innerHTML = '<div class="max-w-6xl mx-auto px-4">' + st + '</div>';
   }
   var n = 0, t = setInterval(function () { render(); if (++n > 30) clearInterval(t); }, 700);
   render();
