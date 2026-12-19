@@ -81,6 +81,15 @@
   .wa-pulse { animation: pulse 2s infinite; }
   @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)} 70%{box-shadow:0 0 0 16px rgba(37,211,102,0)} 100%{box-shadow:0 0 0 0 rgba(37,211,102,0)} }
 .pg-off{display:none!important}
+
+  .hero-orbs{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .hero-orbs i{position:absolute;border-radius:9999px;filter:blur(38px);opacity:.55;will-change:transform;animation:orbf 16s ease-in-out infinite}
+  .hero-orbs i:nth-child(1){width:300px;height:300px;left:-60px;top:-40px;background:#f0b000;opacity:.32}
+  .hero-orbs i:nth-child(2){width:360px;height:360px;right:-90px;top:20%;background:#4f6bff;animation-duration:21s;animation-delay:-5s}
+  .hero-orbs i:nth-child(3){width:240px;height:240px;left:30%;bottom:-70px;background:#ffd24d;opacity:.26;animation-duration:19s;animation-delay:-9s}
+  .hero-orbs i:nth-child(4){width:200px;height:200px;right:25%;top:-50px;background:#7dd3fc;opacity:.3;animation-duration:24s;animation-delay:-12s}
+  @keyframes orbf{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,40px) scale(1.12)}66%{transform:translate(-40px,70px) scale(.92)}}
+  @media (prefers-reduced-motion:reduce){.hero-orbs i{animation:none}}
 </style>
 <link rel="canonical" href="https://somoysopan.github.io/Somoy-Sopan-website/">
 <meta property="og:url" content="https://somoysopan.github.io/Somoy-Sopan-website/">
@@ -139,6 +148,7 @@
 
 <!-- ============ HERO ============ -->
 <section id="home" class="hero-bg relative overflow-hidden text-white">
+  <div class="hero-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="relative z-10 max-w-6xl mx-auto px-4 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
     <div>
       <span class="inline-block text-xs md:text-sm bg-white/15 border border-white/25 rounded-full px-3 py-1 mb-4 inline-flex items-center gap-2">ভর্তি চলছে <span class="inline-flex gap-1" aria-hidden="true"><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i><i class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></i></span></span>
@@ -171,6 +181,67 @@
   </div>
 </section>
 
+<!-- ============ EXPLORE: অন্যান্য পাতার ছোট কার্ড ============ -->
+<section id="explore" class="bg-slate-50 py-8 md:py-10">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center mb-6">
+      <h2 class="text-2xl md:text-3xl font-bold text-brand-800">সব কিছু এক জায়গায়</h2>
+      <div class="w-16 h-1 bg-gold-500 rounded mx-auto mt-3"></div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      <a href="exams.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-sky-100 to-sky-50 text-brand-700 shadow-sm">📝</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন পরীক্ষা</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজের শ্রেণির পরীক্ষা দিন, সঙ্গে সঙ্গে ফল ও সঠিক উত্তর</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="resources.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-amber-100 to-amber-50 text-brand-700 shadow-sm">📚</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">রিসোর্স (PDF)</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">নোট, প্রশ্ন ও পড়ার উপকরণ</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="lessons.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-violet-100 to-violet-50 text-brand-700 shadow-sm">🎬</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">ইন্টারঅ্যাক্টিভ লেসন</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">শ্রেণি, বিষয় ও অধ্যায় ধরে ছবি-অ্যানিমেশনে শিখুন</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="lab.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-emerald-100 to-emerald-50 text-brand-700 shadow-sm">🧪</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">ভিজুয়াল ল্যাব</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজে সংখ্যা দিয়ে ধাপে ধাপে অ্যানিমেশনে শিখুন</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      
+      <a href="honor.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-yellow-100 to-yellow-50 text-brand-700 shadow-sm">🏅</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">সোপান সম্মাননা</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">সেরাদের বোর্ড</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="routine.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-rose-100 to-rose-50 text-brand-700 shadow-sm">📅</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">ক্লাস রুটিন ও আমার পাতা</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">রুটিন, ফি, উপস্থিতি ও ফল (ভর্তিকৃতদের জন্য)</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="courses.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-indigo-100 to-indigo-50 text-brand-700 shadow-sm">🎥</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন ক্লাস ও কোর্স</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">ঘরে বসে শেখার কোর্স</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+      <a href="faq.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
+        <span class="text-3xl w-14 h-14 grid place-items-center rounded-2xl bg-gradient-to-br from-teal-100 to-teal-50 text-brand-700 shadow-sm">💬</span>
+        <span class="font-bold text-brand-800 text-lg leading-snug">সাধারণ প্রশ্নোত্তর</span>
+        <span class="text-xs md:text-sm text-slate-500 leading-snug">ভর্তি, ফি ও সাইট ব্যবহার নিয়ে সাধারণ জিজ্ঞাসা</span>
+        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
 <!-- ============ ABOUT ============ -->
 <section id="clsPick" class="bg-white py-10 border-b border-slate-100">
   <div class="max-w-6xl mx-auto px-4 text-center">
@@ -180,66 +251,10 @@
   </div>
 </section>
 
-<!-- ============ EXPLORE: অন্যান্য পাতার ছোট কার্ড ============ -->
-<section id="explore" class="bg-slate-50 py-10">
-  <div class="max-w-6xl mx-auto px-4">
-    <div class="text-center mb-6">
-      <h2 class="text-2xl md:text-3xl font-bold text-brand-800">আরও যা যা আছে</h2>
-      <div class="w-16 h-1 bg-gold-500 rounded mx-auto mt-3"></div>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-      <a href="exams.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">📝</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন পরীক্ষা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজের শ্রেণির পরীক্ষা দিন, সঙ্গে সঙ্গে ফল ও সঠিক উত্তর</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="resources.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">📚</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">রিসোর্স (PDF)</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নোট, প্রশ্ন ও পড়ার উপকরণ</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="lessons.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">🎬</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ইন্টারঅ্যাক্টিভ লেসন</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">শ্রেণি, বিষয় ও অধ্যায় ধরে ছবি-অ্যানিমেশনে শিখুন</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="lab.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">🧪</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ভিজুয়াল ল্যাব</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">নিজে সংখ্যা দিয়ে ধাপে ধাপে অ্যানিমেশনে শিখুন</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      
-      <a href="honor.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">🏅</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">সোপান সম্মাননা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">সেরাদের বোর্ড</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="routine.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">📅</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">ক্লাস রুটিন ও আমার পাতা</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">রুটিন, ফি, উপস্থিতি ও ফল (ভর্তিকৃতদের জন্য)</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="courses.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">🎥</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">অনলাইন ক্লাস ও কোর্স</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">ঘরে বসে শেখার কোর্স</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-      <a href="faq.html" class="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 p-4 md:p-5 flex flex-col gap-1.5 transition">
-        <span class="text-2xl w-12 h-12 grid place-items-center rounded-xl bg-brand-50 text-brand-700">💬</span>
-        <span class="font-bold text-brand-800 text-lg leading-snug">সাধারণ প্রশ্নোত্তর</span>
-        <span class="text-xs md:text-sm text-slate-500 leading-snug">ভর্তি, ফি ও সাইট ব্যবহার নিয়ে সাধারণ জিজ্ঞাসা</span>
-        <span class="text-sm font-semibold text-gold-600 mt-auto pt-1 group-hover:translate-x-1 transition">দেখুন →</span>
-      </a>
-    </div>
-  </div>
-</section>
+<!-- ============ ফ্রি পরীক্ষা ও নতুন লেসন (front.js) ============ -->
+<section id="liveStrip" class="bg-white pt-8 pb-6"></section>
+
+
 <section id="about" class="max-w-6xl mx-auto px-4 py-14">
   <div class="text-center mb-8">
     <h2 class="text-3xl font-bold text-brand-800">আমাদের সম্পর্কে</h2>
@@ -594,6 +609,7 @@
 </script>
 <script src="sort.js?v=1"></script>
 <script src="app.js?v=35"></script>
+<script src="front.js?v=1"></script>
 <script src="story.js?v=4"></script>
 
 <!-- ============ চ্যাট সহায়ক (নিয়মভিত্তিক — কোনো বাইরের সার্ভিস বা খরচ নেই) ============ -->
