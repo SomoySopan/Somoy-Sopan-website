@@ -2408,6 +2408,26 @@ async function openBuiltin(i) {
   catch (e) { exOpen(`${exTop(i.title)}<p class="text-center text-slate-600 py-16">${NET_MSG}</p>`); }
 }
 window.ssOpenBuiltin = openBuiltin;
+// একই বিষয়ের ভিন্ন বানান (পদার্থ / পদার্থবিজ্ঞান / Physics...) একটি নামে আনে
+const LS_SUB_ALIAS = [
+  ["পদার্থবিজ্ঞান", ["পদার্থ", "পদার্থবিজ্ঞান", "পদার্থবিদ্যা", "physics"]],
+  ["রসায়ন", ["রসায়ন", "রসায়নবিজ্ঞান", "chemistry"]],
+  ["জীববিজ্ঞান", ["জীব", "জীববিজ্ঞান", "জীববিদ্যা", "biology"]],
+  ["গণিত", ["গণিত", "math", "maths", "mathematics"]],
+  ["উচ্চতর গণিত", ["উচ্চতরগণিত", "উচ্চগণিত", "highermath", "highermathematics"]],
+  ["ইংরেজি", ["ইংরেজি", "ইংরাজি", "english"]],
+  ["বাংলা", ["বাংলা", "bangla", "bengali"]],
+  ["আইসিটি", ["ict", "আইসিটি", "তথ্যওযোগাযোগপ্রযুক্তি", "তথ্যযোগাযোগপ্রযুক্তি"]],
+  ["হিসাববিজ্ঞান", ["হিসাববিজ্ঞান", "হিসাব", "accounting"]],
+  ["অর্থনীতি", ["অর্থনীতি", "economics"]]
+];
+function lsSubCanon(v) {
+  const t = String(v || "").normalize("NFC").replace(/[\u200c\u200d]/g, "").replace(/\s+/g, " ").trim();
+  if (!t) return "অন্যান্য";
+  const k = t.replace(/\s+/g, "").toLowerCase();
+  for (const [name, al] of LS_SUB_ALIAS) if (al.some(a => a.toLowerCase() === k)) return name;
+  return t;
+}
 const lsNum = t => { const m = String(t || "").replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d)).match(/\d+/); return m ? +m[0] : 9999; };
 function lsGo(st, noPush) { ls.c = st.c; ls.s = st.s; if (!noPush) { try { history.pushState({ ls: 1, c: st.c, s: st.s }, ""); } catch (e) {} } lsRender(); const sec = $("#lessons"); if (sec) window.scrollTo({ top: sec.offsetTop - 70 }); }
 window.addEventListener("popstate", ev => { if (!$("#lsGrid")) return; const st = ev.state && ev.state.ls ? ev.state : { c: 0, s: "" }; ls.c = st.c; ls.s = st.s; lsRender(); });
@@ -2439,7 +2459,7 @@ function lsRender() {
   const cname = clsLabel(c);
   const dn = mine.filter(i => done[i.id]).length;
   bar.innerHTML = `<div class="max-w-md mx-auto"><div class="flex justify-between text-xs text-slate-600 mb-1"><span>${esc(cname)} — দেখা হয়েছে</span><span>${bnD(dn)}/${bnD(mine.length)}</span></div><div class="h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${mine.length ? Math.round(dn * 100 / mine.length) : 0}%"></div></div></div>`;
-  const subOf = i => (i.subject || "").trim() || "অন্যান্য";
+  const subOf = i => lsSubCanon(i.subject);
   // স্তর ২: বিষয়
   if (!ls.s) {
     crumb.innerHTML = (single ? "" : back("c", "শ্রেণি")) + `<span class="text-sm text-slate-500 ml-2">${esc(cname)}</span>`;
@@ -2458,11 +2478,20 @@ function lsRender() {
   its = ssSort.sort(its, ssSort.mode("lesson", "ch"), { id: x => x.id, subject: x => subOf(x), chapter: x => x.chapter, time: x => ssSort.ts(x.date) || (lsIdx[x.id] || 0), todo: x => !done[x.id], title: x => x.title });
   const lsBar = ssSort.bar("lesson", { modes: ["ch", "new", "old", "fav", "sub", "todo"], def: "ch", subjects: [...new Set(mine.map(subOf))] });
   grid.className = "grid gap-3 max-w-2xl mx-auto";
-  grid.innerHTML = lsBar + its.map(i => {
+  const lessonBtn = (i, g) => {
     const ac = i.access === "locked" ? "pay" : i.access === "pending" ? "wait" : i.access === "none" || i.access === "enrolled" ? "wa" : "open";
     const tag = i.mode === "paid" ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">🪙 ${bnD(i.fee)} টোকেন</span>` : i.mode === "enrolled" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🎓 ভর্তিকৃতদের</span>' : "";
-    const head = (i.chapter || "").trim() || i.title;
+    const head = g ? i.title : ((i.chapter || "").trim() || i.title);
     return `<button type="button" data-ra="${ac}" data-id="${esc(i.id)}" class="text-left flex items-center gap-3 rounded-2xl p-4 bg-white border border-slate-200 shadow-sm active:scale-[.98] transition"><span class="text-3xl">🎬</span><span class="min-w-0 flex-1"><span class="block font-semibold text-brand-800 leading-snug">${esc(head)}</span>${(i.chapter || "").trim() && i.title !== head ? `<span class="block text-sm text-slate-500 leading-snug">${esc(i.title)}</span>` : ""}<span class="flex gap-2 mt-1 flex-wrap">${tag}${i.access === "login" ? '<span class="text-[11px] text-slate-500">🔒 সাইন ইন করে খুলুন</span>' : ""}</span></span>${ssSort.star(i.id)}${done[i.id] ? '<span class="text-emerald-600 font-bold text-xl">✔</span>' : '<span class="text-slate-400 text-xl">›</span>'}</button>`;
+  };
+  // একই অধ্যায়ের সব লেসন একটি কার্ডে: ভেতরে প্রতি লেসনের আলাদা বোতাম
+  const gkey = i => { const c = String(i.chapter || "").trim(); if (!c) return "t:" + i.id; const n = lsNum(c); return n < 9999 ? "n:" + n : "s:" + lsSubCanon(c).toLowerCase(); };
+  const groups = [], gmap = {};
+  its.forEach(i => { const k = gkey(i); if (!gmap[k]) { gmap[k] = []; groups.push(gmap[k]); } gmap[k].push(i); });
+  grid.innerHTML = lsBar + groups.map(gr => {
+    if (gr.length === 1) return lessonBtn(gr[0], false);
+    const hd = gr.map(x => String(x.chapter || "").trim()).sort((a, b) => b.length - a.length)[0];
+    return `<div class="rounded-2xl p-3 bg-white border border-slate-200 shadow-sm"><div class="flex items-center gap-2 px-1 pb-2"><span class="text-2xl">📘</span><span class="font-bold text-brand-800 leading-snug flex-1">${esc(hd)}</span><span class="text-xs text-slate-500">${bnD(gr.length)}টি লেসন</span></div><div class="grid gap-2">${gr.map(x => lessonBtn(x, true)).join("")}</div></div>`;
   }).join("");
 }
 function resRender() { resRender0(); lsRender(); if (typeof window.ssLabRefresh === "function") window.ssLabRefresh(); const g = $("#resGrid"); if (g && res.hidden) g.insertAdjacentHTML("afterbegin", hidNote(res.hidden)); }
