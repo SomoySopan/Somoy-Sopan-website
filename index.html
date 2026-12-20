@@ -112,7 +112,7 @@
 <style>
   #pgBub{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:3}
   #pgBub i{position:absolute;bottom:-90px;border-radius:9999px;opacity:0;will-change:transform,opacity;animation:pgRise linear infinite;
-    background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,.25) 22%,rgba(255,255,255,0) 40%),radial-gradient(circle,var(--bc1) 0,var(--bc2) 100%);border:1.5px solid var(--bb)}
+    background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.85) 0,rgba(255,255,255,.25) 22%,rgba(255,255,255,0) 40%),radial-gradient(circle,var(--bc1) 0,var(--bc2) 100%);border:1px solid var(--bb)}
   #pgBub i.g{--bc1:rgba(255,214,90,.10);--bc2:rgba(240,176,0,.30);--bb:rgba(212,150,0,.55)}
   #pgBub i.b{--bc1:rgba(120,150,255,.10);--bc2:rgba(59,91,219,.28);--bb:rgba(59,91,219,.5)}
   @keyframes pgRise{0%{transform:translate(0,0);opacity:0}8%{opacity:.95}50%{transform:translate(var(--sw),-55vh)}92%{opacity:.8}100%{transform:translate(calc(var(--sw)*-1),-118vh);opacity:0}}
@@ -624,7 +624,7 @@
 <script>
 (function(){var w=document.createElement("div");w.id="pgBub";w.setAttribute("aria-hidden","true");
 var n=window.innerWidth<640?14:22;
-for(var k=0;k<n;k++){var i=document.createElement("i"),z=10+Math.random()*34;
+for(var k=0;k<n;k++){var i=document.createElement("i"),z=(4+Math.random()).toFixed(1);
 i.className=k%2?"g":"b";i.style.cssText="left:"+(Math.random()*96)+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+(Math.random()*18)+"s;--sw:"+((Math.random()*60-30)|0)+"px";w.appendChild(i)}
 document.body.appendChild(w)})();
 </script>
