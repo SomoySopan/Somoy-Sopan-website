@@ -1172,23 +1172,30 @@ function rtBatchList() {
   CLS_BN.forEach(c => set.add(c)); (RTS.d.items || []).forEach(i => i.batch && set.add(i.batch)); (RTS.d.notes || []).forEach(i => i.batch && set.add(i.batch));
   return `<datalist id="rtBL">${[...set].map(b => `<option value="${esc(b)}">`).join("")}</datalist>`;
 }
+function rtClsOpts() {
+  const set = new Set(["নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি"]);
+  CLS_BN.forEach(c => set.add(c)); (RTS.d.items || []).forEach(i => i.batch && set.add(i.batch));
+  return [...set];
+}
+const rtInCls = (i, c) => !c || !i.batch || i.batch === c || i.batch.includes(c) || c.includes(i.batch);
 function rtDraw() {
   const d = RTS.d, today = rtDowIso(d.today);
-  const byDay = x => d.items.filter(i => i.days.includes(x)).sort((a, b) => rtTK(a.time) - rtTK(b.time));
+  const byDay = x => d.items.filter(i => i.days.includes(x) && rtInCls(i, RTS.cls)).sort((a, b) => rtTK(a.time) - rtTK(b.time));
   const tabs = RT_ORDER.map(x => { const c = byDay(x), on = RTS.day === x; return `<button type="button" data-rd="${x}" class="rounded-xl px-1 py-2 text-xs font-semibold border ${on ? "bg-brand-700 text-white border-brand-700" : "bg-white text-slate-700 border-slate-200"} ${x === today && !on ? "ring-2 ring-amber-400" : ""}">${RT_SHORT[x]}<span class="block text-[10px] font-normal">${c.length ? bn(c.length) + "টি" : "—"}</span></button>`; }).join("");
   const rows = byDay(RTS.day).map(i => `<div class="rounded-xl border p-3 mb-2 ${i.kind === "free" ? "border-2 border-dashed border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"} ${i.show ? "" : "opacity-60"}">
       <div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(i.subject)} ${i.kind === "free" ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-600 text-white">🎁 ফ্রি</span>' : ""}${i.show ? "" : ' <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-300">লুকানো</span>'}</p><span class="text-sm font-medium shrink-0">${esc(i.time)}</span></div>
-      <p class="text-xs text-slate-600 mt-0.5">${esc(i.batch || "সব ব্যাচ")}${i.teacher ? " • " + esc(i.teacher) : ""}${i.place ? " • " + esc(i.place) : ""}</p>
+      <p class="text-xs text-slate-600 mt-0.5">${esc(i.batch || "সব ব্যাচ")}${i.teacher ? " • " + esc(i.teacher) : ""}</p>
       <p class="text-[11px] text-slate-400">দিন: ${esc(i.day)}</p>
       <div class="flex gap-2 mt-2"><button type="button" data-re="${esc(i.id)}" class="${btnS} !px-4 text-lg" aria-label="বদলান" title="বদলান">✏</button><button type="button" data-rc="${esc(i.id)}" class="${btnS} !px-4 text-lg" aria-label="কপি" title="কপি">📋</button><button type="button" data-rx="${esc(i.id)}" class="${btnS} !px-4 text-lg text-red-700 border-red-300" aria-label="মুছুন" title="মুছুন">🗑</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-3 text-center">এই দিনে কোনো ক্লাস যোগ করা নেই।</p>';
   const nowIso = d.today;
   const notes = (d.notes || []).map(n => `<div class="rounded-xl border-l-4 p-3 mb-2 ${n.kind === "বাতিল" ? "border-rose-500 bg-rose-50" : n.kind === "সময় বদল" ? "border-amber-500 bg-amber-50" : n.kind === "অতিরিক্ত ক্লাস" ? "border-sky-500 bg-sky-50" : "border-slate-400 bg-slate-50"} ${n.date < nowIso ? "opacity-50" : ""}">
       <p class="text-sm font-semibold">${esc(n.kind)} • ${RT_FULL[rtDowIso(n.date)]}, ${bn(n.date.slice(8))}/${bn(n.date.slice(5, 7))}${n.date < nowIso ? " (শেষ)" : ""}</p><p class="text-xs text-slate-600">${esc(n.batch || "সবার জন্য")}</p><p class="text-sm mt-1">${esc(n.msg)}</p>
       <div class="flex gap-2 mt-2"><button type="button" data-ne="${esc(n.id)}" class="${btnS} !px-4 text-lg" aria-label="বদলান" title="বদলান">✏</button><button type="button" data-nx="${esc(n.id)}" class="${btnS} !px-4 text-lg text-red-700 border-red-300" aria-label="মুছুন" title="মুছুন">🗑</button></div></div>`).join("") || '<p class="text-sm text-slate-500 py-2">কোনো নোটিশ নেই।</p>';
-  $("#view").innerHTML = card(`${h3("🗓️ ক্লাস রুটিন")}<p class="text-xs text-slate-500 mb-3">বারের নামে চেপে সেই দিনের ক্লাস দেখুন। সাইটের রুটিন পাতায় একই রকম দেখাবে। ফ্রি ক্লাস সবুজ রঙে চিহ্নিত থাকে।</p>
+  const clsChips = ["", ...rtClsOpts().filter(c => (d.items || []).some(i => i.batch === c) || ["নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি"].includes(c))].map(c => `<button type="button" data-rcls="${esc(c)}" class="shrink-0 px-3 py-1.5 rounded-full text-sm font-semibold border ${(RTS.cls || "") === c ? "bg-brand-700 text-white border-brand-700" : "bg-white text-slate-700 border-slate-300"}">${c ? esc(c) : "সব শ্রেণি"}</button>`).join("");
+  $("#view").innerHTML = card(`${h3("🗓️ ক্লাস রুটিন")}<p class="text-xs font-semibold text-slate-600 mb-1">শ্রেণি বাছুন</p><div class="flex gap-2 overflow-x-auto pb-2 mb-2">${clsChips}</div><p class="text-xs text-slate-500 mb-3">বারের নামে চেপে সেই দিনের ক্লাস দেখুন। সাইটের রুটিন পাতায় একই রকম দেখাবে। ফ্রি ক্লাস সবুজ রঙে চিহ্নিত থাকে।</p>
       <div class="grid grid-cols-7 gap-1 mb-3">${tabs}</div>
-      <p class="font-semibold mb-2">${RT_FULL[RTS.day]}</p>${rows}
-      <button type="button" id="rtNew" class="${btnP} w-full mt-2">＋ ${RT_FULL[RTS.day]}ে নতুন ক্লাস যোগ করুন</button>`)
+      <p class="font-semibold mb-2">${RTS.cls ? esc(RTS.cls) + " — " : ""}${RT_FULL[RTS.day]}</p>${rows || '<p class="text-sm text-slate-500 py-2">এই দিনে কোনো ক্লাস নেই।</p>'}
+      <button type="button" id="rtNew" class="${btnP} w-full mt-2">＋ ${RTS.cls ? esc(RTS.cls) + " — " : ""}${RT_FULL[RTS.day]}ে নতুন ক্লাস যোগ করুন</button>`)
     + `<div id="rtFormBox"></div>`
     + card(`${h3("📢 ক্লাসের পরিবর্তনের নোটিশ")}<p class="text-xs text-slate-500 mb-3">ক্লাস বাতিল, সময় বদল বা অতিরিক্ত ক্লাসের খবর একবার লিখলে সাইটের রুটিনে (আজ/আগামীকাল ওপরে, ওই বারেও) দেখাবে।</p>
       <form id="rnF" class="grid gap-3" novalidate>
@@ -1207,10 +1214,11 @@ function rtDraw() {
     toast(r.sent != null ? `যোগ হয়েছে ✅ (${bn(r.sent)} ডিভাইসে গেছে)` : "সংরক্ষিত ✅"); RTS.nEdit = null; vRt();
   };
   if ($("#rnCancel")) $("#rnCancel").onclick = () => { RTS.nEdit = null; rtDraw(); };
-  $("#rtNew").onclick = () => rtForm({ id: "", batch: "", days: [RTS.day], time: "", subject: "", teacher: "", place: "", kind: "main", show: true });
+  $("#rtNew").onclick = () => rtForm({ id: "", batch: RTS.cls || "", days: [RTS.day], time: "", subject: "", teacher: "", place: "", kind: "main", show: true });
   $("#view").onclick = async e => {
     const q = a => e.target.closest("[" + a + "]"), find = id => d.items.find(i => i.id === id);
     let b;
+    if ((b = q("data-rcls"))) { RTS.cls = b.dataset.rcls; RTS.draft = null; return rtDraw(); }
     if ((b = q("data-rd"))) { RTS.day = +b.dataset.rd; RTS.draft = null; return rtDraw(); }
     if ((b = q("data-re"))) return rtForm(Object.assign({}, find(b.dataset.re)));
     if ((b = q("data-rc"))) { const x = Object.assign({}, find(b.dataset.rc), { id: "" }); toast("কপি তৈরি — ব্যাচ/দিন বদলে সংরক্ষণ করুন"); return rtForm(x); }
@@ -1223,12 +1231,11 @@ function rtForm(x) {
   RTS.draft = x;
   $("#rtFormBox").innerHTML = card(`${h3(x.id ? "✏ ক্লাস বদলান" : "＋ নতুন ক্লাস")}
     <form id="rtF" class="grid gap-3" novalidate>
-      ${fld("ব্যাচ / শ্রেণি (ফাঁকা = সবার জন্য)", `<input id="rfB" list="rtBL" class="${inp}" maxlength="60" value="${esc(x.batch)}" placeholder="যেমন: নবম অথবা একাদশ-দ্বাদশ">${rtBatchList()}`, "শ্রেণি অনুযায়ী ফিল্টারের জন্য শ্রেণির নাম লিখুন (নবম, দশম-একাদশ ইত্যাদি)।")}
+      ${fld("কোন শ্রেণির ক্লাস?", `<select id="rfB" class="${inp}"><option value="">সব শ্রেণির জন্য</option>${(() => { const l = rtClsOpts(); if (x.batch && !l.includes(x.batch)) l.push(x.batch); return l.map(c => `<option value="${esc(c)}" ${c === x.batch ? "selected" : ""}>${esc(c)}</option>`).join(""); })()}</select>`, "একই ক্লাস একাধিক শ্রেণির জন্য থাকলে 'কপি' চেপে শ্রেণি বদলে আলাদা করে সংরক্ষণ করুন।")}
       <div><label class="block text-sm font-medium mb-1">কোন কোন দিন</label><div class="grid grid-cols-4 gap-2">${RT_ORDER.map(k => `<label class="flex items-center gap-1.5 p-2 rounded-lg border border-slate-200 text-sm"><input type="checkbox" class="rfDay w-4 h-4" value="${k}" ${x.days.includes(k) ? "checked" : ""}>${RT_SHORT[k]}</label>`).join("")}</div></div>
       ${fld("সময়", `<input id="rfT" class="${inp}" maxlength="40" value="${esc(x.time)}" placeholder="বিকাল ৪:০০ - ৫:৩০">`, "সকাল/বিকাল লিখে দিন। না লিখলে ১–৬টা বিকাল ধরা হয়।")}
       ${fld("বিষয়", `<input id="rfS" class="${inp}" maxlength="60" value="${esc(x.subject)}" placeholder="গণিত">`)}
       ${fld("শিক্ষক (ঐচ্ছিক)", `<input id="rfH" class="${inp}" maxlength="60" value="${esc(x.teacher)}">`)}
-      ${fld("স্থান বা ক্লাসের লিংক (ঐচ্ছিক)", `<input id="rfP" class="${inp}" maxlength="200" value="${esc(x.place)}" placeholder="রুম ১ অথবা https://…">`)}
       <div class="grid grid-cols-2 gap-2"><label class="flex items-center gap-2 p-3 rounded-xl border ${x.kind === "free" ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}"><input type="radio" name="rfK" value="main" ${x.kind !== "free" ? "checked" : ""}>মূল ক্লাস</label><label class="flex items-center gap-2 p-3 rounded-xl border ${x.kind === "free" ? "border-emerald-500 bg-emerald-50" : "border-slate-200"}"><input type="radio" name="rfK" value="free" ${x.kind === "free" ? "checked" : ""}>🎁 ফ্রি ক্লাস</label></div>
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="rfV" type="checkbox" class="w-5 h-5" ${x.show ? "checked" : ""}><span class="text-sm">সাইটে দেখান</span></label>
       ${errBox()}<div class="flex gap-2"><button class="${btnP} flex-1" type="submit">সংরক্ষণ করুন</button><button type="button" id="rfC" class="${btnS}">বাতিল</button></div></form>`);
@@ -1237,7 +1244,7 @@ function rtForm(x) {
     ev.preventDefault();
     const days = [...document.querySelectorAll(".rfDay:checked")].map(c => c.value).join(",");
     if (!days) return showErr("কমপক্ষে একটি দিন বেছে নিন।");
-    const r = await api({ action: "a_rt_save", id: x.id, batch: $("#rfB").value, days, time: $("#rfT").value, subject: $("#rfS").value, teacher: $("#rfH").value, place: $("#rfP").value, kind: document.querySelector("input[name=rfK]:checked").value, show: $("#rfV").checked ? "1" : "0" });
+    const r = await api({ action: "a_rt_save", id: x.id, batch: $("#rfB").value, days, time: $("#rfT").value, subject: $("#rfS").value, teacher: $("#rfH").value, place: "", kind: document.querySelector("input[name=rfK]:checked").value, show: $("#rfV").checked ? "1" : "0" });
     if (!r.ok) return showErr(r.error || "হয়নি।");
     toast("সংরক্ষিত ✅"); RTS.draft = null; vRt();
   };
