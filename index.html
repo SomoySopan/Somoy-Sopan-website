@@ -227,7 +227,10 @@
   <div class="max-w-6xl mx-auto px-4 text-center">
     <h2 class="text-2xl md:text-3xl font-bold text-brand-800">🎓 তুমি কোন শ্রেণিতে পড়ো?</h2>
     <p class="text-slate-600 mt-2 text-sm md:text-base">শ্রেণি বেছে নিলে সাইটের রং ও সব বিষয়বস্তু শুধু তোমার শ্রেণির জন্য সাজানো হবে। চাইলে যেকোনো সময় বদলাতে বা সব শ্রেণি দেখতে পারো।</p>
-    <div id="clsGridHome" class="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-3xl mx-auto"></div>
+    <button id="clsToggle" type="button" aria-expanded="false" aria-controls="clsGridWrap" class="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-md"><span id="clsToggleTx">🎓 শ্রেণি বাছুন</span><span id="clsToggleAr" style="display:inline-block;transition:transform .25s">▾</span></button>
+    <div id="clsGridWrap" style="display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease"><div style="overflow:hidden">
+      <div id="clsGridHome" class="mt-5 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-3xl mx-auto"></div>
+    </div></div>
   </div>
 </section>
 
@@ -628,5 +631,24 @@ var n=window.innerWidth<640?14:22;
 for(var k=0;k<n;k++){var i=document.createElement("i"),z=(4+Math.random()).toFixed(1);
 i.className=k%2?"g":"b";i.style.cssText="left:"+(Math.random()*96)+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(9+Math.random()*10)+"s;animation-delay:-"+(Math.random()*18)+"s;--sw:"+((Math.random()*60-30)|0)+"px";w.appendChild(i)}
 document.body.appendChild(w)})();
+</script>
+<script>
+(function () {
+  var b = document.getElementById("clsToggle"), w = document.getElementById("clsGridWrap");
+  if (!b || !w) return;
+  function set(open) {
+    w.style.gridTemplateRows = open ? "1fr" : "0fr"; b.setAttribute("aria-expanded", open ? "true" : "false");
+    document.getElementById("clsToggleAr").style.transform = open ? "rotate(180deg)" : "";
+    w.querySelectorAll("button").forEach(function (x) { x.tabIndex = open ? 0 : -1; });
+  }
+  function label() {
+    var t = document.getElementById("clsToggleTx");
+    try { t.textContent = (typeof cf !== "undefined" && cf.n) ? "🎓 " + clsLabel(cf.n) + " — বদলাতে চাপুন" : "🎓 শ্রেণি বাছুন"; } catch (e) {}
+  }
+  b.addEventListener("click", function () { set(b.getAttribute("aria-expanded") !== "true"); });
+  w.addEventListener("click", function (e) { if (e.target.closest("[data-cp]")) setTimeout(function () { set(false); label(); }, 60); });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-cp]")) setTimeout(label, 120); });
+  set(false); label(); setTimeout(label, 800);
+})();
 </script>
 </body></html>
