@@ -13,6 +13,7 @@
   function wrap(t) {
     var p = t.parentNode, s = t.nodeValue;
     if (!p || !TEST.test(s)) return;
+    if (p.closest && p.closest(".hero-title")) return;   // হিরো শিরোনামের নিজস্ব ফন্ট (Moyna Shalik) থাকবে
     if (p.classList && p.classList.contains("ss-brand")) return;
     if (p.nodeType === 1 && (SKIP[p.tagName.toUpperCase()] || p.isContentEditable)) return;
     var frag = document.createDocumentFragment(), last = 0, m;
