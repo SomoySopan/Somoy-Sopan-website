@@ -117,7 +117,7 @@ let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", 
 let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
 const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
 let TEACH = null;
-const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "lesson_upload", "doubt_list", "doubt_reply", "rt_list"]);
+const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "lesson_upload", "doubt_list", "doubt_reply", "rt_list", "qb_list", "qb_save", "qb_del", "qb_bulk", "pp_list", "pp_save", "pp_del"]);
 function tMap(params) {   // শিক্ষক হলে a_ কাজ → t_ কাজ (সার্ভার আবার যাচাই করে); অনুমতি নেই এমনটা পাঠানোই হয় না
   if (!TEACH || !/^a_/.test(params.action || "")) return null;
   const k = params.action.slice(2);
@@ -205,7 +205,7 @@ $("#refresh").addEventListener("click", async () => { if (TEACH) return go(S.tab
 /* ===================== ট্যাব ===================== */
 const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
 const TTABS = [["home", "🏠", "হোম"], ["exm", "📝", "পরীক্ষা"], ["dbt", "❓", "ডাউট"], ["more", "⚙️", "আরও"]];
-const TSUB = ["res", "rt", "tnt", "tatt"];
+const TSUB = ["res", "rt", "tnt", "tatt", "qb"];
 function go(tab, arg) {
   if (TEACH && !["home", "exm", "qs", "dbt", "more"].concat(TSUB).includes(tab)) tab = "home";
   S.tab = tab; sheetClose();
@@ -213,7 +213,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -1429,6 +1429,7 @@ function vMoreT() {
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("tatt", "📅", "আমার হাজিরা ও পারফরম্যান্স", "মাসে কত দিন এসেছেন ও কাজের হিসাব")
     + item("tnt", "📢", "নোটিশ", "শিক্ষার্থীদের জন্য নোটিশ লিখুন — মালিকের অনুমোদনের পর যাবে")
+    + item("qb", "🖨", "প্রশ্নব্যাংক ও প্রশ্নপত্র", "প্রশ্ন জমা দিন, র‍্যান্ডম প্রশ্নপত্র বানান, PDF প্রিন্ট")
     + item("res", "📚", "রিসোর্স (PDF)", "নিজের বিষয়ের PDF আপলোড করুন")
     + item("rt", "🗓️", "আমার ক্লাস রুটিন", "রুটিনে আপনার নামের ক্লাস")
     + `<a href="../games.html" class="block w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><span class="flex items-center gap-4"><span class="text-3xl">🎮</span><span class="min-w-0"><span class="block font-semibold text-brand-800">গেমস</span><span class="block text-xs text-slate-500">সাইটের মজার গেমস খেলুন</span></span></span></a>`;
@@ -1763,7 +1764,7 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
@@ -1774,6 +1775,7 @@ function vMore() {
     , item("wk", "👪", "সাপ্তাহিক অভিভাবক সারাংশ", "শেষ ৭ দিনের উপস্থিতি, ফল ও বকেয়া — প্রতিজনের WhatsApp বার্তা")
     , item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
     , item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
+    , item("qb", "🖨", "প্রশ্নব্যাংক ও প্রশ্নপত্র", "প্রশ্ন জমা, শিক্ষকদের প্রশ্ন অনুমোদন, র‍্যান্ডম প্রশ্নপত্র ও PDF")
     , item("res", "📚", "রিসোর্স ও ইন্টারঅ্যাক্টিভ লেসন", "PDF ও HTML লেসন আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
     , item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
     , item("step", "🪜", "সোপান ধাপ", "শিক্ষার্থীর শুরুর ও মাসের নম্বর বসান, ধাপ নিজে হিসাব হবে")
@@ -3467,6 +3469,7 @@ document.addEventListener("click", e => { if (e.target.closest("#acFab")) acOpen
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 init();
 </script>
+<script src="qb.js?v=1" defer></script>
 <script src="../brand.js?v=1" defer></script>
 <script src="../niti.js?v=2" defer></script>
 </body>
