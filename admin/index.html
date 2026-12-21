@@ -117,7 +117,7 @@ let user = null, fb = null, S = { ov: null, students: null, nextRoll: "SS-001", 
 let S2 = ""; try { S2 = localStorage.getItem("ss_s2") || ""; } catch (e) {}
 const s2Set = v => { S2 = v || ""; try { if (S2) localStorage.setItem("ss_s2", S2); else localStorage.removeItem("ss_s2"); } catch (e) {} };
 let TEACH = null;
-const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "lesson_upload", "doubt_list", "doubt_reply", "rt_list", "qb_list", "qb_save", "qb_del", "qb_bulk", "pp_list", "pp_save", "pp_del"]);
+const T_OK = new Set(["story_post", "exam_list", "exam_save", "q_list", "q_save", "q_del", "q_import", "q_move", "analysis", "res_list", "res_save", "res_del", "res_upload", "lesson_upload", "doubt_list", "doubt_reply", "rt_list", "qb_list", "qb_save", "qb_del", "qb_bulk", "pp_list", "pp_save", "pp_del", "hw_classes", "hw_get", "hw_save"]);
 function tMap(params) {   // শিক্ষক হলে a_ কাজ → t_ কাজ (সার্ভার আবার যাচাই করে); অনুমতি নেই এমনটা পাঠানোই হয় না
   if (!TEACH || !/^a_/.test(params.action || "")) return null;
   const k = params.action.slice(2);
@@ -205,7 +205,7 @@ $("#refresh").addEventListener("click", async () => { if (TEACH) return go(S.tab
 /* ===================== ট্যাব ===================== */
 const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
 const TTABS = [["home", "🏠", "হোম"], ["exm", "📝", "পরীক্ষা"], ["dbt", "❓", "ডাউট"], ["more", "⚙️", "আরও"]];
-const TSUB = ["res", "rt", "tnt", "tatt", "qb"];
+const TSUB = ["res", "rt", "tnt", "tatt", "qb", "hw"];
 function go(tab, arg) {
   if (TEACH && !["home", "exm", "qs", "dbt", "more"].concat(TSUB).includes(tab)) tab = "home";
   S.tab = tab; sheetClose();
@@ -213,7 +213,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -917,6 +917,7 @@ async function vWeekly() {
     if (x.att.total) L.push(`📅 উপস্থিতি: ${bn(x.att.present)}/${bn(x.att.total)} দিন${x.att.late ? " (দেরি " + bn(x.att.late) + " দিন)" : ""}${x.att.absent.length ? " (অনুপস্থিত: " + x.att.absent.map(fmt).join(", ") + ")" : ""}`);
     else L.push("📅 এ সপ্তাহে ক্লাসের হাজিরা রেকর্ড নেই।");
     hwLines(x, hwFmt).forEach(t => L.push(t));
+    tcLines(x, hwFmt).forEach(t => L.push(t));
     if (x.exams.length) L.push("📝 অফলাইন পরীক্ষা: " + x.exams.slice(0, 4).map(e => (e.subject ? e.subject + " " : "") + bn(e.got) + "/" + bn(e.total)).join(", ") + (x.avg !== null ? " (গড় " + bn(x.avg) + "%)" : ""));
     if (x.online.length) L.push("💻 অনলাইন পরীক্ষা: " + x.online.slice(0, 4).map(e => bn(e.pct) + "%").join(", "));
     if (WK.due && x.balance > 0) L.push("💰 ফি বকেয়া: ৳" + bn(Math.round(x.balance)));
@@ -993,7 +994,7 @@ async function vRep() {
   load();
 }
 function repDraw(x, d, comment, showDue) {
-  const W = 1080, H = x.hw && x.hw.n ? 1340 : 1100, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  const W = 1080, H = (x.hw && x.hw.n ? 1340 : 1100) + (tcRows(x).length ? 90 + 100 * tcRows(x).length : 0), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
   const F = (w, px) => `${w} ${px}px "Tiro Bangla", sans-serif`;
   g.fillStyle = "#f4f6ff"; g.fillRect(0, 0, W, H);
   const hd = g.createLinearGradient(0, 0, W, 260); hd.addColorStop(0, "#1b2aa6"); hd.addColorStop(1, "#0c1458"); g.fillStyle = hd; g.fillRect(0, 0, W, 260);
@@ -1019,6 +1020,18 @@ function repDraw(x, d, comment, showDue) {
     });
     y += 30;
   }
+  const tcr = tcRows(x);
+  if (tcr.length) {
+    g.textAlign = "left"; g.fillStyle = "#1b2aa6"; g.font = F(700, 38); g.fillText("বিষয় শিক্ষকের মন্তব্য", 60, y); y += 30;
+    tcr.forEach(gr => {
+      const sNo = gr.days.filter(z => z.s === "0").map(z => hwShort(z.d)), wNo = gr.days.filter(z => z.w === "0").map(z => hwShort(z.d));
+      g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(60, y, W - 120, 88, 14); g.fill();
+      g.textAlign = "left"; g.fillStyle = "#0f172a"; g.font = F(600, 28); g.fillText(gr.subject, 80, y + 36);
+      let t = [sNo.length ? "পড়া করেনি: " + sNo.join(", ") : "", wNo.length ? "লেখা করেনি: " + wNo.join(", ") : "", gr.comments.length ? gr.comments[gr.comments.length - 1].c : ""].filter(Boolean).join(" • ");
+      g.fillStyle = "#b91c1c"; g.font = F(500, 24); while (g.measureText(t).width > W - 160 && t.length > 6) t = t.slice(0, -2); g.fillText(t, 80, y + 70); y += 100;
+    });
+    y += 20;
+  }
   if (showDue && x.balance > 0) { g.fillStyle = "#fef3c7"; g.beginPath(); g.roundRect(60, y - 40, W - 120, 70, 16); g.fill(); g.fillStyle = "#92400e"; g.font = F(600, 30); g.fillText("ফি বকেয়া: ৳" + bnD(x.balance), 85, y + 6); y += 90; }
   if (comment) {
     g.fillStyle = "#1b2aa6"; g.font = F(700, 34); g.fillText("শিক্ষকের মন্তব্য", 60, y + 10); g.fillStyle = "#334155"; g.font = F(500, 30);
@@ -1028,6 +1041,14 @@ function repDraw(x, d, comment, showDue) {
   return c;
 }
 const bnD = bn;
+function tcLines(x, f) {
+  return (x.tc || []).map(g => {
+    const sNo = g.days.filter(z => z.s === "0").map(z => f(z.d)), wNo = g.days.filter(z => z.w === "0").map(z => f(z.d));
+    if (!sNo.length && !wNo.length && !g.comments.length) return "";
+    return `📘 ${g.subject}${g.teacher ? " (" + g.teacher + ")" : ""}:` + (sNo.length ? "\n   ❌ পড়া করেনি: " + sNo.join(", ") : "") + (wNo.length ? "\n   ❌ লেখা করেনি: " + wNo.join(", ") : "") + g.comments.map(c => "\n   💬 " + f(c.d) + ": " + c.c).join("");
+  }).filter(Boolean);
+}
+const tcRows = x => (x.tc || []).filter(g => g.days.some(z => z.s === "0" || z.w === "0") || g.comments.length).slice(0, 6);
 const hwFmt = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { weekday: "short", day: "numeric", month: "short" });
 const hwShort = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
 // বাসার পড়া/লেখার বার্তা-অংশ; তথ্য না থাকলে ফাঁকা (ভুল ০% দেখানো হয় না)
@@ -1044,7 +1065,7 @@ async function repOne(i) {
   try { await document.fonts.load('700 40px "Tiro Bangla"'); await document.fonts.load('500 30px "Tiro Bangla"'); } catch (e) {}
   const draw = () => {
     const c = repDraw(x, d, comment, showDue), url = c.toDataURL("image/png");
-    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${x.hw && x.hw.n ? "\n" + hwLines(x, hwShort).join("\n") + "\n" : ""}${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
+    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${x.hw && x.hw.n ? "\n" + hwLines(x, hwShort).join("\n") + "\n" : ""}${tcLines(x, hwShort).length ? "\n" + tcLines(x, hwShort).join("\n") + "\n" : ""}${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
     sheet(`<p class="font-bold text-brand-800 mb-2">📄 ${esc(x.name)} (${bn(i + 1)}/${bn(d.list.length)})</p><img src="${url}" alt="কার্ড" class="w-full rounded-xl border border-slate-200">
       <input id="rpC" class="${inp} mt-3" maxlength="160" placeholder="শিক্ষকের মন্তব্য (ঐচ্ছিক)" value="${esc(comment)}">
       <label class="flex items-center gap-2 text-sm mt-2"><input id="rpD" type="checkbox" ${showDue ? "checked" : ""}> ফি বকেয়া কার্ডে দেখান</label>
@@ -1408,21 +1429,22 @@ async function vTh() {
   $("#view").onclick = e => { const b = e.target.closest("[data-th]"); if (b) thForm(THL[+b.dataset.th]); };
 }
 function thForm(x) {
-  const n = !x; x = x || { id: "", name: "", email: "", subjects: [], phone: "", on: true };
+  const n = !x; x = x || { id: "", name: "", email: "", subjects: [], phone: "", on: true, classes: [] };
   sheet(`<p class="font-bold text-lg text-brand-800 mb-3">${n ? "নতুন শিক্ষক" : "শিক্ষক সম্পাদনা"}</p>
     <form id="thF" class="grid gap-3" novalidate>
       ${fld("নাম", `<input id="thN" class="${inp}" maxlength="60" value="${esc(x.name)}" placeholder="যেমন: সজীব কুমার বিশ্বাস">`, "রুটিনে শিক্ষকের যে নাম লেখা আছে ঠিক সেটাই লিখুন — নইলে তাঁর রুটিন মিলবে না।")}
       ${fld("Google ইমেইল", `<input id="thE" type="email" class="${inp}" maxlength="120" value="${esc(x.email)}" placeholder="name@gmail.com" autocapitalize="none">`, "এই ইমেইল দিয়েই তিনি সাইন ইন করবেন।")}
-      ${fld("বিষয় (কমা দিয়ে)", `<input id="thS" class="${inp}" maxlength="120" value="${esc(x.subjects.join(", "))}" placeholder="গণিত, অর্থনীতি">`, "ডাউট বক্সে শিক্ষার্থী যে বিষয়ের নাম লেখে বা বাছে, তার সাথে মিল থাকলে প্রশ্নটি এই শিক্ষকের কাছে যাবে।")}
+      ${fld("কোন বিষয় কোন ব্যাচে পড়ান", window.hwRowsHtml(x.classes && x.classes.length ? x.classes : x.subjects.map(z => ({ s: z, b: "" }))), "ডাউট বক্সে শিক্ষার্থী যে বিষয়ের নাম লেখে বা বাছে, তার সাথে মিল থাকলে প্রশ্নটি এই শিক্ষকের কাছে যাবে।")}
       ${fld("ফোন (ঐচ্ছিক)", `<input id="thP" class="${inp}" inputmode="tel" maxlength="30" value="${esc(x.phone)}">`)}
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="thO" type="checkbox" class="w-5 h-5" ${x.on ? "checked" : ""}><span>সক্রিয় <span class="text-xs text-slate-500">(বন্ধ করলে সাইন ইন করতে পারবেন না)</span></span></label>
       ${errBox()}
       <button id="thGo" type="submit" class="${btnP}">সংরক্ষণ করুন</button>
       ${n ? "" : `<button id="thDel" type="button" class="px-4 py-2.5 rounded-xl border border-red-300 text-red-700 font-semibold">🗑 শিক্ষক মুছুন</button>`}
     </form>`);
+  window.hwRowsBind();
   $("#thF").onsubmit = async ev => {
     ev.preventDefault(); const b = $("#thGo"); b.disabled = true;
-    const r = await apiPost({ action: "a_teacher_save", id: x.id, name: v$("thN"), email: v$("thE"), subjects: v$("thS"), phone: v$("thP"), on: $("#thO").checked ? "হ্যাঁ" : "না" });
+    const r = await apiPost({ action: "a_teacher_save", id: x.id, name: v$("thN"), email: v$("thE"), classes: JSON.stringify(window.hwRowsGet()), phone: v$("thP"), on: $("#thO").checked ? "হ্যাঁ" : "না" });
     b.disabled = false;
     if (!r.ok) return showErr(r.error || "সংরক্ষণ হয়নি।");
     toast("সংরক্ষিত ✅"); sheetClose(); vTh();
@@ -1466,6 +1488,7 @@ function vMoreT() {
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("tatt", "📅", "আমার হাজিরা ও পারফরম্যান্স", "মাসে কত দিন এসেছেন ও কাজের হিসাব")
     + item("tnt", "📢", "নোটিশ", "শিক্ষার্থীদের জন্য নোটিশ লিখুন — মালিকের অনুমোদনের পর যাবে")
+    + item("hw", "📖", "বাসার পড়া ও লেখা", "নিজের বিষয়ে কে পড়া/লেখা করে আসেনি তা টিক দিন ও মন্তব্য করুন")
     + item("qb", "🖨", "প্রশ্নব্যাংক ও প্রশ্নপত্র", "প্রশ্ন জমা দিন, র‍্যান্ডম প্রশ্নপত্র বানান, PDF প্রিন্ট")
     + item("res", "📚", "রিসোর্স (PDF)", "নিজের বিষয়ের PDF আপলোড করুন")
     + item("rt", "🗓️", "আমার ক্লাস রুটিন", "রুটিনে আপনার নামের ক্লাস")
@@ -1801,7 +1824,7 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
@@ -1813,6 +1836,7 @@ function vMore() {
     , item("pq", "📸", "ছবি থেকে প্র্যাকটিস (AI)", "চালু/বন্ধ, দৈনিক সীমা, টোকেন খরচ, শিক্ষার্থীদের জানানো ভুল প্রশ্ন")
     , item("exm", "📝", "অনলাইন পরীক্ষা ও প্রশ্ন", "পরীক্ষা বানান, প্রশ্ন যোগ করুন, লুকান/দেখান")
     , item("prog", "🎓", "কোর্স কার্ড (প্রথম পাতা)", "চলমান ও আসন্ন কোর্সের নাম, ফি, বিবরণ, সময়সূচি এডিট করুন")
+    , item("hwa", "✅", "শিক্ষকের টিক ও মন্তব্য", "শিক্ষকদের বাসার পড়া-লেখার টিক দেখুন, অভিভাবকের রিপোর্টে কোনগুলো যাবে বাছাই করুন")
     , item("qb", "🖨", "প্রশ্নব্যাংক ও প্রশ্নপত্র", "প্রশ্ন জমা, শিক্ষকদের প্রশ্ন অনুমোদন, র‍্যান্ডম প্রশ্নপত্র ও PDF")
     , item("res", "📚", "রিসোর্স ও ইন্টারঅ্যাক্টিভ লেসন", "PDF ও HTML লেসন আপলোড করুন, কাদের জন্য ও ফি ঠিক করুন")
     , item("sec", "🔐", "দুই ধাপের নিরাপত্তা", S.ov && S.ov.tf ? "✅ চালু আছে" : "অথেন্টিকেটর অ্যাপের কোড দিয়ে অ্যাডমিন লগইন আরও নিরাপদ করুন")
@@ -1839,7 +1863,7 @@ function vMore() {
   const ov = S.ov || {};
   const GROUPS = [
     ["stu", "👥", "শিক্ষার্থী ও ফি", ["pay", "tok", "pw", "step", "rep", "wk", "ver", "app", "fb"], (ov.pendingPay || 0) + (ov.verPending || 0) + (ov.newApply || 0) + (ov.fbPending || 0)],
-    ["lrn", "📚", "পড়াশোনা", ["exm", "qb", "res", "ana", "mark", "pq", "dbt", "cr", "rt"], ov.doubtPending || 0],
+    ["lrn", "📚", "পড়াশোনা", ["exm", "qb", "hwa", "res", "ana", "mark", "pq", "dbt", "cr", "rt"], ov.doubtPending || 0],
     ["tch", "👨‍🏫", "শিক্ষক", ["tah", "th"], 0],
     ["pr", "📢", "প্রচার ও নোটিশ", ["not", "prog", "ntf", "bnr"], 0],
     ["fin", "💸", "হিসাব ও পরিসংখ্যান", ["exp", "dash"], 0],
@@ -3509,6 +3533,7 @@ init();
 </script>
 <script src="qb.js?v=1" defer></script>
 <script src="prog.js?v=1" defer></script>
+<script src="hw.js?v=1" defer></script>
 <script src="../brand.js?v=1" defer></script>
 <script src="../niti.js?v=2" defer></script>
 </body>
