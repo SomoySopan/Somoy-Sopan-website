@@ -751,20 +751,23 @@ async function vAtt() {
     d.late.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "L"; });
     d.absent.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "A"; });
     d.none.forEach(x => { if (S4[x.toUpperCase()]) S4[x.toUpperCase()] = "N"; });
+    const NS = {}, NW = {}; (d.nostudy || []).forEach(x => NS[x.toUpperCase()] = 1); (d.nowrite || []).forEach(x => NW[x.toUpperCase()] = 1);
     const OPT = [["P", "উপস্থিত", "bg-emerald-600 text-white border-emerald-600"], ["A", "অনুপস্থিত", "bg-red-600 text-white border-red-600"], ["L", "দেরি", "bg-amber-500 text-white border-amber-500"], ["N", "ক্লাস ছিল না", "bg-slate-500 text-white border-slate-500"]];
     const cnt = k => d.students.filter(x => S4[x.roll.toUpperCase()] === k).length;
     const paint = () => {
       $("#al").innerHTML = `${d.exists ? '<p class="text-xs text-amber-700 mb-2">ℹ এই তারিখের উপস্থিতি আগেই নেওয়া হয়েছে — বদলে সংরক্ষণ করলে হালনাগাদ হবে।</p>' : ""}
         <label class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-slate-200 bg-white"><input id="hd" type="checkbox" class="w-5 h-5" ${held ? "" : "checked"}><span>আজ ক্লাস হয়নি (পুরো ব্যাচের ছুটি)</span></label>
-        <div class="${held ? "" : "opacity-40 pointer-events-none"}"><p class="text-sm text-slate-600 mb-1">সবাই শুরুতে উপস্থিত। যার যা অবস্থা, তার নামের নিচে সেটি চাপুন।</p>
+        <div class="${held ? "" : "opacity-40 pointer-events-none"}"><p class="text-sm text-slate-600 mb-1">সবাই শুরুতে উপস্থিত। যার যা অবস্থা, তার নামের নিচে সেটি চাপুন। উপস্থিত শিক্ষার্থীর নিচে "বাসার পড়া / লেখা" শুরুতে সবার <b>করেছে</b> ধরা — যে করেনি শুধু তার বাটন চাপুন (লাল হবে)।</p>
         <p class="text-xs mb-2"><b class="text-emerald-700">উপস্থিত ${bn(cnt("P"))}</b> • <b class="text-red-700">অনুপস্থিত ${bn(cnt("A"))}</b> • <b class="text-amber-600">দেরি ${bn(cnt("L"))}</b> • <b class="text-slate-600">ক্লাস ছিল না ${bn(cnt("N"))}</b></p>
-        ${d.students.map(x => { const k = x.roll.toUpperCase(), cur = S4[k]; return `<div class="rounded-xl border p-3 mb-2 ${cur === "A" ? "bg-red-50 border-red-300" : cur === "L" ? "bg-amber-50 border-amber-300" : cur === "N" ? "bg-slate-100 border-slate-300" : "bg-white border-slate-200"}"><p class="mb-2"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><div class="grid grid-cols-4 gap-1">${OPT.map(o => `<button type="button" data-r="${esc(x.roll)}" data-s="${o[0]}" class="rounded-lg border py-1.5 text-[12px] leading-tight ${cur === o[0] ? o[2] + " font-bold" : "bg-white text-slate-600 border-slate-200"}">${o[1]}</button>`).join("")}</div></div>`; }).join("")}</div>
+        ${d.students.map(x => { const k = x.roll.toUpperCase(), cur = S4[k]; return `<div class="rounded-xl border p-3 mb-2 ${cur === "A" ? "bg-red-50 border-red-300" : cur === "L" ? "bg-amber-50 border-amber-300" : cur === "N" ? "bg-slate-100 border-slate-300" : "bg-white border-slate-200"}"><p class="mb-2"><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">${esc(x.roll)}</span></p><div class="grid grid-cols-4 gap-1">${OPT.map(o => `<button type="button" data-r="${esc(x.roll)}" data-s="${o[0]}" class="rounded-lg border py-1.5 text-[12px] leading-tight ${cur === o[0] ? o[2] + " font-bold" : "bg-white text-slate-600 border-slate-200"}">${o[1]}</button>`).join("")}</div>${cur === "P" || cur === "L" ? `<div class="grid grid-cols-2 gap-1 mt-1.5"><button type="button" data-hw="s" data-r="${esc(x.roll)}" class="rounded-lg border py-1.5 text-[12px] ${NS[k] ? "bg-rose-600 text-white border-rose-600 font-bold" : "bg-white text-slate-500 border-slate-200"}">${NS[k] ? "✖ বাসার পড়া করেনি" : "📖 পড়া করেছে"}</button><button type="button" data-hw="w" data-r="${esc(x.roll)}" class="rounded-lg border py-1.5 text-[12px] ${NW[k] ? "bg-rose-600 text-white border-rose-600 font-bold" : "bg-white text-slate-500 border-slate-200"}">${NW[k] ? "✖ লেখা করেনি" : "✍ লেখা করেছে"}</button></div>` : ""}</div>`; }).join("")}</div>
         <button id="aS" type="button" class="${btnP} w-full mt-2">সংরক্ষণ করুন</button>`;
       $("#hd").onchange = e => { held = !e.target.checked; paint(); };
       document.querySelectorAll("#al [data-s]").forEach(b => b.onclick = () => { S4[b.dataset.r.toUpperCase()] = b.dataset.s; paint(); });
+      document.querySelectorAll("#al [data-hw]").forEach(b => b.onclick = () => { const k = b.dataset.r.toUpperCase(), m = b.dataset.hw === "s" ? NS : NW; if (m[k]) delete m[k]; else m[k] = 1; paint(); });
       $("#aS").onclick = async () => {
         const by = k => d.students.filter(x => S4[x.roll.toUpperCase()] === k).map(x => x.roll).join(", ");
-        const r = await api({ action: "a_att_save", date: attState.date, batch: attState.batch, held: held ? "1" : "0", absent: by("A"), late: by("L"), none: by("N") });
+        const hwBy = m => d.students.filter(x => m[x.roll.toUpperCase()] && ["P", "L"].includes(S4[x.roll.toUpperCase()])).map(x => x.roll).join(", ");
+        const r = await api({ action: "a_att_save", date: attState.date, batch: attState.batch, held: held ? "1" : "0", absent: by("A"), late: by("L"), none: by("N"), hw: "1", nostudy: hwBy(NS), nowrite: hwBy(NW) });
         if (!r.ok) return toast(r.error || "হয়নি।", true);
         toast(r.updated ? "হালনাগাদ হয়েছে ✅" : "সংরক্ষণ হয়েছে ✅"); d.exists = true;
       };
@@ -913,6 +916,7 @@ async function vWeekly() {
     const d = WK.d, L = [`আসসালামু আলাইকুম। ${x.name}-এর এ সপ্তাহের (${fmt(d.from)} – ${fmt(d.to)}) অগ্রগতি:`];
     if (x.att.total) L.push(`📅 উপস্থিতি: ${bn(x.att.present)}/${bn(x.att.total)} দিন${x.att.late ? " (দেরি " + bn(x.att.late) + " দিন)" : ""}${x.att.absent.length ? " (অনুপস্থিত: " + x.att.absent.map(fmt).join(", ") + ")" : ""}`);
     else L.push("📅 এ সপ্তাহে ক্লাসের হাজিরা রেকর্ড নেই।");
+    hwLines(x, hwFmt).forEach(t => L.push(t));
     if (x.exams.length) L.push("📝 অফলাইন পরীক্ষা: " + x.exams.slice(0, 4).map(e => (e.subject ? e.subject + " " : "") + bn(e.got) + "/" + bn(e.total)).join(", ") + (x.avg !== null ? " (গড় " + bn(x.avg) + "%)" : ""));
     if (x.online.length) L.push("💻 অনলাইন পরীক্ষা: " + x.online.slice(0, 4).map(e => bn(e.pct) + "%").join(", "));
     if (WK.due && x.balance > 0) L.push("💰 ফি বকেয়া: ৳" + bn(Math.round(x.balance)));
@@ -989,7 +993,7 @@ async function vRep() {
   load();
 }
 function repDraw(x, d, comment, showDue) {
-  const W = 1080, H = 1100, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  const W = 1080, H = x.hw && x.hw.n ? 1340 : 1100, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
   const F = (w, px) => `${w} ${px}px "Tiro Bangla", sans-serif`;
   g.fillStyle = "#f4f6ff"; g.fillRect(0, 0, W, H);
   const hd = g.createLinearGradient(0, 0, W, 260); hd.addColorStop(0, "#1b2aa6"); hd.addColorStop(1, "#0c1458"); g.fillStyle = hd; g.fillRect(0, 0, W, 260);
@@ -1006,6 +1010,15 @@ function repDraw(x, d, comment, showDue) {
   if (!ex.length) { g.fillStyle = "#64748b"; g.font = F(500, 30); g.fillText("এ মাসে অফলাইন পরীক্ষার ফল যোগ হয়নি।", 60, y); y += 50; }
   ex.forEach(e => { g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(60, y - 36, W - 120, 62, 14); g.fill(); g.fillStyle = "#0f172a"; g.font = F(500, 28); let t = (e.subject ? e.subject + " — " : "") + e.exam; while (g.measureText(t).width > 640 && t.length > 4) t = t.slice(0, -1); g.fillText(t, 80, y + 4); g.textAlign = "right"; g.font = F(700, 30); g.fillStyle = "#1b2aa6"; g.fillText(bnD(e.got) + "/" + bnD(e.total), W - 80, y + 4); g.textAlign = "left"; y += 74; });
   y = Math.max(y + 30, 740);
+  if (x.hw && x.hw.n) {
+    g.textAlign = "left"; g.fillStyle = "#1b2aa6"; g.font = F(700, 38); g.fillText("বাসার পড়া ও লেখা", 60, y); y += 30;
+    [["বাসার পড়া", "s", x.hw.studyPct], ["লেখা করে আসা", "w", x.hw.writePct]].forEach(r => {
+      const no = x.hw.days.filter(z => !z[r[1]]).map(z => hwShort(z.d)); g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(60, y, W - 120, 92, 14); g.fill();
+      g.textAlign = "left"; g.fillStyle = "#0f172a"; g.font = F(600, 28); g.fillText(r[0] + ": " + bnD(r[2]) + "% (" + bnD(x.hw.days.length - no.length) + "/" + bnD(x.hw.days.length) + " দিন)", 80, y + 38);
+      g.fillStyle = no.length ? "#b91c1c" : "#059669"; g.font = F(500, 24); let t = no.length ? "করেনি: " + no.join(", ") : "প্রতিদিন করেছে"; while (g.measureText(t).width > W - 160 && t.length > 6) t = t.slice(0, -2); if (t.length < (no.length ? "করেনি: " + no.join(", ") : "").length) t += "…"; g.fillText(t, 80, y + 74); y += 106;
+    });
+    y += 30;
+  }
   if (showDue && x.balance > 0) { g.fillStyle = "#fef3c7"; g.beginPath(); g.roundRect(60, y - 40, W - 120, 70, 16); g.fill(); g.fillStyle = "#92400e"; g.font = F(600, 30); g.fillText("ফি বকেয়া: ৳" + bnD(x.balance), 85, y + 6); y += 90; }
   if (comment) {
     g.fillStyle = "#1b2aa6"; g.font = F(700, 34); g.fillText("শিক্ষকের মন্তব্য", 60, y + 10); g.fillStyle = "#334155"; g.font = F(500, 30);
@@ -1015,12 +1028,23 @@ function repDraw(x, d, comment, showDue) {
   return c;
 }
 const bnD = bn;
+const hwFmt = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { weekday: "short", day: "numeric", month: "short" });
+const hwShort = d => new Date(d + "T00:00:00").toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
+// বাসার পড়া/লেখার বার্তা-অংশ; তথ্য না থাকলে ফাঁকা (ভুল ০% দেখানো হয় না)
+function hwLines(x, f) {
+  const h = x.hw; if (!h || !h.n) return [];
+  const row = (key, ttl, pct) => {
+    const ok = h.days.filter(z => z[key]).map(z => f(z.d)), no = h.days.filter(z => !z[key]).map(z => f(z.d));
+    return `${ttl}: ${bn(pct)}% (${bn(h.days.length - no.length)}/${bn(h.days.length)} দিন)${ok.length ? "\n   ✅ করেছে: " + ok.join(", ") : ""}${no.length ? "\n   ❌ করেনি: " + no.join(", ") : ""}`;
+  };
+  return [row("s", "📖 বাসার পড়া", h.studyPct), row("w", "✍️ লেখা করে আসা", h.writePct)];
+}
 async function repOne(i) {
   const d = REP.d, x = d.list[i]; let showDue = true, comment = "";
   try { await document.fonts.load('700 40px "Tiro Bangla"'); await document.fonts.load('500 30px "Tiro Bangla"'); } catch (e) {}
   const draw = () => {
     const c = repDraw(x, d, comment, showDue), url = c.toDataURL("image/png");
-    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
+    const txt = `আসসালামু আলাইকুম। ${x.name}-এর ${d.label} মাসের অগ্রগতি — উপস্থিতি: ${x.att.pct === null ? "—" : x.att.pct + "% (" + x.att.present + "/" + x.att.total + " দিন" + (x.att.late ? ", দেরি " + x.att.late : "") + ")"}, পরীক্ষার গড়: ${x.avg === null ? "—" : x.avg + "%"}${x.step ? ", সোপান ধাপ: " + x.step.name : ""}${showDue && x.balance > 0 ? ", ফি বকেয়া: ৳" + x.balance : ""}।${x.hw && x.hw.n ? "\n" + hwLines(x, hwShort).join("\n") + "\n" : ""}${comment ? " শিক্ষকের মন্তব্য: " + comment : ""} — সময় সোপান`;
     sheet(`<p class="font-bold text-brand-800 mb-2">📄 ${esc(x.name)} (${bn(i + 1)}/${bn(d.list.length)})</p><img src="${url}" alt="কার্ড" class="w-full rounded-xl border border-slate-200">
       <input id="rpC" class="${inp} mt-3" maxlength="160" placeholder="শিক্ষকের মন্তব্য (ঐচ্ছিক)" value="${esc(comment)}">
       <label class="flex items-center gap-2 text-sm mt-2"><input id="rpD" type="checkbox" ${showDue ? "checked" : ""}> ফি বকেয়া কার্ডে দেখান</label>
