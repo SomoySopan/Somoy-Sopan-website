@@ -34,7 +34,7 @@
   input, select, textarea { font-size: 16px; }
 </style>
 <script src="../theme.js?v=1"></script>
-</head>
+<link rel="stylesheet" href="../card3d.css?v=1"></head>
 <body class="font-sans text-slate-800 antialiased">
 
 <!-- সাইন ইন / অনুমতি -->
@@ -1305,10 +1305,17 @@ async function vBnr() {
       <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200"><input id="bnOn" type="checkbox" class="w-5 h-5" ${d.on ? "checked" : ""}><span>ব্যানার চালু</span></label>
       ${fld("লেখা", `<input id="bnT" class="${inp}" maxlength="140" value="${esc(d.text)}" placeholder="যেমন: 🎓 নতুন ব্যাচে ভর্তি চলছে — আসন সীমিত!">`)}
       ${fld("চাপলে কোথায় যাবে (ঐচ্ছিক)", `<input id="bnL" class="${inp}" value="${esc(d.link)}" placeholder="#admission অথবা https://…">`, "ভর্তি ফর্মের জন্য #admission লিখুন।")}
+      <div class="grid grid-cols-2 gap-3">${fld("পেছনের রং", `<input id="bnBg" type="color" class="w-full h-12 rounded-xl border border-slate-300 bg-white p-1" value="${esc(d.bg || "#f0b000")}">`)}${fld("লেখার রং", `<input id="bnFg" type="color" class="w-full h-12 rounded-xl border border-slate-300 bg-white p-1" value="${esc(d.fg || "#0b1450")}">`)}</div>
+      <div class="flex flex-wrap gap-2">${[["সোনালি", "#f0b000", "#0b1450"], ["নীল", "#1b2aa6", "#ffffff"], ["সবুজ", "#15803d", "#ffffff"], ["লাল", "#dc2626", "#ffffff"], ["বেগুনি", "#7e22ce", "#ffffff"]].map(c => `<button type="button" data-bp="${c[1]}|${c[2]}" class="px-3 py-1.5 rounded-full text-sm font-semibold border border-slate-300" style="background:${c[1]};color:${c[2]}">${c[0]}</button>`).join("")}<button type="button" id="bnRs" class="px-3 py-1.5 rounded-full text-sm font-semibold border border-slate-300 bg-white text-slate-700">↺ আগের রঙে ফিরুন</button></div>
+      <div id="bnPv" class="rounded-xl px-4 py-2 text-center text-sm font-semibold" style="background:${esc(d.bg || "#f0b000")};color:${esc(d.fg || "#0b1450")}">প্রিভিউ: ${esc(d.text || "🎓 নতুন ব্যাচে ভর্তি চলছে")}</div>
       ${errBox()}<button class="${btnP}" type="submit">সংরক্ষণ করুন</button></form>`);
+  let bnReset = !d.bg && !d.fg;
+  const pv = () => { $("#bnPv").style.background = $("#bnBg").value; $("#bnPv").style.color = $("#bnFg").value; };
+  $("#bnBg").oninput = $("#bnFg").oninput = () => { bnReset = false; pv(); };
+  $("#bnF").onclick = e => { const b = e.target.closest("[data-bp]"); if (b) { const [x, y] = b.dataset.bp.split("|"); $("#bnBg").value = x; $("#bnFg").value = y; bnReset = false; pv(); } if (e.target.id === "bnRs") { $("#bnBg").value = "#f0b000"; $("#bnFg").value = "#0b1450"; bnReset = true; pv(); } };
   $("#bnF").onsubmit = async ev => {
     ev.preventDefault();
-    const r = await api({ action: "a_banner_set", on: $("#bnOn").checked ? "1" : "0", text: $("#bnT").value, link: $("#bnL").value });
+    const r = await api({ action: "a_banner_set", on: $("#bnOn").checked ? "1" : "0", text: $("#bnT").value, link: $("#bnL").value, bg: bnReset ? "" : $("#bnBg").value, fg: bnReset ? "" : $("#bnFg").value });
     if (!r.ok) return showErr(r.error || "হয়নি।");
     toast("সংরক্ষিত ✅ (সাইটে ১ মিনিটের মধ্যে দেখাবে)");
   };
