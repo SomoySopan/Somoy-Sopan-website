@@ -1,0 +1,16 @@
+/* থ্রিডি (উঠানো) বাটন — চাপলে নিচে বসে যায় */
+button[class*="bg-"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled),
+a[class*="bg-"][class*="rounded"]:not(.fixed):not(.no3d):not(.mnav),
+button[class*="border-"][class*="rounded"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled) {
+  position: relative;
+  box-shadow: 0 4px 0 rgba(0,0,0,.28), 0 6px 10px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.4) !important;
+  transform: translateY(0);
+  transition: transform .08s ease, box-shadow .08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button[class*="bg-"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled):active,
+a[class*="bg-"][class*="rounded"]:not(.fixed):not(.no3d):not(.mnav):active,
+button[class*="border-"][class*="rounded"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
