@@ -17,9 +17,12 @@
   var K_SEEN = "ss_pop_seen", K_MUTE = "ss_pop_mute";
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  /* বিজ্ঞাপন আইকন প্রতিটি নতুন ভিজিটে (সেশনে) একবার আসে */
+  function sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   var preview = /[?&]pop=preview/.test(location.search);
   var now = Date.now(), t0 = Date.parse(POP.from + "T00:00:00+06:00"), t1 = Date.parse(POP.to + "T23:59:59+06:00");
-  if (!preview && (get(K_SEEN) === POP.id || now < t0 || now > t1)) return;
+  if (!preview && (sget(K_SEEN) === POP.id || now < t0 || now > t1)) return;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function bn(s) { return String(s).replace(/[0-9]/g, function (d) { return "০১২৩৪৫৬৭৮৯"[+d]; }); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -112,7 +115,7 @@
 
   /* ---------- পুরো-স্ক্রিন দৃশ্য ---------- */
   function open() {
-    set(K_SEEN, POP.id);
+    sset(K_SEEN, POP.id);
     if (btn.parentNode) btn.parentNode.removeChild(btn);
     var logo = ""; try { var im = document.querySelector("header img"); if (im && im.src) logo = im.src; } catch (e) {}
     var ov = document.createElement("div");

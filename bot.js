@@ -211,6 +211,68 @@ function doAction(a) {
   }
 }
 
+
+// ---- সাইন ইন করা শিক্ষার্থীর নিজের হিসাব (শুধু নিজের তথ্য; সার্ভার সাইন-ইন টোকেন দেখে দেয়) ----
+async function pApi(action) {
+  const q = new URLSearchParams({ action: action, _: Date.now() });
+  if (signedIn()) { try { q.set("idt", await au.user.getIdToken()); } catch (e) {} }
+  const r = await fetch(CONFIG.examApi + "?" + q.toString(), { cache: "no-store" });
+  return r.json();
+}
+const needSignin = () => ({ t: "এই তথ্য আপনার নিজের অ্যাকাউন্টের, তাই আগে সাইন ইন করতে হবে।", a: [A.fn("signin", "🔑 সাইন ইন করুন")] });
+const notEnrolled = () => ({ t: "ফি, উপস্থিতি ও রুটিনের হিসাব শুধু আমাদের কোচিংয়ে ভর্তি হওয়া শিক্ষার্থীদের জন্য। আপনার অ্যাকাউন্টে রোল/আইডি যুক্ত না থাকলে WhatsApp-এ জানান।", a: [WA("💬 WhatsApp", "আসসালামু আলাইকুম, আমার অ্যাকাউন্টে আমার রোল/ব্যাচ যুক্ত করে দিন।")] });
+const dstr = ms => new Date(+ms + 6 * 36e5).toISOString().slice(0, 16).replace("T", " ");
+const ST_ICON = { live: "🔴 চলছে", upcoming: "⏳ শীঘ্রই", ended: "✔ শেষ" };
+const PERS = [
+  ["newexam", /(নতুন|সর্বশেষ|লেটেস্ট|latest|new|upcoming).{0,15}(পরীক্ষা|exam|কুইজ)|(পরীক্ষা|exam).{0,15}(নতুন|সর্বশেষ|latest|new)|কোন পরীক্ষা (আছে|চলছে)|আজকের পরীক্ষা|চলমান পরীক্ষা|পরীক্ষার তালিকা|exam list/i, false, async () => {
+    const d = await pApi("list"); if (!d.ok) throw 0;
+    const num = x => parseInt(String(x.id).replace(/\D/g, ""), 10) || 0;
+    let ls = d.exams.filter(x => x.status !== "ended"); if (!ls.length) ls = d.exams.slice();
+    ls.sort((a, b) => num(b) - num(a)); ls = ls.slice(0, 6);
+    if (!ls.length) return { t: "এই মুহূর্তে কোনো পরীক্ষা নেই। নতুন পরীক্ষা যোগ হলে এখানে ও নোটিশে জানানো হবে।", a: [A.go("notices", "📢 নোটিশ")] };
+    return { t: "📝 সর্বশেষ যুক্ত পরীক্ষা:\n" + ls.map((x, i) => `${BN(i + 1)}. ${x.title} — ${ST_ICON[x.status] || ""}${x.status === "upcoming" ? " (শুরু " + BN(dstr(x.start)) + ")" : x.status === "live" ? " (শেষ " + BN(dstr(x.end)) + ")" : ""}${x.paid && x.fee ? " • 🪙" + BN(x.fee) : ""}`).join("\n"), a: [A.go("exams", "📝 পরীক্ষার পাতায় যান")] };
+  }],
+  ["tokens", /(আমার|my).{0,8}(টোকেন|token)|টোকেন.{0,12}(আছে|ব্যালেন্স|বাকি)|token balance|how many tokens (do )?i/i, true, async () => {
+    const d = await pApi("me"); if (!d.ok) throw 0;
+    return { t: "🪙 আপনার বর্তমান টোকেন: " + BN(d.tokens || 0) + "টি।\n(১ টোকেন = ৳" + BN((d.tk && d.tk.price) || 5) + "; পেইড পরীক্ষা/রিসোর্সে একবার ব্যবহার হয়।)", a: [A.fn("mypage", "👤 টোকেন কিনুন / আমার পাতা")] };
+  }],
+  ["results", /(আমার|আমি|my).{0,12}(ফল|রেজাল্ট|র.?্যাংক|র্যাংক|নম্বর|স্কোর|result|rank|score)/i, true, async () => {
+    const d = await pApi("me"); if (!d.ok) throw 0;
+    const h = (d.history || []).slice(0, 5);
+    if (!h.length) return { t: "আপনি এখনো কোনো অনলাইন পরীক্ষা দেননি।", a: [A.go("exams", "📝 পরীক্ষা দিন")] };
+    return { t: "📊 আপনার সাম্প্রতিক ফল:\n" + h.map(x => `• ${x.title}: ${BN(x.score)}/${BN(x.total)} — র‍্যাংক ${BN(x.rank)}/${BN(x.of)}`).join("\n"), a: [A.fn("mypage", "👤 পুরো ইতিহাস দেখুন")] };
+  }],
+  ["fees", /(বকেয়া|ফি.{0,8}বাকি|বাকি.{0,8}ফি|(আমার|my).{0,8}(ফি|বেতন|fee)|my dues?|fee due)/i, true, async () => {
+    const d = await pApi("private"); if (!d.ok) throw 0; if (!d.eligible) return notEnrolled();
+    const f = d.fees, last = (f.rows || []).slice(0, 3);
+    return { t: `💰 ফি-র হিসাব (রোল ${BN(d.roll || "")}):\nমোট ধার্য: ৳${BN(f.due)} • জমা: ৳${BN(f.paid)}\n` + (f.balance > 0 ? "বকেয়া: ৳" + BN(f.balance) : "বকেয়া নেই ✅") + (last.length ? "\n\nসাম্প্রতিক:\n" + last.map(r => `• ${r.month}: ধার্য ৳${BN(r.due)}, জমা ৳${BN(r.paid)}`).join("\n") : ""), a: [A.fn("mypage", "👤 আমার পাতা")] };
+  }],
+  ["att", /(উপস্থিতি|হাজিরা|attendance|কতদিন (আসি|অনুপস্থিত)|absent)/i, true, async () => {
+    const d = await pApi("private"); if (!d.ok) throw 0; if (!d.eligible) return notEnrolled();
+    const a = d.att, m = (a.months || [])[0];
+    return { t: `📅 উপস্থিতি: মোট ${BN(a.total)} ক্লাসের মধ্যে ${BN(a.present)}টিতে উপস্থিত, ${BN(a.absent)}টিতে অনুপস্থিত` + (a.pct != null ? " (" + BN(a.pct) + "%)" : "") + "।" + (m ? `\n\n${m.label}: উপস্থিত ${BN(m.present)}/${BN(m.total)}` + (m.absentDays.length ? "\nঅনুপস্থিত: " + m.absentDays.map(x => BN(x.slice(8))).join(", ") + " তারিখ" : "") : ""), a: [A.fn("mypage", "👤 আমার পাতা")] };
+  }],
+  ["routine", /(আমার|my).{0,8}(রুটিন|ক্লাস)|আজকের ক্লাস|কালকের ক্লাস|আজ কোন ক্লাস|today.{0,8}class|my routine|my schedule/i, true, async () => {
+    const d = await pApi("routine"); if (!d.ok) throw 0;
+    const bd = new Date(Date.now() + 6 * 36e5), dow = bd.getUTCDay();
+    const tom = (dow + 1) % 7, ask = /কাল|tomorrow/i;
+    return { t: "", _build: q => {
+      const day = ask.test(q) ? tom : dow, names = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+      const ls = (d.items || []).filter(x => (x.days || []).indexOf(day) >= 0);
+      return { t: "🗓️ " + (ask.test(q) ? "আগামীকাল" : "আজ") + " (" + names[day] + ") আপনার ক্লাস:\n" + (ls.length ? ls.map(x => `• ${x.time ? x.time + " — " : ""}${x.subject || ""}${x.batch ? " (" + x.batch + ")" : ""}`).join("\n") : "এই দিনে কোনো ক্লাস নেই।"), a: [A.link("🗓️ পুরো রুটিন", "routine.html")] };
+    } };
+  }]
+];
+async function personal(q) {
+  for (const [, re, needAuth, fn] of PERS) {
+    if (!re.test(q)) continue;
+    if (needAuth && !signedIn()) return needSignin();
+    try { const r = await fn(); return r._build ? r._build(q) : r; }
+    catch (e) { return { t: "এখন তথ্য আনতে পারছি না, একটু পরে আবার চেষ্টা করুন।", a: [WA("💬 WhatsApp", "আসসালামু আলাইকুম, ওয়েবসাইটে আমার তথ্য দেখতে সমস্যা হচ্ছে।")] }; }
+  }
+  return null;
+}
+
 // ---- UI ----
 let acts = [];
 function bubble(html, me) {
@@ -237,9 +299,9 @@ function send(q) {
   bubble(E(q), true); inp.value = "";
   busy = true;
   const typing = bubble('<span class="inline-flex gap-1"><i class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce"></i><i class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" style="animation-delay:.15s"></i><i class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" style="animation-delay:.3s"></i></span>', false);
-  setTimeout(() => { typing.remove(); let r; try { r = answer(q); } catch (e) { r = R.fallback(q); } if (r) addBot(r); busy = false; }, 350);
+  personal(q).then(pr => new Promise(res => setTimeout(() => res(pr), 250))).catch(() => null).then(pr => { typing.remove(); let r = pr; if (!r) { try { r = answer(q); } catch (e) { r = R.fallback(q); } } if (r) addBot(r); busy = false; });
 }
-function reset() { log.innerHTML = ""; acts = []; addBot(R.greet()); setChips(["ভর্তি কীভাবে হবে?", "ফি কত?", "অনলাইন পরীক্ষা কীভাবে দেব?", "টোকেন কীভাবে কিনব?", "সোপান ফ্রাইডে কী?", "ঠিকানা ও ফোন নম্বর", "অনলাইন কোর্স আছে?"]); }
+function reset() { log.innerHTML = ""; acts = []; addBot(R.greet()); setChips(["নতুন পরীক্ষা কী কী?", "আমার টোকেন কত?", "আমার বকেয়া কত?", "ভর্তি কীভাবে হবে?", "ফি কত?", "অনলাইন পরীক্ষা কীভাবে দেব?", "টোকেন কীভাবে কিনব?", "সোপান ফ্রাইডে কী?", "ঠিকানা ও ফোন নম্বর", "অনলাইন কোর্স আছে?"]); }
 function openBot() { panel.classList.remove("hidden"); $b("botBtn").setAttribute("aria-expanded", "true"); $b("botBtn").classList.add("hidden"); if (!log.children.length) reset(); setTimeout(() => inp.focus(), 50); }
 function closeBot() { panel.classList.add("hidden"); $b("botBtn").setAttribute("aria-expanded", "false"); $b("botBtn").classList.remove("hidden"); }
 $b("botBtn").addEventListener("click", openBot);
