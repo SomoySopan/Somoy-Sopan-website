@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var st = document.createElement("style");
-  st.textContent = "input.tg-sw{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:50px!important;height:28px!important;border-radius:999px;background:#cbd5e1;border:0;outline:0;cursor:pointer;transition:background .18s;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);margin:0}"
+  st.textContent = "input.tg-sw{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:50px!important;height:28px!important;border-radius:999px;background:#dc2626;border:0;outline:0;cursor:pointer;transition:background .18s;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);margin:0}"
     + "input.tg-sw::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.35);transition:transform .18s}"
     + "input.tg-sw:checked{background:#16a34a}input.tg-sw:checked::before{transform:translateX(22px)}"
     + "input.tg-sw:focus-visible{box-shadow:0 0 0 3px rgba(27,42,166,.35)}input.tg-sw:disabled{opacity:.5}"

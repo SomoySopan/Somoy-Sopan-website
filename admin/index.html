@@ -203,15 +203,15 @@ $("#gOut").addEventListener("click", signOut); $("#out").addEventListener("click
 $("#refresh").addEventListener("click", async () => { if (TEACH) return go(S.tab); S.students = null; const d = await api({ action: "a_overview" }); if (d.ok) S.ov = d; go(S.tab); });
 
 /* ===================== ট্যাব ===================== */
-const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["fee", "💰", "ফি"], ["att", "📅", "উপস্থিতি"], ["more", "⚙️", "আরও"]];
-const TTABS = [["home", "🏠", "হোম"], ["exm", "📝", "পরীক্ষা"], ["dbt", "❓", "ডাউট"], ["more", "⚙️", "আরও"]];
-const TSUB = ["res", "rt", "tnt", "tatt", "qb", "hw"];
+const TABS = [["home", "🏠", "হোম"], ["stu", "👥", "শিক্ষার্থী"], ["att", "📅", "হাজিরা"], ["fee", "💰", "ফি"], ["more", "⚙️", "আরও"]];
+const TTABS = [["home", "🏠", "হোম"], ["exm", "📝", "পরীক্ষা"], ["tatt", "📅", "হাজিরা"], ["hw", "📖", "বাড়ির পড়া"], ["more", "⚙️", "আরও"]];
+const TSUB = ["res", "rt", "tnt", "qb", "dbt"];
 function go(tab, arg) {
-  if (TEACH && !["home", "exm", "qs", "dbt", "more"].concat(TSUB).includes(tab)) tab = "home";
+  if (TEACH && !["home", "exm", "qs", "tatt", "hw", "more"].concat(TSUB).includes(tab)) tab = "home";
   S.tab = tab; sheetClose();
   const act = TEACH ? (tab === "qs" ? "exm" : TSUB.includes(tab) ? "more" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
-  $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map(t => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
+  $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="${i === 2 ? "tb-mid " : ""}py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
   ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
@@ -1494,6 +1494,7 @@ const perfGrid = p => `<div class="grid grid-cols-2 gap-2 mt-3 text-sm">
 function vMoreT() {
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
   $("#view").innerHTML = item("tatt", "📅", "আমার হাজিরা ও পারফরম্যান্স", "মাসে কত দিন এসেছেন ও কাজের হিসাব")
+    + item("dbt", "❓", "ডাউট বক্স", "ভর্তিকৃতদের প্রশ্ন দেখুন ও উত্তর দিন")
     + item("tnt", "📢", "নোটিশ", "শিক্ষার্থীদের জন্য নোটিশ লিখুন — মালিকের অনুমোদনের পর যাবে")
     + item("hw", "📖", "বাসার পড়া ও লেখা", "নিজের বিষয়ে কে পড়া/লেখা করে আসেনি তা টিক দিন ও মন্তব্য করুন")
     + item("qb", "🖨", "প্রশ্নব্যাংক ও প্রশ্নপত্র", "প্রশ্ন জমা দিন, র‍্যান্ডম প্রশ্নপত্র বানান, PDF প্রিন্ট")
@@ -3542,6 +3543,7 @@ init();
 </script>
 <script src="qb.js?v=1" defer></script>
 <script src="prog.js?v=1" defer></script>
+<script src="botbar.js?v=1" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=1" defer></script>
 <script src="tg.js?v=1" defer></script>
