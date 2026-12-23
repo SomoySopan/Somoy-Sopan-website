@@ -11,7 +11,10 @@
     + "#bnBar i{font-style:normal;font-size:22px;line-height:1.1}"
     + "#bnBar>a,#bnBar>button:not(.mid){position:relative;height:56px;justify-content:flex-end}"
     + "#bnBar .on{color:#0b1450;font-weight:800}"
-    + "#bnBar .on i{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle at 35% 25%,#2d3fd0,#0b1450);border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.28),0 10px 20px rgba(15,23,90,.4),inset 0 2px 0 rgba(255,255,255,.35);filter:none}"
+    + "#bnBar .on i,#bnBar .on span{opacity:0}"
+    + "#bnPk{position:absolute;left:0;bottom:22px;width:58px;height:58px;margin-left:-29px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 25%,#2d3fd0,#0b1450);border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.28),0 10px 20px rgba(15,23,90,.4),inset 0 2px 0 rgba(255,255,255,.35);pointer-events:none;transition:left .36s cubic-bezier(.4,.1,.2,1),opacity .2s;opacity:0}"
+    + "#bnPk.v{opacity:1}#bnPk span{font-size:26px;line-height:1;transition:opacity .14s}"
+    + "#bnBar>a:not(.on) span{animation:bnf .28s ease}@keyframes bnf{from{opacity:0}to{opacity:1}}"
     + "#bnBar .mid{position:relative;height:56px;padding:0}"
     + "#bnBar .mid b{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:radial-gradient(circle at 35% 25%,#2d3fd0,#0b1450);border:4px solid #fff;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28),0 10px 20px rgba(15,23,90,.4),inset 0 2px 0 rgba(255,255,255,.35)}"
     + "#bnBar .mid:active b{transform:translateX(-50%) translateY(3px)}"
@@ -33,7 +36,26 @@
     + '<a href="index.html#programs"><i>📚</i><span>কোর্সসমূহ</span></a>';
   document.body.appendChild(nav);
 
-  nav.addEventListener("click", function (e) { var t = e.target.closest("#bnBar>a"); if (!t) return; nav.querySelectorAll(".on").forEach(function (x) { x.classList.remove("on"); }); t.classList.add("on"); });
+  var pk = document.createElement("div"); pk.id = "bnPk"; pk.innerHTML = "<span></span>"; nav.appendChild(pk);
+  var pic = pk.firstChild, links = [].slice.call(nav.querySelectorAll(":scope>a")), ptm = 0, shown = false;
+  function ssg(k, v) { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function xOf(a) { var n = nav.getBoundingClientRect(), r = a.getBoundingClientRect(); return Math.round(r.left - n.left + r.width / 2); }
+  function place(a, anim) {
+    if (!a) { pk.classList.remove("v"); shown = false; return; }
+    var ico = a.querySelector("i").innerHTML;
+    if (!shown || !anim) { pk.style.transition = "none"; pk.style.left = xOf(a) + "px"; pic.innerHTML = ico; void pk.offsetWidth; pk.style.transition = ""; pk.classList.add("v"); shown = true; return; }
+    pk.style.left = xOf(a) + "px"; pic.style.opacity = 0; clearTimeout(ptm); ptm = setTimeout(function () { pic.innerHTML = ico; pic.style.opacity = 1; }, 140);
+  }
+  function init() {
+    var a = nav.querySelector(":scope>a.on"), pi = parseInt(ssg("bn_cur"), 10), ci = links.indexOf(a);
+    if (a && links[pi] && pi !== ci) { pk.style.transition = "none"; pk.style.left = xOf(links[pi]) + "px"; pic.innerHTML = links[pi].querySelector("i").innerHTML; pk.classList.add("v"); shown = true; void pk.offsetWidth; pk.style.transition = ""; setTimeout(function () { place(a, true); }, 60); }
+    else place(a, false);
+    ssg("bn_cur", ci);
+  }
+  nav.addEventListener("click", function (e) { var t = e.target.closest("#bnBar>a"); if (!t) return; nav.querySelectorAll(".on").forEach(function (x) { x.classList.remove("on"); }); t.classList.add("on"); ssg("bn_cur", links.indexOf(t)); place(t, true); });
+  window.addEventListener("resize", function () { place(nav.querySelector(":scope>a.on"), false); });
+  window.addEventListener("pageshow", function () { place(nav.querySelector(":scope>a.on"), false); });
+  setTimeout(init, 30);
   document.getElementById("bnBot").onclick = function () { var b = document.getElementById("botBtn"); if (b) b.click(); };
   var auth = document.getElementById("authBtn");
   var me = document.getElementById("bnMe");
