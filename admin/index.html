@@ -211,7 +211,7 @@ function go(tab, arg) {
   S.tab = tab; sheetClose();
   const act = TEACH ? (tab === "qs" ? "exm" : TSUB.includes(tab) ? "more" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
-  $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="${i === 2 ? "tb-mid " : ""}py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
+  $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
   ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
@@ -3543,7 +3543,7 @@ init();
 </script>
 <script src="qb.js?v=1" defer></script>
 <script src="prog.js?v=1" defer></script>
-<script src="botbar.js?v=1" defer></script>
+<script src="botbar.js?v=2" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=1" defer></script>
 <script src="tg.js?v=1" defer></script>
