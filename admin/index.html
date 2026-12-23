@@ -1327,10 +1327,10 @@ async function vFb() {
   if (!d.ok) return failView(d);
   const cc = { "নতুন": "bg-amber-100 text-amber-800", "দেখান": "bg-emerald-100 text-emerald-800", "লুকান": "bg-slate-200 text-slate-600" };
   $("#view").innerHTML = card(`${h3("💬 শিক্ষার্থীদের মতামত")}<p class="text-sm text-slate-600">"দেখান" চাপলে সাইটের মতামত অংশে শুধু প্রথম নাম, শ্রেণি ও লেখা দেখাবে (১০ মিনিটের মধ্যে)। যা প্রকাশ করতে চান না তা "লুকান" রাখুন।</p>`)
-    + (d.list.length ? d.list.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.cls)}</span> <span class="text-amber-500">${"★".repeat(x.star)}</span></p><span class="shrink-0 text-xs rounded-full px-3 py-1 ${cc[x.status]}">${esc(x.status)}</span></div><p class="text-sm mt-1" style="white-space:pre-line">${esc(x.text)}</p><div class="flex gap-2 mt-3"><button type="button" data-fs="${i}|দেখান" class="${btnS} border-emerald-500 text-emerald-800">✅ দেখান</button><button type="button" data-fs="${i}|লুকান" class="${btnS}">🙈 লুকান</button></div></div>`).join("") : '<p class="text-center text-slate-500 py-10">এখনো কোনো মতামত আসেনি।</p>');
-  $("#view").onclick = async e => {
-    const b = e.target.closest("[data-fs]"); if (!b) return;
-    const [i, st] = b.dataset.fs.split("|"), r = await api({ action: "a_fb_set", id: d.list[+i].id, status: st });
+    + (d.list.length ? d.list.map((x, i) => `<div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3"><div class="flex items-start justify-between gap-2"><p class="font-semibold">${esc(x.name)} <span class="text-xs text-slate-500">${esc(x.cls)}</span> <span class="text-amber-500">${"★".repeat(x.star)}</span></p><span class="shrink-0 text-xs rounded-full px-3 py-1 ${cc[x.status]}">${esc(x.status)}</span></div><p class="text-sm mt-1" style="white-space:pre-line">${esc(x.text)}</p><label class="mt-3 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold"><span>✅ সাইটে দেখানো হবে</span><input type="checkbox" class="tg-sw" data-fsw="${i}" ${x.status === "দেখান" ? "checked" : ""}></label></div>`).join("") : '<p class="text-center text-slate-500 py-10">এখনো কোনো মতামত আসেনি।</p>');
+  $("#view").onchange = async e => {
+    const w = e.target.closest("[data-fsw]"); if (!w) return;
+    const i = w.dataset.fsw, st = w.checked ? "দেখান" : "লুকান", r = await api({ action: "a_fb_set", id: d.list[+i].id, status: st });
     if (!r.ok) return toast(r.error || "হয়নি", true); toast("সংরক্ষিত ✅"); S.ov = null; vFb();
   };
 }
@@ -1345,12 +1345,12 @@ async function vBak(msg) {
       <p class="text-sm mt-3">সর্বশেষ ব্যাকআপ: <b>${last}</b></p>
       ${d.err ? `<p class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">সর্বশেষ চেষ্টায় সমস্যা: ${esc(d.err)}</p>` : ""}
       ${msg ? `<p class="text-sm text-emerald-700 mt-2">${esc(msg)}</p>` : ""}
-      <div class="grid gap-2 mt-3"><button id="bkNow" type="button" class="${btnP}">💾 এখনই ব্যাকআপ নিন</button><button id="bkTg" type="button" class="${btnS} py-2.5">${d.on ? "🔕 স্বয়ংক্রিয় ব্যাকআপ বন্ধ করুন" : "🔔 স্বয়ংক্রিয় ব্যাকআপ চালু করুন"}</button>${d.url ? `<a class="${btnS} py-2.5 text-center" target="_blank" rel="noopener" href="${esc(d.url)}">📂 Drive-এর ফোল্ডার খুলুন</a>` : ""}</div>`)
+      <div class="grid gap-2 mt-3"><button id="bkNow" type="button" class="${btnP}">💾 এখনই ব্যাকআপ নিন</button><label class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold"><span>🔔 স্বয়ংক্রিয় ব্যাকআপ চালু</span><input id="bkTg" type="checkbox" class="tg-sw" ${d.on ? "checked" : ""}></label>${d.url ? `<a class="${btnS} py-2.5 text-center" target="_blank" rel="noopener" href="${esc(d.url)}">📂 Drive-এর ফোল্ডার খুলুন</a>` : ""}</div>`)
     + card(`${h3("কপি থেকে ডেটা ফেরানোর নিয়ম")}
       <ol class="text-sm text-slate-700 list-decimal pl-5 space-y-1"><li>উপরের "Drive-এর ফোল্ডার খুলুন" চেপে সঠিক তারিখের কপিটি খুলুন।</li><li>যে ট্যাবের ডেটা নষ্ট হয়েছে (যেমন "শিক্ষার্থী") তাতে ডান-ক্লিক করে "Copy to → Existing spreadsheet" দিয়ে আপনার মূল Sheet বেছে নিন।</li><li>মূল Sheet-এ আগের ট্যাবটি মুছে নতুন কপির নাম থেকে "Copy of" সরিয়ে আগের নামে রাখুন।</li><li>সন্দেহ হলে নিজে না করে আমাকে জানান।</li></ol>
       <p class="text-xs text-red-700 mt-3">⚠ ফোল্ডারটি কারও সাথে শেয়ার করবেন না — এতে শিক্ষার্থীদের ব্যক্তিগত তথ্য আছে। মাসে একবার একটি কপি ডাউনলোড করে ফোন বা পেনড্রাইভেও রাখুন।</p>`);
   $("#bkNow").onclick = async e => { e.target.disabled = true; e.target.textContent = "কপি হচ্ছে… (একটু সময় লাগতে পারে)"; const r = await api({ action: "a_backup_now" }); if (!r.ok) { toast(r.error || "হয়নি", true); return vBak(); } vBak("✅ ব্যাকআপ নেওয়া হয়েছে।" + (r.pruned ? " পুরনো " + bn(r.pruned) + "টি মুছেছে।" : "")); };
-  $("#bkTg").onclick = async () => { const r = await api({ action: "a_backup_set", on: d.on ? "0" : "1" }); if (!r.ok) { toast(r.error || "হয়নি", true); return; } vBak(r.on ? "স্বয়ংক্রিয় ব্যাকআপ চালু হয়েছে।" : "স্বয়ংক্রিয় ব্যাকআপ বন্ধ।"); };
+  $("#bkTg").onchange = async e => { const r = await api({ action: "a_backup_set", on: e.target.checked ? "1" : "0" }); if (!r.ok) { toast(r.error || "হয়নি", true); return; } vBak(r.on ? "স্বয়ংক্রিয় ব্যাকআপ চালু হয়েছে।" : "স্বয়ংক্রিয় ব্যাকআপ বন্ধ।"); };
 }
 /* ===================== ব্যবহারের সময় ===================== */
 const fmtDur = sec => { sec = Math.round(sec || 0); if (sec < 60) return sec ? "১ মি-এর কম" : "০"; const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return (h ? bn(h) + " ঘ " : "") + (m ? bn(m) + " মি" : ""); };
@@ -1707,7 +1707,7 @@ async function vNtf() {
     + card(`${h3("📲 আমার ফোনে অ্যাডমিন বার্তা")}
       <p class="text-sm text-slate-600">চালু করলে কেউ নতুন সাইন আপ করলে এই ফোনে বার্তা আসবে (নামসহ)। এই বার্তা শিক্ষার্থীরা পায় না।</p>
       <p class="text-sm mt-2">চালু ডিভাইস: <b>${bn(d.adminDevices || 0)}টি</b></p>
-      <div class="grid grid-cols-2 gap-2 mt-3"><button id="admPnOn" type="button" class="${btnP}" ${ready ? "" : "disabled"}>🔔 এই ফোনে চালু</button><button id="admPnOff" type="button" class="${btnS} py-2.5">🔕 বন্ধ করুন</button></div>
+      <label class="rounded-xl border border-slate-200 bg-white px-4 py-3 mt-3 text-sm font-semibold"><span>🔔 এই ফোনে অ্যাডমিন বার্তা</span><input id="admPnSw" type="checkbox" class="tg-sw" ${ready ? "" : "disabled"} ${(() => { try { return localStorage.getItem("adm_push_on") === "1" ? "checked" : ""; } catch (e) { return ""; } })()}></label>
       <button id="admPnTest" type="button" class="${btnP} mt-2 w-full" ${ready ? "" : "disabled"}>🧪 পরীক্ষামূলক নোটিফিকেশন পাঠান</button>
       <p id="admPnMsg" class="text-xs text-slate-500 mt-2"></p>
       <p class="text-xs text-slate-600 mt-2">${d.lastAdminPush ? "সর্বশেষ অ্যাডমিন বার্তা: <b>" + esc(d.lastAdminPush.title || "") + "</b> — " + (d.lastAdminPush.err ? "⚠ " + esc(d.lastAdminPush.err) : "পাঠানো " + bn(d.lastAdminPush.sent || 0) + ", ব্যর্থ " + bn(d.lastAdminPush.fail || 0) + (d.lastAdminPush.removed ? ", মুছে ফেলা ডিভাইস " + bn(d.lastAdminPush.removed) : "")) : "এখনো কোনো অ্যাডমিন বার্তা পাঠানো হয়নি।"}</p>`)
@@ -1736,9 +1736,10 @@ async function vNtf() {
     const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
     return firebase.messaging().getToken({ vapidKey: cfg.vapid, serviceWorkerRegistration: reg });
   };
-  $("#admPnOn").onclick = async () => { admMsg("চালু হচ্ছে…"); try { const t = await admTok(); const r = await api({ action: "a_push_sub", token: t, on: "1" }); if (!r.ok) throw new Error(r.error || "হয়নি"); admMsg("✅ চালু হয়েছে। এখন থেকে নতুন সাইন আপে এই ফোনে বার্তা আসবে।"); } catch (e) { admMsg("⚠ " + (e.message || "চালু করা যায়নি")); } };
+  $("#admPnSw").onchange = async e => { if (!e.target.checked) return admPnOff(); await admPnOn(); };
+  const admPnOn = async () => { admMsg("চালু হচ্ছে…"); try { const t = await admTok(); const r = await api({ action: "a_push_sub", token: t, on: "1" }); if (!r.ok) throw new Error(r.error || "হয়নি"); try { localStorage.setItem("adm_push_on", "1"); } catch (x) {} admMsg("✅ চালু হয়েছে। এখন থেকে নতুন সাইন আপে এই ফোনে বার্তা আসবে।"); } catch (e) { $("#admPnSw").checked = false; admMsg("⚠ " + (e.message || "চালু করা যায়নি")); } };
   $("#admPnTest").onclick = async () => { admMsg("পাঠানো হচ্ছে…"); const r = await api({ action: "a_push_test" }); if (!r.ok) return admMsg("⚠ " + (r.error || "হয়নি")); const i = r.info || {}; admMsg(i.err ? "⚠ " + i.err : (i.devices ? "চালু ডিভাইস " + bn(i.devices) + "টি। পাঠানো " + bn(i.sent || 0) + ", ব্যর্থ " + bn(i.fail || 0) + (i.removed ? ", অচল ডিভাইস মুছেছে " + bn(i.removed) + " (আবার 'এই ফোনে চালু' চাপুন)" : "") + "। ফোনে বার্তা না এলে ফোনের সেটিংস দেখুন।" : "⚠ কোনো অ্যাডমিন ডিভাইস চালু নেই — আগে '🔔 এই ফোনে চালু' চাপুন।")); };
-  $("#admPnOff").onclick = async () => { try { const t = await admTok(); await api({ action: "a_push_sub", token: t, on: "0" }); admMsg("বন্ধ করা হয়েছে।"); } catch (e) { admMsg("⚠ " + (e.message || "হয়নি")); } };
+  const admPnOff = async () => { try { localStorage.setItem("adm_push_on", "0"); } catch (e) {} try { const t = await admTok(); await api({ action: "a_push_sub", token: t, on: "0" }); admMsg("বন্ধ করা হয়েছে।"); } catch (e) { admMsg("⚠ " + (e.message || "হয়নি")); } };
   $("#nfC").onchange = async e => { const r = await api({ action: "a_push_cfg", cls: e.target.checked ? "1" : "0" }); toast(r.ok ? "সংরক্ষিত ✅" : (r.error || "হয়নি"), !r.ok); };
   $("#nfD").onchange = async e => { const r = await api({ action: "a_push_cfg", daily: e.target.checked ? "1" : "0" }); toast(r.ok ? "সংরক্ষিত ✅" : (r.error || "হয়নি"), !r.ok); };
   $("#nfF").onsubmit = async ev => {
@@ -3543,6 +3544,7 @@ init();
 <script src="prog.js?v=1" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=1" defer></script>
+<script src="tg.js?v=1" defer></script>
 <script src="../contrast.js?v=1" defer></script>
 <script>try{localStorage.setItem("ss_nc","1")}catch(e){}</script>
 <script src="../brand.js?v=1" defer></script>
