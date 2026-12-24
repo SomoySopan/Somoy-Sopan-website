@@ -71,3 +71,18 @@
   if (auth) new MutationObserver(sync).observe(auth, { childList: true, characterData: true, subtree: true });
   setInterval(sync, 2000);
 })();
+
+/* শিক্ষার্থীর পাতার হাজিরায় আগের লেবেল "দেরি (উপস্থিত গণ্য)" এখন "ছুটিতে ছিল" — সার্ভার ছুটির দিনগুলো ওই ঘরেই পাঠায় */
+(function () {
+  "use strict";
+  var RE = /^দেরি \(উপস্থিত গণ্য\)/;
+  function fix() {
+    var ps = document.querySelectorAll("p.text-amber-700");
+    for (var i = 0; i < ps.length; i++) {
+      var t = ps[i].textContent || "";
+      if (RE.test(t)) ps[i].textContent = t.replace(RE, "ছুটিতে ছিল (গণনার বাইরে)");
+    }
+  }
+  new MutationObserver(fix).observe(document.documentElement, { childList: true, subtree: true });
+  fix();
+})();

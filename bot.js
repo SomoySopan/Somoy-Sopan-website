@@ -250,7 +250,7 @@ const PERS = [
   ["att", /(উপস্থিতি|হাজিরা|attendance|কতদিন (আসি|অনুপস্থিত)|absent)/i, true, async () => {
     const d = await pApi("private"); if (!d.ok) throw 0; if (!d.eligible) return notEnrolled();
     const a = d.att, m = (a.months || [])[0];
-    return { t: `📅 উপস্থিতি: মোট ${BN(a.total)} ক্লাসের মধ্যে ${BN(a.present)}টিতে উপস্থিত, ${BN(a.absent)}টিতে অনুপস্থিত` + (a.pct != null ? " (" + BN(a.pct) + "%)" : "") + "।" + (m ? `\n\n${m.label}: উপস্থিত ${BN(m.present)}/${BN(m.total)}` + (m.absentDays.length ? "\nঅনুপস্থিত: " + m.absentDays.map(x => BN(x.slice(8))).join(", ") + " তারিখ" : "") : ""), a: [A.fn("mypage", "👤 আমার পাতা")] };
+    return { t: `📅 উপস্থিতি: মোট ${BN(a.total)} ক্লাসের মধ্যে ${BN(a.present)}টিতে উপস্থিত, ${BN(a.absent)}টিতে অনুপস্থিত` + (a.pct != null ? " (" + BN(a.pct) + "%)" : "") + "।" + (m ? `\n\n${m.label}: উপস্থিত ${BN(m.present)}/${BN(m.total)}` + (m.absentDays.length ? "\nঅনুপস্থিত: " + m.absentDays.map(x => BN(x.slice(8))).join(", ") + " তারিখ" : "") + ((m.leaveDays || []).length ? "\nছুটিতে ছিল: " + m.leaveDays.map(x => BN(x.slice(8))).join(", ") + " তারিখ" : "") : ""), a: [A.fn("mypage", "👤 আমার পাতা")] };
   }],
   ["routine", /(আমার|my).{0,8}(রুটিন|ক্লাস)|আজকের ক্লাস|কালকের ক্লাস|আজ কোন ক্লাস|today.{0,8}class|my routine|my schedule/i, true, async () => {
     const d = await pApi("routine"); if (!d.ok) throw 0;
