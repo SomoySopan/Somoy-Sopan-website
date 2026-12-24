@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   if (window.__ssSplash) return; window.__ssSplash = 1;
+  /* শুধু প্রথমবার ঢুকলে (প্রতিবার অ্যাপ/ট্যাব নতুন খুললে); পেজ বদলালে নয় */
+  try { if (sessionStorage.getItem("ss_sp") === "1") return; sessionStorage.setItem("ss_sp", "1"); } catch (e) {}
   var cs = document.currentScript, base = "";
   try { base = cs && cs.src ? cs.src.replace(/[^\/?#]*([?#].*)?$/, "") : ""; } catch (e) {}
   var N = 60, DUR = 1.5, cx = 168.4, cy = 209.6, R1 = 268, R2 = 304;
