@@ -3,7 +3,17 @@
   "use strict";
   if (window.__ssSplash) return; window.__ssSplash = 1;
   /* শুধু প্রথমবার ঢুকলে (প্রতিবার অ্যাপ/ট্যাব নতুন খুললে); পেজ বদলালে নয় */
-  try { if (sessionStorage.getItem("ss_sp") === "1") return; sessionStorage.setItem("ss_sp", "1"); } catch (e) {}
+  var skip = false;
+  try {
+    var now = Date.now(), last = +localStorage.getItem("ss_sp_t") || 0;
+    if (sessionStorage.getItem("ss_sp") === "1" || now - last < 45000) skip = true;   // এই ট্যাবে আগেই এসেছে, অথবা এইমাত্র সাইটেই ছিলেন (পেজ বদল)
+    sessionStorage.setItem("ss_sp", "1");
+    var beat = function () { try { localStorage.setItem("ss_sp_t", String(Date.now())); } catch (e) {} };
+    beat(); setInterval(beat, 5000);
+    window.addEventListener("pagehide", beat);
+    document.addEventListener("visibilitychange", beat);
+  } catch (e) {}
+  if (skip) return;
   var cs = document.currentScript, base = "";
   try { base = cs && cs.src ? cs.src.replace(/[^\/?#]*([?#].*)?$/, "") : ""; } catch (e) {}
   var N = 60, DUR = 1.5, cx = 168.4, cy = 209.6, R1 = 268, R2 = 304;
