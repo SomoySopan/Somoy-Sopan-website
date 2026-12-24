@@ -24,6 +24,7 @@
   st.textContent = ".ss-tl{display:block;margin:0 auto 8px;color:#2a3cbe;background:#fff;border-radius:22%;box-shadow:0 2px 8px rgba(15,23,90,.18);overflow:hidden}"
     + ".ss-tk{opacity:.22;animation:sstk " + DUR + "s linear infinite}"
     + "@keyframes sstk{0%{opacity:1}40%{opacity:.22}100%{opacity:.22}}"
+    + ".ss-lt{font-size:0!important;line-height:0!important}"
     + ".ss-tl.ss-sp{margin:0 auto;width:100%;height:100%}"
     + "@media (prefers-reduced-motion:reduce){.ss-tk{animation-duration:3s}}";
   (document.head || document.documentElement).appendChild(st);
@@ -43,6 +44,8 @@
       var t = el.textContent;
       if (t.length < 80 && RE.test(t) && t.indexOf("আপলোড") < 0) {
         el.setAttribute("data-tl", "1");
+        var tn = el.firstChild, sp = document.createElement("span");
+        sp.className = "ss-lt"; sp.setAttribute("data-tl", "1"); el.replaceChild(sp, tn); sp.appendChild(tn);   // "লোড হচ্ছে…" লেখা দেখা যাবে না (স্ক্রিন-রিডারের জন্য থাকে)
         el.insertAdjacentHTML("afterbegin", window.ssTickLoader(el.className.indexOf("py-") > -1 ? 56 : 40));
       }
     }
