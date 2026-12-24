@@ -4,23 +4,26 @@
   "use strict";
   if (window.ssTickLoader) return;
   var N = 60, DUR = 1.5;
+  var cs = document.currentScript, base = "";
+  try { base = cs && cs.src ? cs.src.replace(/[^\/?#]*([?#].*)?$/, "") : ""; } catch (e) {}
+  var CX = 168.4, CY = 209.6, R1 = 268, R2 = 304;
   function ticks() {
     var h = "";
     for (var i = 0; i < N; i++) {
-      var maj = i % 5 === 0, r1 = maj ? 58 : 68, r2 = 86, a = (i / N) * Math.PI * 2;
-      var x1 = (Math.sin(a) * r1).toFixed(2), y1 = (-Math.cos(a) * r1).toFixed(2), x2 = (Math.sin(a) * r2).toFixed(2), y2 = (-Math.cos(a) * r2).toFixed(2);
-      h += '<line class="ss-tk" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke-width="' + (maj ? 6 : 3) + '" style="animation-delay:-' + (DUR - (i / N) * DUR).toFixed(3) + 's"/>';
+      var maj = i % 5 === 0, r1 = maj ? R1 - 22 : R1 - 6, a = (i / N) * Math.PI * 2;
+      h += '<line class="ss-tk" x1="' + (CX + Math.sin(a) * r1).toFixed(1) + '" y1="' + (CY - Math.cos(a) * r1).toFixed(1) + '" x2="' + (CX + Math.sin(a) * R2).toFixed(1) + '" y2="' + (CY - Math.cos(a) * R2).toFixed(1) + '" stroke-width="' + (maj ? 12 : 6) + '" style="animation-delay:-' + (DUR - (i / N) * DUR).toFixed(3) + 's"/>';
     }
     return h;
   }
   var TK = ticks();
   window.ssTickLoader = function (px) {
-    return '<span class="ss-tl" role="status" aria-label="লোড হচ্ছে" style="width:' + (px || 56) + "px;height:" + (px || 56) + 'px"><svg viewBox="-100 -100 200 200" width="100%" height="100%" stroke="currentColor" aria-hidden="true">' + TK + "</svg></span>";
+    var z = px || 56;
+    return '<span class="ss-tl" role="status" aria-label="লোড হচ্ছে" style="width:' + z + (typeof z === "number" ? "px" : "") + ";height:" + z + (typeof z === "number" ? "px" : "") + '"><svg viewBox="-180 -160 740 740" width="100%" height="100%" stroke="currentColor" aria-hidden="true"><image href="' + base + 'logo-mark.png" x="0" y="0" width="520" height="501"/>' + TK + "</svg></span>";
   };
   var st = document.createElement("style");
-  st.textContent = ".ss-tl{display:block;margin:0 auto 8px;color:#2a3cbe}html.dark .ss-tl,[data-theme=dark] .ss-tl{color:#9aa8ff}"
-    + ".ss-tk{opacity:.16;animation:sstk " + DUR + "s linear infinite}"
-    + "@keyframes sstk{0%{opacity:1}40%{opacity:.16}100%{opacity:.16}}"
+  st.textContent = ".ss-tl{display:block;margin:0 auto 8px;color:#2a3cbe;background:#fff;border-radius:22%;box-shadow:0 2px 8px rgba(15,23,90,.18);overflow:hidden}"
+    + ".ss-tk{opacity:.22;animation:sstk " + DUR + "s linear infinite}"
+    + "@keyframes sstk{0%{opacity:1}40%{opacity:.22}100%{opacity:.22}}"
     + ".ss-tl.ss-sp{margin:0 auto;width:100%;height:100%}"
     + "@media (prefers-reduced-motion:reduce){.ss-tk{animation-duration:3s}}";
   (document.head || document.documentElement).appendChild(st);
