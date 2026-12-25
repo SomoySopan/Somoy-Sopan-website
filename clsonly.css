@@ -1,3 +1,5 @@
 /* শ্রেণি বাছাই শুধু সাইন ইন/নিবন্ধনে ও "আমার পাতা"য়; "ভর্তি চলছে" ব্যানার শুধু হোমে */
 #clsStrip,#clsPick{display:none!important}
 body:not([data-page="index"]) div[role="status"].bg-gold-500{display:none!important}
+html.dark ::placeholder{color:#8f9bbd!important;opacity:1}
+html.dark .text-slate-400,html.dark .text-slate-500,html.dark .text-gray-400,html.dark .text-gray-500{color:#a9b4d0}

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   if (window.__ssContrast) return; window.__ssContrast = 1;
-  var root = document.documentElement, MIN = 3, LIGHT = [229, 233, 245], DARK = [11, 18, 32], BASE = [11, 18, 32];
+  var root = document.documentElement, MIN = 4.5, LIGHT = [229, 233, 245], DARK = [11, 18, 32], BASE = [11, 18, 32];
   var fixed = [];           // [{el, prev, prio}]
   var SKIP = /^(SCRIPT|STYLE|SVG|PATH|IMG|CANVAS|INPUT|TEXTAREA|SELECT|OPTION|NOSCRIPT|IFRAME|VIDEO|AUDIO|HEAD|META|LINK)$/i;
 
@@ -17,7 +17,15 @@
     var layers = [], n = el;
     while (n && n.nodeType === 1) {
       var cs = getComputedStyle(n);
-      if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+      if (cs.backgroundImage && cs.backgroundImage !== "none") {
+        if (/url\(/.test(cs.backgroundImage)) return null;
+        var gm = cs.backgroundImage.match(/rgba?\([^)]+\)/g);          // গ্র্যাডিয়েন্ট: রঙগুলোর গড়
+        if (!gm) return null;
+        var sum = [0, 0, 0], k = 0;
+        gm.forEach(function (g) { var q = parse(g); if (q && q[3] > 0.5) { sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2]; k++; } });
+        if (!k) return null;
+        layers.push([sum[0] / k, sum[1] / k, sum[2] / k, 1]); break;
+      }
       var c = parse(cs.backgroundColor);
       if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
       n = n.parentElement;
@@ -37,6 +45,13 @@
     var a = fg[3]; var eff = [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)];
     if (ratio(eff, bg) >= MIN) return;
     var pick = ratio(LIGHT, bg) >= ratio(DARK, bg) ? LIGHT : DARK;
+    var sat = Math.max(fg[0], fg[1], fg[2]) - Math.min(fg[0], fg[1], fg[2]);
+    if (sat > 50 && a >= 0.99) {                                   // রঙিন লেখা: একই রং ধরে হালকা/গাঢ় করি
+      for (var t = 0.1; t <= 1.001; t += 0.1) {
+        var mx = [fg[0] + (pick[0] - fg[0]) * t, fg[1] + (pick[1] - fg[1]) * t, fg[2] + (pick[2] - fg[2]) * t];
+        if (ratio(mx, bg) >= MIN) { pick = [Math.round(mx[0]), Math.round(mx[1]), Math.round(mx[2])]; break; }
+      }
+    }
     fixed.push({ el: el, prev: el.style.getPropertyValue("color"), prio: el.style.getPropertyPriority("color") });
     el.__cfx = 1;
     el.style.setProperty("color", "rgb(" + pick.join(",") + ")", "important");
