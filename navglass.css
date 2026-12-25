@@ -6,3 +6,12 @@ html.dark header.fixed.top-0>div.max-w-6xl{background:rgba(22,29,62,.78);border-
 @media(max-width:1023px){header.fixed.top-0>div.max-w-6xl .text-2xl{font-size:1.3rem}}
 header.fixed.top-0>#mobileMenu{pointer-events:auto;max-height:calc(100vh - 170px)!important;overflow-y:auto!important;margin:8px auto 0;max-width:72rem;border:1px solid rgba(255,255,255,.92)!important;border-radius:22px;background:rgba(255,255,255,.94)!important;box-shadow:0 12px 30px rgba(20,31,133,.2)}
 html.dark header.fixed.top-0>#mobileMenu{background:rgba(22,29,62,.94)!important;border-color:rgba(255,255,255,.10)!important}
+
+/* পেজ বদলের সময় ওপরের ও নিচের বার জায়গায় থাকবে, শুধু মাঝের অংশ বদলাবে */
+@view-transition{navigation:auto}
+header.fixed.top-0{view-transition-name:sshead}
+#bnBar{view-transition-name:ssbar}
+::view-transition-group(sshead),::view-transition-group(ssbar){animation-duration:0s}
+::view-transition-old(root){animation:ssfo .18s ease both}
+::view-transition-new(root){animation:ssfi .22s ease both}
+@keyframes ssfo{to{opacity:0}}@keyframes ssfi{from{opacity:0}}

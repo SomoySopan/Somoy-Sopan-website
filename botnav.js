@@ -28,7 +28,7 @@
     + '<button type="button" id="bnMe" aria-label="সাইন ইন"><i id="bnIc">👤</i><span id="bnNm">সাইন ইন</span></button>'
     + '<a href="lessons.html" class="' + on("lessons.html") + '"><i>🎬</i><span>লেসন</span></a>'
     + '<button type="button" id="bnBot" aria-label="সোপান বট"><i>🤖</i><span>সোপান বট</span></button>';
-  document.body.appendChild(nav);
+  (document.body||document.documentElement).appendChild(nav);
 
   var pk = document.createElement("div"); pk.id = "bnPk"; nav.appendChild(pk);
   var links = [].slice.call(nav.children).filter(function (x) { return x.tagName === "A"; });
@@ -52,7 +52,7 @@
   window.addEventListener("pageshow", function () { at(nav.querySelector("a.on"), false); });
   setTimeout(init, 30);
   document.getElementById("bnBot").onclick = function () { var b = document.getElementById("botBtn"); if (b) b.click(); };
-  var auth = document.getElementById("authBtn");
+  var auth = null;
   var me = document.getElementById("bnMe");
   me.onclick = function () { var a = document.getElementById("authBtn"); if (a) a.click(); else location.href = "exams.html"; };
   function sync() {
@@ -63,8 +63,9 @@
     me.setAttribute("aria-label", signed ? "আমার পাতা" : "সাইন ইন");
   }
   sync();
-  if (auth) new MutationObserver(sync).observe(auth, { childList: true, characterData: true, subtree: true });
-  setInterval(sync, 2000);
+  function hook() { var a = document.getElementById("authBtn"); if (a && a !== auth) { auth = a; new MutationObserver(sync).observe(a, { childList: true, characterData: true, subtree: true }); sync(); } }
+  hook(); document.addEventListener("DOMContentLoaded", function () { hook(); init(); });
+  setInterval(function () { hook(); sync(); }, 2000);
 })();
 
 /* শিক্ষার্থীর পাতার হাজিরায় আগের লেবেল "দেরি (উপস্থিত গণ্য)" এখন "ছুটিতে ছিল" — সার্ভার ছুটির দিনগুলো ওই ঘরেই পাঠায় */
