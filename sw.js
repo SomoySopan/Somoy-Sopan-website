@@ -1,6 +1,6 @@
 /* সময় সোপান — সার্ভিস ওয়ার্কার। শুধু পাতার কাঠামো (HTML/আইকন) অফলাইনে রাখে।
    API/Google/Firebase অনুরোধ কখনো ক্যাশ হয় না — তাই ব্যক্তিগত তথ্য কোথাও জমা থাকে না। */
-const V = "ss-v8", FILES = ["./icon-192.png", "./icon-512.png"];
+const V = "ss-v9", FILES = ["./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
