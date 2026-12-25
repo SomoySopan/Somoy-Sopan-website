@@ -1,0 +1,63 @@
+/* অ্যাডমিন ও শিক্ষক প্যানেলের নতুন চেহারা — হালকা গ্লাস, গোলাকার কার্ড, ভাসমান বার (তথ্য ও কাজ একই, শুধু দেখতে নতুন)
+   বন্ধ করতে: index.html থেকে এই ফাইলের <link> ও theme2.js-এর <script> লাইন দুটি সরান */
+:root{--t2-navy:#0c1458;--t2-navy2:#141f85;--t2-gold:#f0b000;--t2-gold2:#ffd75a;--t2-ink:#1a2050}
+body{background:radial-gradient(900px 520px at 8% -6%,rgba(240,176,0,.18),transparent 60%),radial-gradient(820px 620px at 104% 8%,rgba(58,79,208,.20),transparent 60%),linear-gradient(180deg,#eef1fb 0%,#f8f5ec 58%,#eef2fb 100%) fixed!important;background-repeat:no-repeat!important;background-size:100% 100%!important;min-height:100vh;color:var(--t2-ink)}
+html{background:#f1f2fa}
+
+/* ওপরের ভাসমান বার */
+#app>header{background:transparent!important;color:var(--t2-navy)!important;padding:calc(env(safe-area-inset-top) + 8px) 12px 0!important}
+#app>header>div{max-width:42rem;background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(255,255,255,.9);border-radius:26px;box-shadow:0 8px 28px rgba(20,31,133,.12);padding:8px 10px!important}
+#app>header .text-gold-400{color:#a87400!important}
+#app>header .text-brand-100,#app>header .text-white{color:#5a6194!important}
+#app>header #adClock,#app>header #adClock *{color:var(--t2-navy)!important}
+#app>header button{background:rgba(12,20,88,.07)!important;color:var(--t2-navy)!important;border-radius:14px!important;box-shadow:none!important}
+#app>header .t2-logo{width:38px;height:38px;border-radius:12px;flex:none;box-shadow:0 3px 10px rgba(12,20,88,.25)}
+
+/* কার্ড: গোলাকার কোণা, নরম ছায়া; সাদা কার্ডে হালকা গ্লাস */
+html body div[class*="rounded-2xl"][class*="border"]:not(.no3d):not([class*="bg-white/"]):not([class*="border-white"]),
+html body div[class*="rounded-3xl"][class*="border"]:not(.no3d),
+html body article[class*="rounded"]:not(.no3d),
+html body button[class*="rounded-2xl"][class*="border"][class*="bg-white"]:not(.no3d){
+  border-radius:24px!important;border-color:rgba(255,255,255,.85)!important;
+  box-shadow:0 10px 30px rgba(20,31,133,.08),inset 0 1px 0 rgba(255,255,255,.9)!important;transform:none!important}
+html body div[class*="rounded-2xl"][class*="border"][class*="bg-white"]:not(.no3d):not([class*="bg-white/"]),
+html body div[class*="rounded-3xl"][class*="border"][class*="bg-white"]:not(.no3d),
+html body article[class*="rounded"][class*="bg-white"]:not(.no3d),
+html body button[class*="rounded-2xl"][class*="border"][class*="bg-white"]:not(.no3d){
+  background:rgba(255,255,255,.66)!important;-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
+#view h3{font-size:1.05rem}
+
+/* বাটন: সমতল, নরম */
+html body button[class*="bg-"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled),
+html body a[class*="bg-"][class*="rounded"]:not(.fixed):not(.no3d):not(.mnav),
+html body button[class*="border-"][class*="rounded"]:not(.fixed):not(#menuBtn):not(.no3d):not(:disabled){
+  box-shadow:0 2px 8px rgba(20,31,133,.10)!important;transform:none!important;border-radius:14px}
+html body button:not(:disabled):active{transform:scale(.97)!important}
+html body button.bg-brand-700,html body a.bg-brand-700{background:linear-gradient(180deg,#1b2aa6,#0f1a6b)!important;box-shadow:0 6px 16px rgba(15,26,107,.32)!important;border-radius:16px}
+
+/* ইনপুট */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.tg-sw),select,textarea{border-radius:14px!important;background:rgba(255,255,255,.82)!important;border-color:rgba(12,20,88,.14)!important}
+
+/* ফিরে-যাওয়া বাটন */
+#backBtn{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);padding:6px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(20,31,133,.10)}
+
+/* নিচের ভাসমান বার: সক্রিয়টি সোনালি গোলাকার পটে চিহ্ন ও লেখাসহ */
+#tabs{background:transparent!important;border:0!important;pointer-events:none;padding:0 12px calc(10px + env(safe-area-inset-bottom))!important}
+#tabs>div{pointer-events:auto;max-width:42rem;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.92);border-radius:30px;box-shadow:0 12px 34px rgba(20,31,133,.22)}
+#tabs>div>button{border-radius:24px;padding:9px 0!important;color:#6b7194!important;font-weight:600;min-width:0}
+#tabs>div>button.font-bold{background:linear-gradient(180deg,var(--t2-gold2),var(--t2-gold))!important;color:var(--t2-navy)!important;font-weight:800;box-shadow:0 6px 14px rgba(240,176,0,.45)!important;animation:t2pop .26s ease}
+@keyframes t2pop{from{transform:scale(.88)}to{transform:scale(1)}}
+#acFab{bottom:96px!important;background:linear-gradient(180deg,#1b2aa6,#0f1a6b)!important;box-shadow:0 8px 22px rgba(15,26,107,.4)!important}
+#view{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+
+/* ডার্ক মোড */
+html.dark body{background:radial-gradient(800px 500px at 8% -6%,rgba(240,176,0,.10),transparent 60%),linear-gradient(180deg,#0b1020,#10162e) fixed!important;color:#e6e9ff}
+html.dark #app>header>div,html.dark #tabs>div,html.dark #backBtn{background:rgba(22,29,62,.78);border-color:rgba(255,255,255,.10)}
+html.dark #app>header,html.dark #app>header #adClock,html.dark #app>header #adClock *,html.dark #app>header button{color:#e6e9ff!important}
+html.dark #app>header .text-brand-100,html.dark #app>header .text-white{color:#a9b2e8!important}
+html.dark body div[class*="bg-white"]:not(.no3d):not([class*="bg-white/"]),html.dark body button[class*="bg-white"]:not(.no3d):not([class*="bg-white/"]),html.dark body article[class*="bg-white"]:not(.no3d){background:rgba(24,31,64,.78)!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(255,255,255,.08)!important;color:#e6e9ff}
+html.dark #view .text-slate-500,html.dark #view .text-slate-600,html.dark #view .text-slate-400{color:#a9b2e8!important}
+html.dark #view .text-brand-800,html.dark #view .text-brand-700{color:#c9d1ff!important}
+html.dark #tabs>div>button{color:#a9b2e8!important}
+html.dark #tabs>div>button.font-bold{color:#0c1458!important}
+html.dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.tg-sw),html.dark select,html.dark textarea{background:rgba(24,31,64,.85)!important;border-color:rgba(255,255,255,.14)!important;color:#e6e9ff}
