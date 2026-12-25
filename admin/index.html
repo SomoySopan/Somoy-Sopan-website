@@ -215,7 +215,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -1835,7 +1835,7 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "bgi", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
@@ -1858,6 +1858,7 @@ function vMore() {
     , item("mark", "🧾", "অফলাইন পরীক্ষার নম্বর", "নম্বর তুলুন ও প্রকাশ করুন")
     , item("exp", "💸", "আয়-ব্যয়ের হিসাব", "মাসের আয়, খরচ ও লাভ — গ্রাফে; আয় ও খরচ যোগ করুন")
     , item("bnr", "🎓", "ভর্তি চলছে ব্যানার", "সাইটের ওপরে ব্যানার চালু/বন্ধ ও লেখা বদলান")
+    , item("bgi", "🖼️", "ব্যাকগ্রাউন্ড ছবি", "প্রতিদিন বদলানো সাইটের পেছনের ছবি আপলোড করুন")
     , item("rep", "📄", "মাসিক রিপোর্ট কার্ড", "অভিভাবকের জন্য ছবি-কার্ড ও WhatsApp বার্তা")
     , item("fb", "💬", "শিক্ষার্থীদের মতামত" + (S.ov && S.ov.fbPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.fbPending)}</b>` : ""), "অনুমোদন দিলে সাইটে দেখানো হয়")
     , item("bak", "💾", "ব্যাকআপ", "প্রতি রাতে Sheet-এর কপি আপনার Drive-এ (সর্বশেষ ৩০টি)")
@@ -1877,7 +1878,7 @@ function vMore() {
     ["stu", "👥", "শিক্ষার্থী ও ফি", ["pay", "tok", "pw", "step", "rep", "wk", "ver", "app", "fb"], (ov.pendingPay || 0) + (ov.verPending || 0) + (ov.newApply || 0) + (ov.fbPending || 0)],
     ["lrn", "📚", "পড়াশোনা", ["exm", "qb", "hwa", "res", "ana", "mark", "pq", "dbt", "cr", "rt"], ov.doubtPending || 0],
     ["tch", "👨‍🏫", "শিক্ষক", ["tah", "th"], 0],
-    ["pr", "📢", "প্রচার ও নোটিশ", ["not", "prog", "ntf", "bnr"], 0],
+    ["pr", "📢", "প্রচার ও নোটিশ", ["not", "prog", "ntf", "bnr", "bgi"], 0],
     ["fin", "💸", "হিসাব ও পরিসংখ্যান", ["exp", "dash"], 0],
     ["set", "⚙️", "নিরাপত্তা ও সেটিংস", ["sec", "bak", "use", "vis"], 0]
   ];
@@ -3549,7 +3550,7 @@ init();
 <script src="../loader.js?v=3" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=1" defer></script>
-<script src="tg.js?v=1" defer></script>
+<script src="bgimg.js?v=1"></script><script src="tg.js?v=1" defer></script>
 <script src="../contrast.js?v=1" defer></script>
 <script>try{localStorage.setItem("ss_nc","1")}catch(e){}</script>
 <script src="../brand.js?v=1" defer></script>

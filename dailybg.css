@@ -1,0 +1,6 @@
+#ssBg{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .8s ease,filter .4s ease;pointer-events:none}
+#ssBg.on{opacity:1}
+html.dark #ssBg{filter:brightness(.55) saturate(.9)}
+html.ss-dbg body{background:transparent!important}
+html.ss-dbg main>section:not(#home):not(.hero-bg){background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .4s ease}
+html.ss-dbg.dark main>section:not(#home):not(.hero-bg){background:rgba(11,18,32,.68)!important}

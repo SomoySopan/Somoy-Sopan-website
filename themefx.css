@@ -1,0 +1,1 @@
+html.ss-tt *,html.ss-tt *::before,html.ss-tt *::after{transition:background-color .4s cubic-bezier(.4,0,.2,1),color .4s cubic-bezier(.4,0,.2,1),border-color .4s cubic-bezier(.4,0,.2,1),box-shadow .4s cubic-bezier(.4,0,.2,1),fill .4s,stroke .4s,filter .4s!important}
