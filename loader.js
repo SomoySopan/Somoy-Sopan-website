@@ -26,9 +26,22 @@
     + "@keyframes sstk{0%{opacity:1}40%{opacity:.22}100%{opacity:.22}}"
     + ".ss-lt{font-size:0!important;line-height:0!important}"
     + ".ss-tl.ss-sp{margin:0 auto;width:100%;height:100%}"
-    + "@media (prefers-reduced-motion:reduce){.ss-tk{animation-duration:3s}}";
+    + ".ss-sk{background:linear-gradient(90deg,#e3e8f4 25%,#f2f5fb 50%,#e3e8f4 75%);background-size:200% 100%;animation:sssh 1.3s ease-in-out infinite;border-radius:8px}"
+    + "html.dark .ss-sk{background:linear-gradient(90deg,#1a2447 25%,#27346a 50%,#1a2447 75%);background-size:200% 100%}"
+    + "@keyframes sssh{0%{background-position:200% 0}100%{background-position:-200% 0}}"
+    + ".ss-skw{display:grid;gap:12px;width:100%;text-align:left}.ss-skc{border-radius:20px;padding:16px;border:1px solid rgba(120,130,170,.22);background:rgba(255,255,255,.55);display:grid;gap:10px}html.dark .ss-skc{background:rgba(24,31,64,.6);border-color:rgba(255,255,255,.08)}"
+    + ".ss-skr{display:flex;gap:12px;align-items:center}.ss-skd{display:inline-block;width:1em;height:1em;vertical-align:-.15em;border-radius:6px}"
+    + "@media (prefers-reduced-motion:reduce){.ss-sk{animation:none}}";
   (document.head || document.documentElement).appendChild(st);
 
+  function bar(w, h) { return '<div class="ss-sk" style="width:' + w + ";height:" + h + 'px"></div>'; }
+  var ADMIN = /\/admin\//.test(location.pathname);
+  function skeleton(one) {
+    var card = ADMIN
+      ? '<div class="ss-skc"><div class="ss-skr"><div class="ss-sk" style="width:42px;height:42px;border-radius:50%;flex:none"></div><div style="flex:1;display:grid;gap:8px">' + bar("60%", 14) + bar("38%", 11) + "</div></div></div>"
+      : '<div class="ss-skc">' + bar("55%", 18) + bar("100%", 12) + bar("84%", 12) + bar("40%", 34) + "</div>";
+    return '<span class="ss-skw" role="status" aria-label="লোড হচ্ছে">' + card + (one ? "" : card + card) + "</span>";
+  }
   var RE = /(^|[\s,])লোড হচ্ছে/;
   function textOnly(el) { return el.childNodes.length === 1 && el.firstChild.nodeType === 3; }
   function fixEl(el) {
@@ -36,7 +49,7 @@
     if (el.classList && el.classList.contains("animate-spin")) {
       el.setAttribute("data-tl", "1"); el.classList.remove("animate-spin");
       el.style.border = "0"; el.style.background = "none";
-      el.innerHTML = window.ssTickLoader("100%").replace('class="ss-tl"', 'class="ss-tl ss-sp"');
+      el.innerHTML = '<span class="ss-sk ss-skd" aria-hidden="true"></span>';
       return;
     }
     var tg = el.tagName;
@@ -46,7 +59,9 @@
         el.setAttribute("data-tl", "1");
         var tn = el.firstChild, sp = document.createElement("span");
         sp.className = "ss-lt"; sp.setAttribute("data-tl", "1"); el.replaceChild(sp, tn); sp.appendChild(tn);   // "লোড হচ্ছে…" লেখা দেখা যাবে না (স্ক্রিন-রিডারের জন্য থাকে)
-        el.insertAdjacentHTML("afterbegin", window.ssTickLoader(el.className.indexOf("py-") > -1 ? 56 : 40));
+        var pc = el.parentNode && el.parentNode.classList, one = !!(pc && (pc.contains("grid") || pc.contains("ss-car")));
+        if (one && el.parentNode.classList.contains("grid") && !pc.contains("ss-car")) el.style.gridColumn = "1 / -1";
+        el.insertAdjacentHTML("afterbegin", skeleton(one));
       }
     }
   }
