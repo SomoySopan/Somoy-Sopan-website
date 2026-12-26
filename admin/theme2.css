@@ -61,3 +61,11 @@ html.dark #view .text-brand-800,html.dark #view .text-brand-700{color:#c9d1ff!im
 html.dark #tabs>div>button{color:#a9b2e8!important}
 html.dark #tabs>div>button.font-bold{color:#0c1458!important}
 html.dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.tg-sw),html.dark select,html.dark textarea{background:rgba(24,31,64,.85)!important;border-color:rgba(255,255,255,.14)!important;color:#e6e9ff}
+
+/* ===== স্ক্রিনের প্রান্তে লাগানো (docked) ===== */
+#app>header{padding:0!important}
+#app>header>div{max-width:none!important;width:100%;margin:0!important;border-radius:0 0 24px 24px;border-width:0 0 1px 0;padding-top:calc(env(safe-area-inset-top) + 4px);box-shadow:0 8px 24px rgba(20,31,133,.14)}
+#tabs{padding:0!important}
+#tabs>div{max-width:none!important;margin:0!important;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 26px rgba(20,31,133,.16)}
+#acFab{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+#view{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}

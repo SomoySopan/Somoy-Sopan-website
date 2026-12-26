@@ -15,3 +15,10 @@ header.fixed.top-0{view-transition-name:sshead}
 ::view-transition-old(root){animation:ssfo .18s ease both}
 ::view-transition-new(root){animation:ssfi .22s ease both}
 @keyframes ssfo{to{opacity:0}}@keyframes ssfi{from{opacity:0}}
+
+/* ===== স্ক্রিনের প্রান্তে লাগানো (docked) ===== */
+header.fixed.top-0{padding:0!important}
+header.fixed.top-0>div.max-w-6xl{max-width:none!important;width:100%;margin:0!important;border-radius:0 0 24px 24px;border-width:0 0 1px 0;height:calc(58px + env(safe-area-inset-top))!important;padding-top:env(safe-area-inset-top);box-shadow:0 8px 24px rgba(20,31,133,.14)}
+@media(min-width:1024px){header.fixed.top-0>div.max-w-6xl{padding-left:max(16px,calc((100vw - 72rem)/2))!important;padding-right:max(16px,calc((100vw - 72rem)/2))!important}}
+main.pt-16{padding-top:calc(70px + env(safe-area-inset-top))!important}
+header.fixed.top-0>#mobileMenu{max-width:none!important;margin:0!important;border-radius:0 0 22px 22px;border-width:0 0 1px 0!important}
