@@ -215,7 +215,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, biz: window.vBiz, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, biz: window.vBiz, eac: window.vEac, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -257,7 +257,8 @@ async function vHome() {
       <button type="button" data-go="att" class="${btnP}">📅 আজকের উপস্থিতি</button>
       <button type="button" data-go="fee" class="${btnP}">💰 ফি জমা নিন</button>
       <button type="button" data-go="not" class="${btnS} py-2.5">📢 নোটিশ লিখুন</button>
-      <button type="button" data-go="exm" class="${btnS} py-2.5">📝 পরীক্ষা ও প্রশ্ন</button></div>`)}
+      <button type="button" data-go="exm" class="${btnS} py-2.5">📝 পরীক্ষা ও প্রশ্ন</button>
+      <button type="button" data-go="eac" class="${btnS} py-2.5 col-span-2">📊 পরীক্ষার কার্যক্রম (আজ ও তারিখভিত্তিক)</button></div>`)}
     ${card(`${h3("ব্যাচ")}${d.batches.length ? d.batches.map(b => `<div class="flex justify-between py-1.5 border-t border-slate-100 first:border-0 text-sm"><span>${esc(b.name)}</span><b>${bn(b.count)} জন</b></div>`).join("") : '<p class="text-sm text-slate-500">কোনো ব্যাচ নেই। শিক্ষার্থী পাতায় ব্যাচ লিখে ভর্তিকৃত করুন।</p>'}`)}
     <p class="text-center text-xs text-slate-400">মোট সাইন আপ: ${bn(d.total)} জন</p>`;
   stRow();
@@ -1835,7 +1836,7 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "bgi", "biz", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["eac", "vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "bgi", "biz", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
@@ -3551,7 +3552,7 @@ init();
 <script src="../loader.js?v=4" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=2" defer></script>
-<script src="bgimg.js?v=1"></script><script src="bizseed.js?v=1"></script><script src="install.js?v=1" defer></script><script src="tg.js?v=1" defer></script>
+<script src="bgimg.js?v=1"></script><script src="bizseed.js?v=1"></script><script src="examact.js?v=1"></script><script src="install.js?v=1" defer></script><script src="tg.js?v=1" defer></script>
 <script src="../contrast.js?v=1" defer></script>
 <script>try{localStorage.setItem("ss_nc","1")}catch(e){}</script>
 <script src="../brand.js?v=1" defer></script>
