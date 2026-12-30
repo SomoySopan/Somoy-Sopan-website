@@ -148,7 +148,7 @@
     for (var i = 0; i < 9; i++) { var d = D.createElement("i"), a = Math.PI * 2 * i / 9 + Math.random() * .5, k = 22 + Math.random() * 26; d.className = "mc-drop"; d.style.left = cx + "px"; d.style.top = cy + "px"; d.style.setProperty("--dx", Math.cos(a) * k + "px"); d.style.setProperty("--dy", Math.sin(a) * k - 10 + "px"); D.body.appendChild(d); setTimeout(function (x) { x.remove(); }, 800, d); }
   }, true);
 
-  function init() { scan(); pill(); watchOpen("mobileMenu"); watchOpen("sheet", "#sheetBody"); }
+  function init() { scan(); watchOpen("mobileMenu"); watchOpen("sheet", "#sheetBody"); }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
   setTimeout(init, 1200); setTimeout(init, 3500);
 })();
