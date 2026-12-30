@@ -1,0 +1,12 @@
+/* মোবাইল/ট্যাবলেট: মেনু-বাটন বামে, ব্র্যান্ড (লোগো+নাম) ঠিক মাঝখানে */
+@media (max-width:1023.98px){
+  header.fixed > div.max-w-6xl{position:relative}
+  header.fixed > div.max-w-6xl > a:first-child{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
+  header.fixed > div.max-w-6xl > div.shrink-0{display:contents}
+  header.fixed #menuBtn{order:-1;margin-right:auto}
+  header.fixed #authBtn{margin-left:auto;position:relative;z-index:2}
+  header.fixed #menuBtn{position:relative;z-index:2}
+  #mobileMenu{border-right:1px solid #e2e8f0}
+}
+.ssc-sub{padding-left:14px;border-left:3px solid #f2c14e;margin:2px 0 6px 10px}.ssc-sub[hidden]{display:none}
+.ssc-main,.ssc-opt{cursor:pointer;background:none;border:0}.ssc-opt{font-size:.95em;padding-top:10px;padding-bottom:10px}
