@@ -6,6 +6,34 @@
   var last = { x: innerWidth / 2, y: innerHeight, t: null };
   D.addEventListener("pointerdown", function (e) { last.x = e.clientX; last.y = e.clientY; last.t = e.target; }, true);
 
+
+  /* গতি: খোলা (সবার জন্য এক) তথ্য ব্রাউজারে অল্প সময় ক্যাশ — আগে দেখিয়ে পেছনে নতুনটা আনে। ব্যক্তিগত/টোকেনসহ অনুরোধ কখনো নয়। */
+  (function () {
+    var of0 = window.fetch; if (!of0 || !window.localStorage) return;
+    var TTL = { notices: 120, progs: 300, list: 45, fb_public: 600, honor: 600 };
+    window.fetch = function (input, init) {
+      try {
+        var u = new URL(typeof input === "string" ? input : input.url, location.href), a = u.searchParams.get("action"), m = (init && init.method || "GET").toUpperCase();
+        if (m !== "GET" || u.hostname !== "script.google.com" || !TTL[a]) return of0.apply(this, arguments);
+        var ok = true; u.searchParams.forEach(function (v, k) { if (k !== "action" && k !== "_") ok = false; });
+        if (!ok) return of0.apply(this, arguments);
+        var key = "ss_c_" + a, c = null; try { c = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+        var age = c ? (Date.now() - c.t) / 1000 : 1e9, args = arguments, self = this;
+        var net = function () { return of0.apply(self, args).then(function (r) { r.clone().text().then(function (tx) { if (tx && tx.length < 400000 && /"ok"\s*:\s*true/.test(tx.slice(0, 200))) { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), b: tx })); } catch (e) {} } }).catch(function () {}); return r; }); };
+        if (c && age < TTL[a]) { if (age > TTL[a] / 3) net().catch(function () {}); return Promise.resolve(new Response(c.b, { status: 200, headers: { "Content-Type": "application/json" } })); }
+        return net();
+      } catch (e) { return of0.apply(this, arguments); }
+    };
+  })();
+  /* গতি: ছবি লেজি-লোড (স্ক্রলের কাছাকাছি এলে নামে) */
+  function lazyImgs(root) {
+    (root.querySelectorAll ? root.querySelectorAll("img:not([loading])") : []).forEach(function (im) {
+      if (im.closest("#ssSplash,header,#bnBar") || im.getAttribute("fetchpriority") === "high") return;
+      im.loading = "lazy"; im.decoding = "async";
+    });
+  }
+  lazyImgs(D); new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.tagName === "IMG") lazyImgs({ querySelectorAll: function () { return [n]; } }); else lazyImgs(n); } }); }); }).observe(D.documentElement, { childList: true, subtree: true });
+
   /* ২ স্কেলেটন হ্যান্ডঅফ: নতুন কনটেন্ট ধীরে ফুটে ওঠে */
   var roots = "#view,#examGrid,#crGrid,#resGrid,#rtGrid,#lsGrid,#programCards,#programSoon,#mentors,#sheetBody";
   function watch(el) {
