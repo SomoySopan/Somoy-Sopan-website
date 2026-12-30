@@ -180,13 +180,14 @@ async function enterApp() {
   if (!d.ok) { if (d.code === "need2fa") return; $("#gateMsg").textContent = d.error || "লোড করা যায়নি।"; $("#gOut").classList.remove("hidden"); return; }
   document.querySelector("header .text-gold-400").textContent = "অ্যাডমিন";
   S.ov = d; $("#who").textContent = user.email; $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
-  go(S.tab || "home");
+  go(S.tab || savedTab() || "home");
 }
+function savedTab() { try { const t = localStorage.getItem("ss_adm_tab"); return t && t !== "qs" && /^[a-z0-9_]{2,12}$/i.test(t) ? t : ""; } catch (e) { return ""; } }
 function enterTeacher() {
   const hd = document.querySelector("header .text-gold-400"); if (hd) hd.textContent = "শিক্ষক";
   S.ov = null; S.tab = "home"; $("#who").textContent = (TEACH.name || "") + " • " + (TEACH.subjects || []).join(", ");
   $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
-  go("home");
+  go(savedTab() || "home");
 }
 $("#gCodeGo").addEventListener("click", async () => {
   const b = $("#gCodeGo"), er = $("#gCodeErr"); er.classList.add("hidden"); b.disabled = true;
@@ -211,11 +212,12 @@ const TSUB = ["res", "rt", "tnt", "qb", "dbt"];
 function go(tab, arg) {
   if (TEACH && !["home", "exm", "qs", "tatt", "hw", "more"].concat(TSUB).includes(tab)) tab = "home";
   S.tab = tab; sheetClose();
+  try { if (tab !== "qs") localStorage.setItem("ss_adm_tab", tab); } catch (e) {}
   const act = TEACH ? (tab === "qs" ? "exm" : TSUB.includes(tab) ? "more" : tab) : SUBTABS.includes(tab) || tab === "exm" ? "more" : tab;
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  ({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, eac: window.vEac, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab](arg);
+  (({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, eac: window.vEac, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab] || (TEACH ? vHomeT : vHome))(arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
