@@ -1,6 +1,7 @@
 /* সাপোর্ট চ্যাট (শিক্ষার্থী ↔ অ্যাডমিন): যাচাই কোড ও সাধারণ প্রশ্ন। শুধু সাইন-ইন করা ব্যবহারকারীর নিজের কথোপকথন। */
 (function () {
   "use strict";
+  if (!/(^|\/)routine(\.html)?$/.test(location.pathname)) return; /* শুধু "আমার পাতা" (routine) পেজে */
   if (window.__supchat) return; window.__supchat = 1;
   var D = document, api = function () { return (typeof CONFIG !== "undefined" && CONFIG.examApi) || ""; };
   var user = function () { try { return typeof au !== "undefined" && au.user ? au.user : null; } catch (e) { return null; } };
