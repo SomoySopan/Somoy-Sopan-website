@@ -10,3 +10,16 @@
 }
 .ssc-sub{padding-left:14px;border-left:3px solid #f2c14e;margin:2px 0 6px 10px}.ssc-sub[hidden]{display:none}
 .ssc-main,.ssc-opt{cursor:pointer;background:none;border:0}.ssc-opt{font-size:.95em;padding-top:10px;padding-bottom:10px}
+/* ওভারল্যাপ ঠেকাতে: ছোট ডিভাইসে ব্র্যান্ড ও ডানের চিপ ছোট */
+@media (max-width:1023.98px){
+  header.fixed > div.max-w-6xl{padding-left:8px;padding-right:8px;gap:4px}
+  header.fixed > div.max-w-6xl > a:first-child{gap:4px;max-width:46vw}
+  header.fixed > div.max-w-6xl > a:first-child img{width:30px!important;height:30px!important}
+  header.fixed > div.max-w-6xl > a:first-child span.text-2xl{font-size:17px!important;white-space:nowrap}
+  header.fixed > div.max-w-6xl > a:first-child span.mt-1,header.fixed > div.max-w-6xl > a:first-child span.text-slate-500{display:none!important}
+  header.fixed .tc-wrap{gap:3px!important}
+  header.fixed .tc-chip{height:30px!important;padding:0 7px!important;font-size:12px!important;gap:3px!important}
+  header.fixed .tc-coin{width:18px!important;height:18px!important;font-size:10px!important}
+  header.fixed #ssSndBtn{width:30px!important;height:30px!important;min-width:0!important;padding:0!important;font-size:14px!important}
+  header.fixed #authBtn{padding:4px 8px!important;font-size:12px!important}
+}
