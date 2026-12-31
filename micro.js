@@ -99,7 +99,7 @@
   var lastBtn = null, lastT = 0, inflight = new Map();
   D.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button,input[type=submit]");
-    if (b && !b.closest("#tabs,#bnBar,nav") && !b.dataset.noprog && (b.type === "submit" || /সাবমিট|জমা|পাঠান|আবেদন|সংরক্ষণ|সেভ|save|submit|send/iu.test(b.textContent || b.value || ""))) { lastBtn = b; lastT = Date.now(); }
+    if (b && !b.closest("#tabs,#bnBar,nav") && !b.dataset.noprog && (b.type === "submit" || /সাবমিট|জমা|পাঠান|আবেদন|সংরক্ষণ|সেভ|যোগ|আপডেট|হালনাগাদ|অনুমোদন|প্রকাশ|নিশ্চিত|তৈরি|পরিবর্তন|বাতিল|প্রত্যাখ্যান|যাচাই|দিন|করুন|save|add|update|approve|publish|create|confirm|apply|submit|send/iu.test(b.textContent || b.value || ""))) { lastBtn = b; lastT = Date.now(); }
   }, true);
   var of = window.fetch;
   if (of && !RM) window.fetch = function () {
