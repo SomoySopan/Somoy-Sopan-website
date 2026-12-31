@@ -99,14 +99,14 @@
   var lastBtn = null, lastT = 0, inflight = new Map();
   D.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button,input[type=submit]");
-    if (b && !b.closest("#tabs,#bnBar,nav") && !b.dataset.noprog) { lastBtn = b; lastT = Date.now(); }
+    if (b && !b.closest("#tabs,#bnBar,nav") && !b.dataset.noprog && (b.type === "submit" || /সাবমিট|জমা|পাঠান|আবেদন|submit|send/iu.test(b.textContent || b.value || ""))) { lastBtn = b; lastT = Date.now(); }
   }, true);
   var of = window.fetch;
   if (of && !RM) window.fetch = function () {
     var b = lastBtn && Date.now() - lastT < 500 ? lastBtn : null, p = of.apply(this, arguments);
     if (b && !b.classList.contains("mc-busy")) {
       lastBtn = null; b.classList.add("mc-busy");
-      var done = function (ok) { setTimeout(function () { b.classList.remove("mc-busy"); if (ok) { b.classList.add("mc-ok"); setTimeout(function () { b.classList.remove("mc-ok"); }, 750); } }, 120); };
+      var done = function (ok) { b.classList.add("mc-full"); setTimeout(function () { b.classList.remove("mc-busy", "mc-full"); if (ok) { b.classList.add("mc-ok"); setTimeout(function () { b.classList.remove("mc-ok"); }, 750); } }, 240); };
       p.then(function (r) { done(r && r.ok !== false); }, function () { done(false); });
     }
     return p;
