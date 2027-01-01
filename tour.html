@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>কোচিং ঘুরে দেখুন — সময় সোপান</title><meta name="theme-color" content="#0f175a">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#0b1040;color:#fff;font-family:system-ui,'Noto Sans Bengali',sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}#cv:active{cursor:grabbing}
+#hs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.hs{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;font:600 12px inherit;text-shadow:0 1px 4px #000;cursor:pointer;will-change:transform}
+.hs .ar{width:58px;height:58px;border-radius:50%;background:rgba(246,196,69,.92);color:#1a2050;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 16px #0008;border:3px solid #fff;animation:hb 1.8s ease-in-out infinite;transform-origin:center}
+.hs.back .ar{background:rgba(255,255,255,.92);width:46px;height:46px;font-size:24px}@keyframes hb{50%{box-shadow:0 6px 16px #0008,0 0 0 10px #f6c44544}}
+.top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(#0b1040ee,#0b104000);z-index:5}
+.top a,.top button{background:#ffffff22;backdrop-filter:blur(6px);color:#fff;border:0;border-radius:999px;padding:8px 13px;font-size:14px;text-decoration:none}
+.top b{flex:1;font-size:15px;text-align:center;text-shadow:0 1px 4px #000}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0b104000,#0b1040f0 40%);text-align:center}
+.desc{font-size:14px;margin:0 auto 8px;max-width:420px;min-height:18px;text-shadow:0 1px 4px #000}
+.nv{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.nv button{background:#f6c445;color:#1a2050;border:0;border-radius:999px;padding:11px 20px;font-size:15px;font-weight:700}.nv button.g{background:#ffffff26;color:#fff}.nv button:disabled{opacity:.35}
+#list{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;color:#14171c;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:60vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s}
+#list.on{transform:none}#list h3{margin:0 0 8px;color:#14257a}#list button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#f3f4f8;border:0;border-radius:12px;padding:11px;margin-bottom:6px;font-size:15px;color:#14171c}#list button.cur{background:#e0e7ff;font-weight:700}#list button i{font-style:normal;background:#14257a;color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+#fade{position:fixed;inset:0;background:#0b1040;opacity:0;pointer-events:none;transition:opacity .28s;z-index:4}#ld{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:#000a;padding:8px 14px;border-radius:12px;font-size:13px;display:none}
+#hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#000a;padding:8px 14px;border-radius:999px;font-size:13px;transition:opacity .6s}
+#ed{position:fixed;right:8px;top:62px;z-index:9;background:#000b;padding:8px;border-radius:10px;font-size:12px;display:none}
+</style></head><body>
+<canvas id="cv"></canvas><div id="hs"></div><div id="fade"></div><div id="ld">লোড হচ্ছে…</div>
+<div class="top"><a href="index.html">← সাইট</a><b id="nm">কোচিং ঘুরে দেখুন</b><button id="lb">📍 স্থান</button></div>
+<div id="hint">আঙুল টেনে চারদিক দেখুন • তীরে চেপে এগোন</div><div id="ed"></div>
+<div class="bar"><p class="desc" id="ds"></p><div class="nv"><button id="bk" class="g">⬇ পিছোন</button><button id="fw">⬆ এগোন</button></div></div>
+<div id="list"></div>
+<script>
+(function(){
+"use strict";
+var D=Math.PI/180,cv=document.getElementById("cv"),gl=cv.getContext("webgl",{antialias:true})||cv.getContext("experimental-webgl");
+var T=null,byId={},cur=null,yaw=0,pit=0,fov=80,tex=null,busy=false,edit=/[?&]edit=1/.test(location.search);
+var $=function(i){return document.getElementById(i)};
+if(!gl){$("nm").textContent="আপনার ফোনে ৩৬০° ভিউ চলছে না";}
+/* ---- WebGL গোলক ---- */
+var vs="attribute vec3 p;attribute vec2 t;uniform mat4 m;varying vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}";
+var fs="precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v);}";
+function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+var pr,buf,ib,nI,loc={};
+if(gl){pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+var P=[],U=[],I=[],X=48,Y=32,i,j;
+for(j=0;j<=Y;j++)for(i=0;i<=X;i++){var th=j/Y*Math.PI,ph=(i/X-.5)*2*Math.PI;P.push(Math.sin(th)*Math.sin(ph),Math.cos(th),-Math.sin(th)*Math.cos(ph));U.push(i/X,j/Y)}
+for(j=0;j<Y;j++)for(i=0;i<X;i++){var a=j*(X+1)+i,b=a+X+1;I.push(a,b,a+1,b,b+1,a+1)}
+nI=I.length;buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW);
+var bt=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bt);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(U),gl.STATIC_DRAW);
+ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);
+loc.p=gl.getAttribLocation(pr,"p");loc.t=gl.getAttribLocation(pr,"t");loc.m=gl.getUniformLocation(pr,"m");
+gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);
+gl.bindBuffer(gl.ARRAY_BUFFER,bt);gl.enableVertexAttribArray(loc.t);gl.vertexAttribPointer(loc.t,2,gl.FLOAT,false,0,0);}
+/* দিক: yaw=0 → সামনে (-z দিক), ডানে ঘুরলে yaw বাড়ে */
+function dir(y,p){return[Math.sin(y*D)*Math.cos(p*D),Math.sin(p*D),-Math.cos(y*D)*Math.cos(p*D)]}
+function basis(){var fw=dir(yaw,pit),cy=Math.cos(yaw*D),sy=Math.sin(yaw*D),rt=[cy,0,sy];
+var up=[rt[1]*fw[2]-rt[2]*fw[1],rt[2]*fw[0]-rt[0]*fw[2],rt[0]*fw[1]-rt[1]*fw[0]];return{fw:fw,rt:rt,up:up}}
+function draw(){if(!gl||!tex)return;var dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+gl.viewport(0,0,w,h);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+var f=1/Math.tan(fov*D/2),a=w/h,B=basis(),rt=B.rt,up=B.up,fw=B.fw;
+var m=new Float32Array([rt[0]*f/a,up[0]*f,0,fw[0], rt[1]*f/a,up[1]*f,0,fw[1], rt[2]*f/a,up[2]*f,0,fw[2], 0,0,0,0]);
+gl.uniformMatrix4fv(loc.m,false,m);gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_SHORT,0);}
+/* ---- স্ক্রিনে প্রজেক্ট (হটস্পটের জন্য) ---- */
+function proj(y,p){var d=dir(y,p),B=basis(),fw=B.fw,rt=B.rt,up=B.up;
+var z=d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2];if(z<=0.05)return null;var x=d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2],yy=d[0]*up[0]+d[1]*up[1]+d[2]*up[2];
+var w=cv.clientWidth,h=cv.clientHeight,f=1/Math.tan(fov*D/2);return[w/2+x/z*f*h/2,h/2-yy/z*f*h/2,z]}
+/* ---- টেক্সচার ---- */
+function placeholder(st,idx){var c=document.createElement("canvas");c.width=2048;c.height=1024;var g=c.getContext("2d");
+var gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,"#34408f");gr.addColorStop(.5,"#8e9ad8");gr.addColorStop(1,"#39406a");g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+g.strokeStyle="#ffffff44";g.lineWidth=2;for(var i=0;i<=16;i++){g.beginPath();g.moveTo(i*128,0);g.lineTo(i*128,1024);g.stroke()}for(i=0;i<=8;i++){g.beginPath();g.moveTo(0,i*128);g.lineTo(2048,i*128);g.stroke()}
+g.fillStyle="#fff";g.textAlign="center";g.font="bold 64px sans-serif";[0,512,1024,1536].forEach(function(x,k){g.fillText(st.name,x+256,470);g.font="30px sans-serif";g.fillText(["সামনে","ডান","পেছনে","বাম"][k]+" • ছবি এখনো যোগ হয়নি",x+256,530);g.font="bold 64px sans-serif"});return c}
+function loadTex(st,idx){return new Promise(function(ok){var fin=function(src){var w=src.width||src.naturalWidth,h=src.height||src.naturalHeight,mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),s=src;
+if(w>mx){var c=document.createElement("canvas");c.width=mx;c.height=Math.round(h*mx/w);c.getContext("2d").drawImage(src,0,0,c.width,c.height);s=c}
+else if((w&(w-1))||(h&(h-1))){var c2=document.createElement("canvas");c2.width=Math.min(2048,1<<Math.floor(Math.log2(w)));c2.height=c2.width/2;c2.getContext("2d").drawImage(src,0,0,c2.width,c2.height);s=c2}
+var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,s);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);ok(t)};
+var im=new Image();im.onload=function(){fin(im)};im.onerror=function(){fin(placeholder(st,idx))};im.src=st.img})}
+var cache={};function preload(id){var st=byId[id];if(!st||cache[id])return;cache[id]=loadTex(st,0)}
+/* ---- হটস্পট ---- */
+var hsEl=$("hs");function buildHS(st){hsEl.innerHTML="";st._hs=[];
+var links=[];var fy=st.fwd||0;
+if(st.next)links.push({to:st.next,yaw:fy,pit:-22,t:"⬆",cls:"",label:(byId[st.next]||{}).name||""});
+if(st.prev)links.push({to:st.prev,yaw:st.back!==undefined?st.back:fy+180,pit:-22,t:"⬇",cls:"back",label:"পিছোন"});
+(st.links||[]).forEach(function(l){links.push({to:l.to,yaw:l.yaw,pit:l.pitch===undefined?-15:l.pitch,t:l.icon||"➜",cls:"",label:l.label||""})});
+links.forEach(function(l){var b=document.createElement("button");b.className="hs "+l.cls;b.innerHTML="<span class='ar'>"+l.t+"</span><span>"+(l.label||"")+"</span>";b.onclick=function(e){e.stopPropagation();go(l.to)};hsEl.appendChild(b);l.el=b;st._hs.push(l)})}
+function place(){if(!cur)return;(cur._hs||[]).forEach(function(l){var p=proj(l.yaw,l.pit);if(!p){l.el.style.display="none";return}l.el.style.display="flex";var sc=Math.max(.6,Math.min(1.3,1.2/p[2]));l.el.style.transform="translate("+(p[0]-29)+"px,"+(p[1]-29)+"px) scale("+sc+")"});
+if(edit)$("ed").innerHTML="yaw "+Math.round(((yaw%360)+360)%360)+"° • pitch "+Math.round(pit)+"°"}
+/* ---- নেভিগেশন ---- */
+function setUI(st){$("nm").textContent=st.name;$("ds").textContent=st.desc||"";$("fw").disabled=!st.next;$("bk").disabled=!st.prev;
+document.querySelectorAll("#list button").forEach(function(b){b.classList.toggle("cur",b.dataset.id===st.id)});buildHS(st)}
+function go(id,first){var st=byId[id];if(!st||busy)return;busy=true;var fade=$("fade");
+if(!first){fade.style.opacity=".85";}
+$("ld").style.display=cache[id]?"none":"block";
+(cache[id]=cache[id]||loadTex(st,0)).then(function(t){
+ var run=function(){tex=t;cur=st;if(!first){var ny=st.fwd||0,keep=true;}setUI(st);$("ld").style.display="none";fade.style.opacity="0";
+  if(st.next)preload(st.next);if(st.prev)preload(st.prev);
+  try{history.replaceState(null,"","?s="+id+(edit?"&edit=1":""))}catch(e){}busy=false};
+ first?run():setTimeout(run,220)})}
+$("fw").onclick=function(){if(cur&&cur.next)go(cur.next)};$("bk").onclick=function(){if(cur&&cur.prev)go(cur.prev)};
+$("lb").onclick=function(){$("list").classList.toggle("on")};cv.addEventListener("click",function(){$("list").classList.remove("on")});
+/* ---- ইনপুট ---- */
+var ptr={},last=null,pd=0;
+cv.addEventListener("pointerdown",function(e){cv.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];last=null;$("hint").style.opacity=0});
+cv.addEventListener("pointermove",function(e){if(!ptr[e.pointerId])return;var ids=Object.keys(ptr),o=ptr[e.pointerId];
+if(ids.length===2){var a=ptr[ids[0]],b=ptr[ids[1]],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);ptr[e.pointerId]=[e.clientX,e.clientY];a=ptr[ids[0]];b=ptr[ids[1]];var d1=Math.hypot(a[0]-b[0],a[1]-b[1]);fov=Math.max(35,Math.min(100,fov-(d1-d0)*.15));return}
+var k=fov/cv.clientHeight;yaw-=(e.clientX-o[0])*k;pit=Math.max(-85,Math.min(85,pit+(e.clientY-o[1])*k));ptr[e.pointerId]=[e.clientX,e.clientY]});
+var up_=function(e){delete ptr[e.pointerId]};cv.addEventListener("pointerup",up_);cv.addEventListener("pointercancel",up_);
+cv.addEventListener("wheel",function(e){e.preventDefault();fov=Math.max(35,Math.min(100,fov+e.deltaY*.05))},{passive:false});
+document.addEventListener("keydown",function(e){if(e.key==="ArrowUp")$("fw").click();if(e.key==="ArrowDown")$("bk").click();if(e.key==="ArrowLeft")yaw-=8;if(e.key==="ArrowRight")yaw+=8});
+/* ---- শুরু ---- */
+function loop(){draw();place();requestAnimationFrame(loop)}
+if(edit)$("ed").style.display="block";
+fetch("tour/tour.json?v="+Date.now()).then(function(r){return r.json()}).then(function(j){T=j;j.stops.forEach(function(s){byId[s.id]=s});
+ $("list").innerHTML="<h3>📍 কোথায় যেতে চান?</h3>"+j.stops.map(function(s,i){return "<button data-id='"+s.id+"'><i>"+(i+1)+"</i>"+s.name+"</button>"}).join("");
+ document.querySelectorAll("#list button").forEach(function(b){b.onclick=function(){$("list").classList.remove("on");go(b.dataset.id)}});
+ var m=location.search.match(/[?&]s=([\w-]+)/),sid=m&&byId[m[1]]?m[1]:j.start;yaw=(byId[sid].fwd||0);go(sid,true);loop();setTimeout(function(){$("hint").style.opacity=0},5000)});
+})();
+</script></body></html>

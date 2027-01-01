@@ -1,0 +1,11 @@
+{
+  "title": "সময় সোপান — কোচিং ঘুরে দেখুন",
+  "start": "gate",
+  "stops": [
+    { "id": "gate", "name": "প্রধান গেট", "img": "tour/01.jpg", "fwd": 0, "next": "stair-bottom", "desc": "সময় সোপানে স্বাগতম! সামনে এগোলে সিঁড়ি।" },
+    { "id": "stair-bottom", "name": "সিঁড়ির নিচে", "img": "tour/02.jpg", "fwd": 0, "prev": "gate", "next": "stair-top", "desc": "সিঁড়ি বেয়ে উপরে উঠুন।" },
+    { "id": "stair-top", "name": "সিঁড়ির উপরে", "img": "tour/03.jpg", "fwd": 0, "prev": "stair-bottom", "next": "corridor" },
+    { "id": "corridor", "name": "করিডর", "img": "tour/04.jpg", "fwd": 0, "prev": "stair-top", "next": "class1" },
+    { "id": "class1", "name": "ক্লাসরুম", "img": "tour/05.jpg", "fwd": 0, "prev": "corridor", "desc": "এখানে ক্লাস হয়।" }
+  ]
+}

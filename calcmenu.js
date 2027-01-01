@@ -14,6 +14,9 @@
   }
   function init() {
     var mm = document.querySelector("#mobileMenu > div"), dm = document.getElementById("moreMenu");
+    function tl(cls) { var a = document.createElement("a"); a.href = "tour.html"; a.className = cls + " ssc-tour"; a.textContent = "🏫 কোচিং ঘুরে দেখুন"; return a; }
+    if (mm && !mm.querySelector(".ssc-tour")) mm.appendChild(tl("mnav px-3 py-3 rounded-lg hover:bg-brand-50 block"));
+    if (dm && !dm.querySelector(".ssc-tour")) dm.appendChild(tl("block w-full text-left px-4 py-2 text-sm hover:bg-slate-50"));
     if (mm && !mm.querySelector(".ssc-wrap")) mm.appendChild(block("mnav px-3 py-3 rounded-lg hover:bg-brand-50 text-left w-full"));
     if (dm && !dm.querySelector(".ssc-wrap")) dm.appendChild(block("block w-full text-left px-4 py-2 text-sm hover:bg-slate-50"));
   }
