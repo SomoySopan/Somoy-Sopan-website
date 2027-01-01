@@ -11,6 +11,8 @@
   (function () {
     var of0 = window.fetch; if (!of0 || !window.localStorage) return;
     var TTL = { notices: 120, progs: 300, list: 45, fb_public: 600, honor: 600 };
+    /* পুরোনো জমা কত সময় পর্যন্ত সঙ্গে সঙ্গে দেখানো হবে (ব্যাকগ্রাউন্ডে নতুনটি এনে রাখে; বদলালে পরের বার নতুন দেখায়) */
+    var MAXS = { notices: 1800, progs: 86400, list: 600, fb_public: 7200, honor: 86400 };
     window.fetch = function (input, init) {
       try {
         var u = new URL(typeof input === "string" ? input : input.url, location.href), a = u.searchParams.get("action"), m = (init && init.method || "GET").toUpperCase();
@@ -20,7 +22,7 @@
         var key = "ss_c_" + a, c = null; try { c = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
         var age = c ? (Date.now() - c.t) / 1000 : 1e9, args = arguments, self = this;
         var net = function () { return of0.apply(self, args).then(function (r) { r.clone().text().then(function (tx) { if (tx && tx.length < 400000 && /"ok"\s*:\s*true/.test(tx.slice(0, 200))) { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), b: tx })); } catch (e) {} } }).catch(function () {}); return r; }); };
-        if (c && age < TTL[a]) { if (age > TTL[a] / 3) net().catch(function () {}); return Promise.resolve(new Response(c.b, { status: 200, headers: { "Content-Type": "application/json" } })); }
+        if (c && age < MAXS[a]) { if (age > TTL[a] / 3) net().catch(function () {}); return Promise.resolve(new Response(c.b, { status: 200, headers: { "Content-Type": "application/json" } })); }
         return net();
       } catch (e) { return of0.apply(this, arguments); }
     };
