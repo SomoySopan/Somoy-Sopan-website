@@ -352,7 +352,7 @@ function offAdd() {
   $("#of").addEventListener("submit", ev => { ev.preventDefault(); send(false); });
   $("#oForce").onclick = () => send(true);
 }
-const STU_CLS = ["প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "একাদশ শ্রেণি", "দ্বাদশ শ্রেণি", "NU ভর্তি প্রস্তুতি", "MOWTS (English)", "Honor's (Compulsory English)", "Honor's (Economics)", "অন্যান্য"];
+const STU_CLS = ["প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "একাদশ শ্রেণি", "দ্বাদশ শ্রেণি", "NU ভর্তি প্রস্তুতি", "MOWTS (English)", "Honor's (Compulsory English)", "Honor's (Economics)", "এসএসসি পরীক্ষার্থী", "এইচএসসি পরীক্ষার্থী", "অন্যান্য"];
 /* ===================== স্টোরি ===================== */
 const ST_COLORS = ["#1e3a8a", "#b45309", "#047857", "#9d174d", "#5b21b6", "#0f766e", "#334155", "#b91c1c"];
 function stShrink(file) {
@@ -1648,7 +1648,7 @@ async function vDash() {
 }
 
 /* ===================== এক চাপে পরীক্ষা (প্রশ্নব্যাংক) ===================== */
-const BK_CLS = ["সকল শ্রেণি", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "নবম-দশম", "একাদশ-দ্বাদশ", "NU"];
+const BK_CLS = ["সকল শ্রেণি", "ষষ্ঠ", "সপ্তম", "অষ্টম", "নবম", "দশম", "একাদশ", "দ্বাদশ", "নবম-দশম", "একাদশ-দ্বাদশ", "NU", "এসএসসি পরীক্ষার্থী", "এইচএসসি পরীক্ষার্থী"];
 function dtLocal(h) { const d = new Date(Date.now() + h * 3600e3 + 6 * 3600e3); return d.toISOString().slice(0, 16); }
 async function bankForm() {
   sheet(`<p class="font-bold text-lg text-brand-800 mb-1">🎲 প্রশ্নব্যাংক থেকে পরীক্ষা</p><p class="text-xs text-slate-500 mb-3">আগের পরীক্ষাগুলোর প্রশ্ন থেকে এলোমেলো বেছে নতুন পরীক্ষা তৈরি হবে (একই প্রশ্ন একবারই আসবে)।</p>
@@ -1722,7 +1722,7 @@ async function vNtf() {
       <form id="nfF" class="grid gap-3" novalidate>
         ${fld("শিরোনাম", `<input id="nfT" class="${inp}" maxlength="60" placeholder="যেমন: নতুন আপডেট">`)}
         ${fld("বার্তা", `<textarea id="nfB" rows="3" maxlength="180" class="${inp}" placeholder="ছোট করে লিখুন (১৮০ অক্ষরের মধ্যে)"></textarea>`, "কোনো শিক্ষার্থীর নাম, মোবাইল বা ফল লিখবেন না।")}
-        ${fld("কাদের কাছে যাবে", `<select id="nfTg" class="${inp}"><option value="all">সবাই</option>${NTF_CLS.map((c, i) => `<option value="${i + 1}">${esc(c)} শ্রেণি</option>`).join("")}<option value="9,10">নবম-দশম</option><option value="11,12">একাদশ-দ্বাদশ</option>${Object.keys(d.batchDevices || {}).length ? `<optgroup label="ব্যাচ (ভর্তিকৃত)">${Object.keys(d.batchDevices).map(k => `<option value="b:${esc(k)}">${esc(k)} (${bn(d.batchDevices[k])}টি ডিভাইস)</option>`).join("")}</optgroup>` : ""}</select>`, "ব্যাচ বেছে নিলে শুধু ওই ব্যাচের ভর্তিকৃতদের যে ডিভাইসে নোটিফিকেশন চালু আছে সেখানে যাবে।")}
+        ${fld("কাদের কাছে যাবে", `<select id="nfTg" class="${inp}"><option value="all">সবাই</option>${NTF_CLS.map((c, i) => `<option value="${i + 1}">${esc(c)} শ্রেণি</option>`).join("")}<option value="9,10">নবম-দশম</option><option value="11,12">একাদশ-দ্বাদশ</option><option value="17">এসএসসি পরীক্ষার্থী</option><option value="18">এইচএসসি পরীক্ষার্থী</option>${Object.keys(d.batchDevices || {}).length ? `<optgroup label="ব্যাচ (ভর্তিকৃত)">${Object.keys(d.batchDevices).map(k => `<option value="b:${esc(k)}">${esc(k)} (${bn(d.batchDevices[k])}টি ডিভাইস)</option>`).join("")}</optgroup>` : ""}</select>`, "ব্যাচ বেছে নিলে শুধু ওই ব্যাচের ভর্তিকৃতদের যে ডিভাইসে নোটিফিকেশন চালু আছে সেখানে যাবে।")}
         ${fld("চাপলে কোন পাতা খুলবে", `<select id="nfU" class="${inp}">${NTF_URLS.map(u => `<option value="${u[0]}">${u[1]}</option>`).join("")}</select>`)}
         ${errBox()}
         <button id="nfGo" type="submit" class="${btnP}" ${ready ? "" : "disabled"}>📣 পাঠান</button>
@@ -1918,7 +1918,7 @@ const errBox = () => `<p id="fErr" class="hidden text-sm text-red-700 bg-red-50 
 const showErr = m => { const e = document.querySelector("#sheet:not(.hidden) #fErr") || $("#fErr"); if (e) { e.textContent = m; e.classList.remove("hidden"); } else toast(m, true); };
 const v$ = id => ($("#" + id).value || "").trim();
 const localDT = ms => { const d = new Date(ms + 6 * 3600e3); return d.toISOString().slice(0, 16); };
-const CLS_HINT = ["সকল শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি", "MOWTS (English)", "Honor's (Compulsory English)", "Honor's (Economics)"];
+const CLS_HINT = ["সকল শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি", "ষষ্ঠ শ্রেণি", "সপ্তম শ্রেণি", "অষ্টম শ্রেণি", "নবম শ্রেণি", "দশম শ্রেণি", "নবম-দশম", "একাদশ-দ্বাদশ", "NU ভর্তি", "MOWTS (English)", "Honor's (Compulsory English)", "Honor's (Economics)", "এসএসসি পরীক্ষার্থী", "এইচএসসি পরীক্ষার্থী"];
 const clsList = `<datalist id="clsl">${CLS_HINT.map(c => `<option value="${esc(c)}">`).join("")}</datalist>`;
 
 /* ===================== পরীক্ষা ===================== */
