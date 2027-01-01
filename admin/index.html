@@ -217,7 +217,7 @@ function go(tab, arg) {
   $("#back").classList.toggle("hidden", TEACH ? !(tab === "qs" || TSUB.includes(tab)) : !(SUBTABS.includes(tab) && tab !== "qs"));
   $("#tabs > div").innerHTML = (TEACH ? TTABS : TABS).map((t, i) => `<button type="button" data-tab="${t[0]}" class="py-2 text-center ${t[0] === act ? "text-brand-700 font-bold" : "text-slate-500"}"><span class="block text-xl leading-none">${t[1]}</span><span class="block text-[11px] mt-0.5">${t[2]}${t[0] === "more" && S.ov && S.ov.pendingPay ? ` <b class="text-red-600">${bn(S.ov.pendingPay)}</b>` : ""}</span></button>`).join("");
   $("#view").onclick = null; $("#view").innerHTML = loading(); window.scrollTo(0, 0);
-  (({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, eac: window.vEac, chat: window.vChat, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab] || (TEACH ? vHomeT : vHome))(arg);
+  (({ vis: window.vVis, hw: window.vHwT, hwa: window.vHwA, prog: window.vProg, qb: window.vQb, home: TEACH ? vHomeT : vHome, tnt: vNotT, tatt: vTattT, tah: vTah, stu: vStudents, fee: vFees, att: vAtt, mark: vMarks, pay: vPay, ver: vVer, ana: vAna, ntf: vNtf, exp: vExp, th: vTh, rt: TEACH ? vRtT : vRt, pq: vPq, wk: vWeekly, pw: vPw, bnr: vBnr, bgi: window.vBg, eac: window.vEac, chat: window.vChat, cmv: window.vClsMove, rep: vRep, fb: vFb, bak: vBak, use: vUse, app: vApp, dbt: vDbt, dash: vDash, more: TEACH ? vMoreT : vMore, tok: vTok, exm: vExams, qs: vQs, res: vRes, not: vNot, cr: vCr, step: vStep, sec: vSec })[tab] || (TEACH ? vHomeT : vHome))(arg);
 }
 $("#backBtn").addEventListener("click", () => go(TEACH ? (S.tab === "qs" ? "exm" : "more") : "more"));
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
@@ -1839,7 +1839,7 @@ async function anaStudent(s) {
 }
 
 /* ===================== আরও (মেনু) ===================== */
-const SUBTABS = ["chat", "eac", "vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "bgi", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
+const SUBTABS = ["cmv", "chat", "eac", "vis", "hwa", "prog", "qb", "tah", "th", "rt", "pq", "wk", "pw", "exp", "bnr", "bgi", "mark", "ana", "ntf", "rep", "fb", "bak", "use", "app", "dbt", "dash", "ver", "pay", "exm", "qs", "res", "not", "tok", "cr", "step", "sec"];
 function vMore() {
   const pend = S.ov && S.ov.pendingPay ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.pendingPay)}</b>` : "";
   const item = (t, ic, label, sub) => `<button type="button" data-go="${t}" class="w-full text-left bg-white rounded-2xl border border-slate-100 shadow-sm p-4 mb-3 flex items-center gap-4"><span class="text-3xl">${ic}</span><span class="min-w-0"><span class="block font-semibold text-brand-800">${label}</span><span class="block text-xs text-slate-500">${sub}</span></span></button>`;
@@ -1873,6 +1873,7 @@ function vMore() {
     , item("dash", "📈", "পরিসংখ্যান", "ফি আদায়, উপস্থিতি, পরীক্ষায় অংশগ্রহণ, নতুন সাইন আপ — গ্রাফে")
     , item("ntf", "📣", "নোটিফিকেশন", "ফোনে খবর পাঠান — নতুন পরীক্ষা/নোটিশে নিজে নিজেও যায়")
     , item("ana", "📊", "ফল বিশ্লেষণ", "কোন প্রশ্নে কে সঠিক/ভুল, কোন অধ্যায়ে দুর্বল — পরীক্ষা ধরে ধরে")
+    , item("cmv", "🎓", "শ্রেণি উন্নীতকরণ", "এক শ্রেণির সবাইকে একসাথে পরের শ্রেণিতে")
     , item("chat", "💬", "সাপোর্ট চ্যাট", "শিক্ষার্থীর বার্তা, উত্তর ও যাচাই অনুমোদন")
     , item("ver", "📱", "মোবাইল যাচাই" + (S.ov && S.ov.verPending ? ` <b class="ml-1 px-2 rounded-full bg-red-600 text-white text-xs">${bn(S.ov.verPending)}</b>` : ""), "WhatsApp-এ আসা কোড মিলিয়ে নম্বর যাচাই করুন")
     , item("pay", "💳", "পেমেন্ট অনুমোদন" + pend, "বিকাশ/নগদের আবেদন মিলিয়ে অনুমোদন দিন")];
@@ -1880,7 +1881,7 @@ function vMore() {
   const by = {}; ALL.forEach(h => { by[keyOf(h)] = h; });
   const ov = S.ov || {};
   const GROUPS = [
-    ["stu", "👥", "শিক্ষার্থী ও ফি", ["pay", "tok", "pw", "step", "rep", "wk", "ver", "chat", "app", "fb"], (ov.pendingPay || 0) + (ov.chatUnread || 0) + (ov.verPending || 0) + (ov.newApply || 0) + (ov.fbPending || 0)],
+    ["stu", "👥", "শিক্ষার্থী ও ফি", ["pay", "tok", "pw", "step", "rep", "wk", "ver", "chat", "cmv", "app", "fb"], (ov.pendingPay || 0) + (ov.chatUnread || 0) + (ov.verPending || 0) + (ov.newApply || 0) + (ov.fbPending || 0)],
     ["lrn", "📚", "পড়াশোনা", ["exm", "qb", "hwa", "res", "ana", "mark", "pq", "dbt", "cr", "rt"], ov.doubtPending || 0],
     ["tch", "👨‍🏫", "শিক্ষক", ["tah", "th"], 0],
     ["pr", "📢", "প্রচার ও নোটিশ", ["not", "prog", "ntf", "bnr", "bgi"], 0],
@@ -3555,7 +3556,7 @@ init();
 <script src="../loader.js?v=4" defer></script>
 <script src="hw.js?v=1" defer></script>
 <script src="vis.js?v=2" defer></script>
-<script src="bgimg.js?v=1"></script><script src="examact.js?v=1"></script><script src="chat.js?v=1"></script><link rel="stylesheet" href="../micro.css?v=3"><script src="../micro.js?v=6" defer></script><script src="install.js?v=1" defer></script><script src="tg.js?v=1" defer></script>
+<script src="bgimg.js?v=1"></script><script src="examact.js?v=1"></script><script src="chat.js?v=1"></script><script src="clsmove.js?v=1"></script><link rel="stylesheet" href="../micro.css?v=3"><script src="../micro.js?v=6" defer></script><script src="install.js?v=1" defer></script><script src="tg.js?v=1" defer></script>
 <script src="../contrast.js?v=1" defer></script>
 <script>try{localStorage.setItem("ss_nc","1")}catch(e){}</script>
 <script src="../brand.js?v=1" defer></script>
