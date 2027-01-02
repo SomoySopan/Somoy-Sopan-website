@@ -23,7 +23,7 @@
         var age = c ? (Date.now() - c.t) / 1000 : 1e9, args = arguments, self = this;
         var net = function () { return of0.apply(self, args).then(function (r) { r.clone().text().then(function (tx) { if (tx && tx.length < 400000 && /"ok"\s*:\s*true/.test(tx.slice(0, 200))) { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), b: tx })); } catch (e) {} } }).catch(function () {}); return r; }); };
         if (c && age < MAXS[a]) { if (age > TTL[a] / 3) net().catch(function () {}); return Promise.resolve(new Response(c.b, { status: 200, headers: { "Content-Type": "application/json" } })); }
-        return net();
+        return net().catch(function (er) { if (c) return new Response(c.b, { status: 200, headers: { "Content-Type": "application/json" } }); throw er; });
       } catch (e) { return of0.apply(this, arguments); }
     };
   })();
